@@ -76,19 +76,19 @@ The framework's [CLAUDE.md](external/F4VR-CommonFramework/CLAUDE.md) maps its su
 
 | Need                                                         | Read                                                |
 | ------------------------------------------------------------ | --------------------------------------------------- |
-| Config values, live reload, overrides, migration             | `src/config/README.md`                              |
-| Controller input, input suppression, haptics                 | `src/vrcf/README.md`                                |
+| Config values, live reload, overrides, migration             | `src/core/config/README.md`                              |
+| Controller input, input suppression, haptics                 | `src/vr/input/README.md`                                |
 | Rebindable controller bindings                               | `docs/input-binding.md`                             |
-| Activation spheres (reach-into-a-zone gestures)              | `docs/activation-spheres.md`, `src/f4vr/README.md`  |
-| In-world VR UI: panels and buttons from text and images      | `src/vrui/README.md`                                |
-| Lines, images and text drawn over the VR view                | `src/render/README.md`                              |
-| Dear ImGui content on world-space quads, its themed controls | `src/imgui/README.md`, `src/imgui/controls/README.md` |
-| Game state: nodes, skeleton, weapon and menu state, HUD      | `src/f4vr/README.md`                                |
-| Papyrus: native functions, calling scripts                   | `src/f4vr/README.md` (Papyrus)                      |
-| Debug draw overlay, the `[Debug]` config keys                | `src/debug/README.md`, `docs/debug-config.md`       |
-| Timing a hot path (`F4CF_PERF_SCOPE`), Tracy                 | `src/perf/README.md`                                |
-| The mod's devbench tool (drive and inspect the running game): keep its description and `state` current as features land | `src/devbench/README.md` |
-| The mod's page in Mods Config FO4 VR                         | `src/modsconfig/README.md`                          |
+| Activation spheres (reach-into-a-zone gestures)              | `docs/activation-spheres.md`, `src/core/game/README.md`  |
+| In-world VR UI: panels and buttons from text and images      | `src/vr/vrui/README.md`                                |
+| Lines, images and text drawn over the VR view                | `src/core/render/README.md`                              |
+| Dear ImGui content on world-space quads, its themed controls | `src/core/imgui/README.md`, `src/core/imgui/controls/README.md` |
+| Game state: nodes, skeleton, weapon and menu state, HUD      | `src/core/game/README.md`                                |
+| Papyrus: native functions, calling scripts                   | `src/core/game/README.md` (Papyrus)                      |
+| Debug draw overlay, the `[Debug]` config keys                | `src/vr/debug/README.md`, `docs/debug-config.md`       |
+| Timing a hot path (`F4CF_PERF_SCOPE`), Tracy                 | `src/core/perf/README.md`                                |
+| The mod's devbench tool (drive and inspect the running game): keep its description and `state` current as features land | `src/core/devbench/README.md` |
+| The mod's page in Mods Config FO4 VR                         | `src/core/modsconfig/README.md`                          |
 
 ## Dependencies
 

@@ -19,46 +19,46 @@ if(NOT PROJECT_IS_TOP_LEVEL)
 endif()
 
 add_executable(${PROJECT_NAME}_tests
-  common/TomlEditorTests.cpp
-  config/ConfigFileTests.cpp
-  config/ConfigMigrationTests.cpp
-  config/ConfigOffsetsJsonTests.cpp
-  config/ConfigOverridesTests.cpp
-  config/ConfigReloadSubscribersTests.cpp
-  config/ConfigValueParsersTests.cpp
-  config/ConfigValueTests.cpp
-  imgui/ImGuiCursorLogicTests.cpp
-  f4vr/ConsoleLinesTests.cpp
-  imgui/ImGuiKeyboardLogicTests.cpp
-  imgui/ImGuiPointerLogicTests.cpp
-  perf/FrameContextTests.cpp
-  perf/HistogramTests.cpp
-  perf/PerfReportTests.cpp
-  perf/PerfSiteTests.cpp
-  render/DdsHeaderTests.cpp
-  render/SceneDepthSharedTests.cpp
-  vrcf/AxisRepeatTests.cpp
-  vrcf/InputBindingParserTests.cpp
-  vrui/UIDevLayoutFileTests.cpp
+  core/common/TomlEditorTests.cpp
+  core/config/ConfigFileTests.cpp
+  core/config/ConfigMigrationTests.cpp
+  core/config/ConfigOffsetsJsonTests.cpp
+  core/config/ConfigOverridesTests.cpp
+  core/config/ConfigReloadSubscribersTests.cpp
+  core/config/ConfigValueParsersTests.cpp
+  core/config/ConfigValueTests.cpp
+  flat/imgui/ImGuiCursorLogicTests.cpp
+  core/game/ConsoleLinesTests.cpp
+  vr/imgui/ImGuiKeyboardLogicTests.cpp
+  vr/imgui/ImGuiPointerLogicTests.cpp
+  core/perf/FrameContextTests.cpp
+  core/perf/HistogramTests.cpp
+  core/perf/PerfReportTests.cpp
+  core/perf/PerfSiteTests.cpp
+  core/render/DdsHeaderTests.cpp
+  vr/render/SceneDepthSharedTests.cpp
+  vr/input/AxisRepeatTests.cpp
+  core/input/InputBindingParserTests.cpp
+  vr/vrui/UIDevLayoutFileTests.cpp
   # the plain-std sources under test
-  ${SOURCE_DIR}/common/TomlEditor.cpp
-  ${SOURCE_DIR}/config/ConfigFile.cpp
-  ${SOURCE_DIR}/config/ConfigMigration.cpp
-  ${SOURCE_DIR}/config/ConfigValue.cpp
-  ${SOURCE_DIR}/config/Overrides.cpp
-  ${SOURCE_DIR}/config/ReloadSubscribers.cpp
-  ${SOURCE_DIR}/config/ValueParsers.cpp
-  ${SOURCE_DIR}/imgui/ImGuiCursorLogic.cpp
-  ${SOURCE_DIR}/f4vr/ConsoleLines.cpp
-  ${SOURCE_DIR}/imgui/ImGuiKeyboardLogic.cpp
-  ${SOURCE_DIR}/perf/FrameContext.cpp
-  ${SOURCE_DIR}/perf/Perf.cpp
-  ${SOURCE_DIR}/perf/Report.cpp
-  ${SOURCE_DIR}/render/DdsHeader.cpp
-  ${SOURCE_DIR}/render/SceneDepthShared.cpp
-  ${SOURCE_DIR}/vrcf/AxisRepeat.cpp
-  ${SOURCE_DIR}/vrcf/InputBindingParser.cpp
-  ${SOURCE_DIR}/vrui/UIDevLayoutFile.cpp
+  ${SOURCE_DIR}/core/common/TomlEditor.cpp
+  ${SOURCE_DIR}/core/config/ConfigFile.cpp
+  ${SOURCE_DIR}/core/config/ConfigMigration.cpp
+  ${SOURCE_DIR}/core/config/ConfigValue.cpp
+  ${SOURCE_DIR}/core/config/Overrides.cpp
+  ${SOURCE_DIR}/core/config/ReloadSubscribers.cpp
+  ${SOURCE_DIR}/core/config/ValueParsers.cpp
+  ${SOURCE_DIR}/flat/imgui/ImGuiCursorLogic.cpp
+  ${SOURCE_DIR}/core/game/ConsoleLines.cpp
+  ${SOURCE_DIR}/vr/imgui/ImGuiKeyboardLogic.cpp
+  ${SOURCE_DIR}/core/perf/FrameContext.cpp
+  ${SOURCE_DIR}/core/perf/Perf.cpp
+  ${SOURCE_DIR}/core/perf/Report.cpp
+  ${SOURCE_DIR}/core/render/DdsHeader.cpp
+  ${SOURCE_DIR}/vr/render/SceneDepthShared.cpp
+  ${SOURCE_DIR}/vr/input/AxisRepeat.cpp
+  ${SOURCE_DIR}/core/input/InputBindingParser.cpp
+  ${SOURCE_DIR}/vr/vrui/UIDevLayoutFile.cpp
 )
 
 # EXCLUDE_FROM_ALL FALSE: built with a mod's own build too, which add_subdirectory(... EXCLUDE_FROM_ALL) would leave it out of.
@@ -90,17 +90,17 @@ f4cf_discover_tests_by_folder(${PROJECT_NAME}_tests ${discover_prefix})
 # used. The addresses the framework resolves when the executable starts are then harmless, and a test that calls the
 # game fails with an access violation.
 add_executable(${PROJECT_NAME}_linked_tests
-  linked/common/CommonUtilsTests.cpp
-  linked/common/MatrixUtilsTests.cpp
-  linked/common/QuaternionTests.cpp
-  linked/config/ConfigBaseTests.cpp
-  linked/config/ConfigReadersTests.cpp
-  linked/config/DebugSectionTests.cpp
-  linked/config/OffsetsFilesTests.cpp
-  linked/f4vr/DebugInventoryTests.cpp
-  linked/modsconfig/ConfigPreviewsTests.cpp
-  linked/render/TextureTests.cpp
-  linked/vrcf/VRControllersHapticTests.cpp
+  linked/core/common/CommonUtilsTests.cpp
+  linked/core/common/MatrixUtilsTests.cpp
+  linked/core/common/QuaternionTests.cpp
+  linked/core/config/ConfigBaseTests.cpp
+  linked/core/config/ConfigReadersTests.cpp
+  linked/core/config/DebugSectionTests.cpp
+  linked/core/config/OffsetsFilesTests.cpp
+  linked/core/game/DebugInventoryTests.cpp
+  linked/core/modsconfig/ConfigPreviewsTests.cpp
+  linked/core/render/TextureTests.cpp
+  linked/core/input/VRControllersHapticTests.cpp
   # the files the tests read from the executable, embedded as a mod's are in its DLL
   linked/Resources.rc
 )
@@ -116,8 +116,8 @@ target_link_libraries(${PROJECT_NAME}_linked_tests PRIVATE ${PROJECT_NAME} F4VRC
 
 # the tests of the VR-only files, which the flat build does not have
 if(F4CF_RUNTIME STREQUAL "VR")
-  target_sources(${PROJECT_NAME}_linked_tests PRIVATE linked/f4vr/SphereStyleTests.cpp linked/f4vr/WandActivationSphereTests.cpp
-    linked/vrui/BindingPromptTests.cpp linked/vrui/UIContainerTests.cpp linked/vrui/UIToggleGroupContainerTests.cpp)
+  target_sources(${PROJECT_NAME}_linked_tests PRIVATE linked/core/game/SphereStyleTests.cpp linked/vr/game/WandActivationSphereTests.cpp
+    linked/vr/vrui/BindingPromptTests.cpp linked/vr/vrui/UIContainerTests.cpp linked/vr/vrui/UIToggleGroupContainerTests.cpp)
   # openvr_api.dll is in the game's folder and not here, and the executable would not start without it. So it is
   # loaded on its first call, which no test makes. Release drops the unused import whole, hence the ignored warning.
   target_link_options(${PROJECT_NAME}_linked_tests PRIVATE /DELAYLOAD:openvr_api.dll /IGNORE:4199)
@@ -125,22 +125,22 @@ endif()
 
 # the tests of the Dear ImGui UI layer, which a build without it does not have
 if(F4CF_WITH_IMGUI_UI)
-  target_sources(${PROJECT_NAME}_linked_tests PRIVATE linked/imgui/ImGuiFontsTests.cpp linked/imgui/ImGuiImageTests.cpp linked/imgui/ImGuiTexturesTests.cpp linked/imgui/ImGuiThemeTests.cpp
-    linked/imgui/controls/ControlsTests.cpp linked/imgui/controls/ControlsTextTests.cpp
-    linked/imgui/controls/ControlsButtonsTests.cpp linked/imgui/controls/ControlsSlidersTests.cpp
-    linked/imgui/controls/ControlsChoicesTests.cpp
-    linked/imgui/controls/ControlsTextInputsTests.cpp
-    linked/imgui/controls/ControlsRowsTests.cpp
-    linked/imgui/controls/ControlsTreeTests.cpp
-    linked/imgui/controls/ControlsThemeTests.cpp
-    linked/imgui/controls/ControlsThemeUseTests.cpp
-    linked/imgui/controls/ControlsTargetsTests.cpp
-    linked/imgui/controls/ControlsSearchFieldsTests.cpp
-    linked/imgui/controls/ControlsIconsTests.cpp
-    linked/imgui/controls/ControlsPanesTests.cpp
-    linked/imgui/controls/ControlsTitleBarsTests.cpp
-    linked/imgui/controls/ControlsFootersTests.cpp
-    linked/imgui/controls/ControlsLabelledTests.cpp)
+  target_sources(${PROJECT_NAME}_linked_tests PRIVATE linked/core/imgui/ImGuiFontsTests.cpp linked/core/imgui/ImGuiImageTests.cpp linked/core/imgui/ImGuiTexturesTests.cpp linked/core/imgui/ImGuiThemeTests.cpp
+    linked/core/imgui/controls/ControlsTests.cpp linked/core/imgui/controls/ControlsTextTests.cpp
+    linked/core/imgui/controls/ControlsButtonsTests.cpp linked/core/imgui/controls/ControlsSlidersTests.cpp
+    linked/core/imgui/controls/ControlsChoicesTests.cpp
+    linked/core/imgui/controls/ControlsTextInputsTests.cpp
+    linked/core/imgui/controls/ControlsRowsTests.cpp
+    linked/core/imgui/controls/ControlsTreeTests.cpp
+    linked/core/imgui/controls/ControlsThemeTests.cpp
+    linked/core/imgui/controls/ControlsThemeUseTests.cpp
+    linked/core/imgui/controls/ControlsTargetsTests.cpp
+    linked/core/imgui/controls/ControlsSearchFieldsTests.cpp
+    linked/core/imgui/controls/ControlsIconsTests.cpp
+    linked/core/imgui/controls/ControlsPanesTests.cpp
+    linked/core/imgui/controls/ControlsTitleBarsTests.cpp
+    linked/core/imgui/controls/ControlsFootersTests.cpp
+    linked/core/imgui/controls/ControlsLabelledTests.cpp)
 endif()
 
 f4cf_discover_tests_by_folder(${PROJECT_NAME}_linked_tests ${discover_prefix})

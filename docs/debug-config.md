@@ -35,7 +35,7 @@ for mod authors.
 | [`fFlowFlag1/2/3`, `sFlowText1/2`](#flow-values)       | Values the mod's code reads, for experiments          |
 | [`sLogPattern`](#slogpattern)                          | The layout of each log line                           |
 | [`bVRUIDevLayout`](#bvruidevlayout)                    | Tunes the VR UI's layout in a file                    |
-| `bDebugDrawEnabled` and the other `DebugDraw` keys     | The in-world debug overlay, see [`src/debug/README.md`](../src/debug/README.md) |
+| `bDebugDrawEnabled` and the other `DebugDraw` keys     | The in-world debug overlay, see [`src/vr/debug/README.md`](../src/vr/debug/README.md) |
 | [`iVersion`](#iversion)                                | The config's version. Never change it                 |
 
 ---
@@ -72,7 +72,7 @@ for stays in the list. Names are matched whole, in their case.
 
 Timing records only once the mod's devbench tool arms, which it does when devbench is installed or a
 Tracy viewer connects. Without either, `perf_reset` starts it: reset, hold the situation you want to
-measure, then `perf`. See [`src/perf/README.md`](../src/perf/README.md).
+measure, then `perf`. See [`src/core/perf/README.md`](../src/core/perf/README.md).
 
 ### `aAddItemsOnce`
 
@@ -166,7 +166,7 @@ Where the overlays draw. Debug draw is always on top.
 - **`submit`:** always at Submit, on top of the finished frame and the game's menus.
 
 `submit` tells whether a misdrawn overlay comes from drawing inside the game's pass. See
-[`src/render/README.md`](../src/render/README.md#under-the-games-menus).
+[`src/core/render/README.md`](../src/core/render/README.md#under-the-games-menus).
 
 ### `bVRUIShowFingerTip`
 
@@ -276,7 +276,7 @@ Row1 = Pos:(0.00,0.00,0.00), Rot:(0.00,0.00,0.00), Scale:(1.00), Padding:(0.30),
 
 Edit a line and save, and the UI follows in a fraction of a second. A closed UI keeps its lines. The
 file is removed when the key is turned off, so copy the values you want into the code. The fields, and
-what a removed line does: [`src/vrui/README.md`](../src/vrui/README.md#dev-layout).
+what a removed line does: [`src/vr/vrui/README.md`](../src/vr/vrui/README.md#dev-layout).
 
 ### `iVersion`
 

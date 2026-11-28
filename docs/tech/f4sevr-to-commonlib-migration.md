@@ -299,7 +299,7 @@ CommonLibF4VR equivalents live under:
 
 ## Papyrus
 
-The framework's Papyrus is CommonLibF4VR's VM ([`f4vr/` Papyrus](../../src/f4vr/README.md#papyrus)). Each `F4SEVR` call and type maps to:
+The framework's Papyrus is CommonLibF4VR's VM ([`f4vr/` Papyrus](../../src/core/game/README.md#papyrus)). Each `F4SEVR` call and type maps to:
 
 | `F4SEVR` | CommonLibF4VR |
 |----------|---------------|

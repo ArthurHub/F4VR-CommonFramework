@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Config.h"
-#include "ModBase.h"
+#include "core/ModBase.h"
 
 namespace my_mod
 {
@@ -21,7 +21,7 @@ namespace my_mod
 
     private:
         // the head gesture's zone; its owner key tags the buttons it takes from the game
-        f4vr::WandActivationSphere _headSphere{ "MyMod_HeadActivation" };
+        game::WandActivationSphere _headSphere{ "MyMod_HeadActivation" };
 
         // the head gesture's taps and holds this run, for the devbench tool's state
         std::uint32_t _headTaps = 0;

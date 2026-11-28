@@ -16,13 +16,13 @@ from [`mod-template/`](mod-template/), following [`docs/creating-a-new-mod.md`](
   `ctest --test-dir build -C Release`.
 - CMake options:
   - `F4CF_RUNTIME` (VR): `VR` or `FLAT` (flat Fallout 4, 1.10.163 and 1.10.984). `FLAT` builds CommonLibF4VR for
-    flat, links no OpenVR, and leaves out the VR-only files and their linked tests (`_F4CF_OTHER_RUNTIME` in
-    `CMakeLists.txt`); a shared file guards its VR lines with `#ifdef ENABLE_FALLOUT_VR`. What differs per runtime in
-    `ModBase`'s lifecycle and frame is `GameRuntime` (`GameRuntimeVR.cpp`, `GameRuntimeFlat.cpp`), drawing is
-    `render/DrawHost.h`, and what ImGui canvases are used with is `imgui/InputSource.h`: one side per runtime, each a
-    file of its own.
+    flat and links no OpenVR. `src/core/` and `tests/core/` are both runtimes', `vr/` VR's and `flat/` flat's, and a
+    build leaves out the other runtime's folder; a file of `core/` guards its few VR lines with
+    `#ifdef ENABLE_FALLOUT_VR`. An API with a side per runtime has a file of each in the runtime folders: `GameRuntime`
+    (`vr/GameRuntimeVR.cpp`, `flat/GameRuntimeFlat.cpp`), the draw host of `core/render/DrawHost.h`, and the input source
+    of `core/imgui/InputSource.h`.
   - `F4CF_WITH_IMGUI_UI` (ON): OFF drops `f4cf::imgui` and its headers, so code using it fails to compile.
-  - `F4CF_WITH_TRACY` (ON): adds the `Tracy` configuration, Release plus the Tracy client ([perf README](src/perf/README.md#tracy)). A mod's `CMakeLists.txt` writes `$<CONFIG:Release,Tracy>` wherever it means Release.
+  - `F4CF_WITH_TRACY` (ON): adds the `Tracy` configuration, Release plus the Tracy client ([perf README](src/core/perf/README.md#tracy)). A mod's `CMakeLists.txt` writes `$<CONFIG:Release,Tracy>` wherever it means Release.
   - `F4CF_BUILD_TESTS`: ON when top-level, OFF under a mod's `add_subdirectory`, where turning it on needs `catch2` in the mod's `vcpkg.json`.
   - `F4VR_BUILD_SHARED` (OFF) builds a DLL; `COMMON_LIB_F4VR_PATH` overrides `external/CommonLibF4VR`.
 
@@ -39,7 +39,7 @@ change there reaches every mod.
 
 - `tests/<area>/*.cpp`: **plain std** logic. The binary compiles the `.cpp` files it covers directly
   (listed in `tests/CMakeLists.txt`), with no PCH, F4SE or CommonLibF4. This is the first choice:
-  put game-independent logic in a plain-std file of its own (`vrcf/AxisRepeat`, `config/ConfigFile`)
+  put game-independent logic in a plain-std file of its own (`vr/input/AxisRepeat`, `core/config/ConfigFile`)
   and test it here.
 - `tests/linked/<area>/*.cpp`: code that needs the framework and CommonLibF4 to link, but not the game to
   run. `F4VRCommon::test_no_game` ([`tests/support/NoGame.cpp`](tests/support/NoGame.cpp)) sets
@@ -51,8 +51,8 @@ change there reaches every mod.
 
 - `pre-commit run --files <changed files>` formats with clang-format (180 columns, 4-space indent,
   CRLF, `T* p`) and runs the repo's checks. After cloning, `pre-commit install` once.
-- Vendored verbatim, so never edited or reformatted: `src/devbench/DevBenchAPI.h/.cpp` and
-  `src/modsconfig/ModsConfigFO4Api.h`.
+- Vendored verbatim, so never edited or reformatted: `src/core/devbench/DevBenchAPI.h/.cpp` and
+  `src/core/modsconfig/ModsConfigFO4Api.h`.
 - The binding prompt icons in `mod-template/data/mod/Textures/MyMod/f4cf/bindings/` are drawn by
   `tools/gen_binding_icons.py` (Pillow and NumPy): change the script and run it, never the icons.
 
@@ -69,25 +69,27 @@ Each subsystem's README is canonical for its API and behavior. Update it with th
 
 ## Map
 
-`PCH.h` does `using namespace f4cf;`. A mod derives from `ModBase` (global `f4cf::g_mod`) and
+Each area is in `src/core/`, and its runtime-specific files in the same area under `src/vr/` or `src/flat/`; a mod
+includes a header by its path under `src/` (`core/imgui/ImGuiCanvas.h`). `PCH.h` does `using namespace f4cf;`. A
+mod derives from `ModBase` (global `f4cf::g_mod`) and
 overrides `onModLoaded` (F4SE load: Papyrus, hooks), `onGameLoaded` (once), `onGameSessionLoaded`
 (each new game and save load) and `onFrameUpdate` (every frame).
 
 | Folder | Namespace | What it is | Read |
 |--------|-----------|------------|------|
-| `src/ModBase.*`, `Logger.h` | `f4cf`, `f4cf::logger` | Lifecycle, `ModBase::Settings`, spdlog logging | [src/README.md](src/README.md) |
-| `src/config/` | `f4cf`, `f4cf::config` | `ConfigBase`: TOML load/save, hot-reload, overrides, migration | [src/config/README.md](src/config/README.md), [docs/debug-config.md](docs/debug-config.md) |
-| `src/vrcf/` | `f4cf::vrcf` | Controller input (`VRControllers`), suppression (`VRControllersSuppress`), haptics (`VRHaptics`), bindings | [src/vrcf/README.md](src/vrcf/README.md), [docs/input-binding.md](docs/input-binding.md) |
-| `src/vrui/` | `f4cf::vrui` | VR UI: drawn panels and buttons, layout, `g_uiManager`, binding prompts | [src/vrui/README.md](src/vrui/README.md) |
-| `src/render/` | `f4cf::render` | Overlay drawing: the shared Submit hook, primitives, text, textures, scene-depth occlusion | [src/render/README.md](src/render/README.md), [docs/tech/scene-depth-occlusion.md](docs/tech/scene-depth-occlusion.md) |
-| `src/imgui/` | `f4cf::imgui` | Dear ImGui canvases on world-space quads, the wand pointer, the VR keyboard; on flat, canvases on the screen with the game's cursor | [src/imgui/README.md](src/imgui/README.md), [docs/tech/vr-keyboard.md](docs/tech/vr-keyboard.md) |
-| `src/imgui/controls/` | `f4cf::imgui::controls` | A panel's small controls in one look: text, marks and icons, frames, in the `imgui::Theme`; their targets for devbench | [src/imgui/controls/README.md](src/imgui/controls/README.md) |
-| `src/debug/` | `f4cf::debug` | Immediate-mode in-world debug draw (`debug::dd()`) | [src/debug/README.md](src/debug/README.md) |
-| `src/f4vr/` | `f4cf::f4vr` | Game state: nodes, skeleton, menus, Scaleform, player rotation, activation spheres, Papyrus through CommonLibF4VR; no addresses of its own, those are CommonLibF4VR's | [src/f4vr/README.md](src/f4vr/README.md), [docs/activation-spheres.md](docs/activation-spheres.md) |
-| `src/common/` | `f4cf::common` | Math (quaternions, matrices), utilities, `TomlEditor` | [src/common/README.md](src/common/README.md) |
-| `src/devbench/` | `f4cf::devbench` | The mod's devbench tool: actions an agent calls in the running game | [src/devbench/README.md](src/devbench/README.md) |
-| `src/modsconfig/` | `mods_config::api` | The mod's Mods Config FO4 VR client and its config previews | [src/modsconfig/README.md](src/modsconfig/README.md) |
-| `src/perf/` | `f4cf::perf` | Hot-path timing (`F4CF_PERF_SCOPE`), GPU timers, Tracy | [src/perf/README.md](src/perf/README.md) |
+| `src/core/ModBase.*`, `core/Logger.h` | `f4cf`, `f4cf::logger` | Lifecycle, `ModBase::Settings`, spdlog logging | [src/README.md](src/README.md) |
+| `src/core/config/` | `f4cf`, `f4cf::config` | `ConfigBase`: TOML load/save, hot-reload, overrides, migration | [src/core/config/README.md](src/core/config/README.md), [docs/debug-config.md](docs/debug-config.md) |
+| `src/vr/input/` | `f4cf::input` | Controller input (`VRControllers`), suppression (`VRControllersSuppress`), haptics (`VRHaptics`), bindings | [src/vr/input/README.md](src/vr/input/README.md), [docs/input-binding.md](docs/input-binding.md) |
+| `src/vr/vrui/` | `f4cf::vrui` | VR UI: drawn panels and buttons, layout, `g_uiManager`, binding prompts | [src/vr/vrui/README.md](src/vr/vrui/README.md) |
+| `src/core/render/` | `f4cf::render` | Overlay drawing: the shared Submit hook, primitives, text, textures, scene-depth occlusion | [src/core/render/README.md](src/core/render/README.md), [docs/tech/scene-depth-occlusion.md](docs/tech/scene-depth-occlusion.md) |
+| `src/core/imgui/` | `f4cf::imgui` | Dear ImGui canvases on world-space quads, the wand pointer, the VR keyboard; on flat, canvases on the screen with the game's cursor | [src/core/imgui/README.md](src/core/imgui/README.md), [docs/tech/vr-keyboard.md](docs/tech/vr-keyboard.md) |
+| `src/core/imgui/controls/` | `f4cf::imgui::controls` | A panel's small controls in one look: text, marks and icons, frames, in the `imgui::Theme`; their targets for devbench | [src/core/imgui/controls/README.md](src/core/imgui/controls/README.md) |
+| `src/vr/debug/` | `f4cf::debug` | Immediate-mode in-world debug draw (`debug::dd()`) | [src/vr/debug/README.md](src/vr/debug/README.md) |
+| `src/core/game/` | `f4cf::game` | Game state: nodes, skeleton, menus, Scaleform, player rotation, activation spheres, Papyrus through CommonLibF4VR; no addresses of its own, those are CommonLibF4VR's | [src/core/game/README.md](src/core/game/README.md), [docs/activation-spheres.md](docs/activation-spheres.md) |
+| `src/core/common/` | `f4cf::common` | Math (quaternions, matrices), utilities, `TomlEditor` | [src/core/common/README.md](src/core/common/README.md) |
+| `src/core/devbench/` | `f4cf::devbench` | The mod's devbench tool: actions an agent calls in the running game | [src/core/devbench/README.md](src/core/devbench/README.md) |
+| `src/core/modsconfig/` | `mods_config::api` | The mod's Mods Config FO4 VR client and its config previews | [src/core/modsconfig/README.md](src/core/modsconfig/README.md) |
+| `src/core/perf/` | `f4cf::perf` | Hot-path timing (`F4CF_PERF_SCOPE`), GPU timers, Tracy | [src/core/perf/README.md](src/core/perf/README.md) |
 
 ## Traps
 

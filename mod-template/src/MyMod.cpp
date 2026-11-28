@@ -1,8 +1,8 @@
 #include "MyMod.h"
 
-#include "devbench/DevBench.h"
-#include "f4vr/F4VRUtils.h"
-#include "f4vr/PlayerNodes.h"
+#include "core/devbench/DevBench.h"
+#include "core/game/F4VRUtils.h"
+#include "core/game/PlayerNodes.h"
 
 // F4SE asks for the plugin's name and version
 extern "C" DLLEXPORT bool F4SEAPI F4SEPlugin_Query(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
@@ -86,10 +86,10 @@ namespace my_mod
         }
 
         // the head gesture: reach the offhand to the face and tap or hold its trigger
-        _headSphere.onFrameUpdate(f4vr::getVRPlayerNodes()->hmdNode, g_config.headActivation, [this](const vrcf::InputBinding& binding) {
+        _headSphere.onFrameUpdate(game::getVRPlayerNodes()->hmdNode, g_config.headActivation, [this](const input::InputBinding& binding) {
             const bool held = binding == g_config.headActivation.secondary;
             ++(held ? _headHolds : _headTaps);
-            f4vr::showNotification(held ? "My Mod: head gesture held" : "My Mod: head gesture tapped");
+            game::showNotification(held ? "My Mod: head gesture held" : "My Mod: head gesture tapped");
             return true;
         });
 

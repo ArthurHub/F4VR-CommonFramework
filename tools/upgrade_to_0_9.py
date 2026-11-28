@@ -1,0 +1,221 @@
+"""
+Upgrades a mod's sources to F4VR-CommonFramework 0.9.0's layout (docs/upgrading-to-0.9.md):
+
+- an include of a framework header gets the header's new path under src/ (core/, vr/ or flat/)
+- the namespaces f4cf::f4vr and f4cf::vrcf become f4cf::game and f4cf::input, in code and comments, not in string literals
+- the mod's CMakeLists.txt finds the framework by src/core/ModBase.h
+
+    python external/F4VR-CommonFramework/tools/upgrade_to_0_9.py <mod root>
+
+It changes the .h, .cpp, .inl, .rc and .template files under the mod's src/ and tests/, and its CMakeLists.txt, in
+place: run it on a clean working tree and read the diff. A string literal that names an old namespace is listed, not
+changed.
+"""
+
+import pathlib
+import re
+import sys
+
+# the framework's headers that moved, from their old path under src/ to their new one
+HEADERS = {
+    "DebugAdjuster.h": "vr/DebugAdjuster.h",
+    "GameRuntime.h": "core/GameRuntime.h",
+    "Logger.h": "core/Logger.h",
+    "MainLoopHook.h": "core/MainLoopHook.h",
+    "ModBase.h": "core/ModBase.h",
+    "common/CommonUtils.h": "core/common/CommonUtils.h",
+    "common/MatrixUtils.h": "core/common/MatrixUtils.h",
+    "common/Quaternion.h": "core/common/Quaternion.h",
+    "common/TomlEditor.h": "core/common/TomlEditor.h",
+    "config/ConfigBase.h": "core/config/ConfigBase.h",
+    "config/ConfigFile.h": "core/config/ConfigFile.h",
+    "config/ConfigMigration.h": "core/config/ConfigMigration.h",
+    "config/ConfigReaders.h": "core/config/ConfigReaders.h",
+    "config/ConfigValue.h": "core/config/ConfigValue.h",
+    "config/DebugSection.h": "core/config/DebugSection.h",
+    "config/OffsetsFiles.h": "core/config/OffsetsFiles.h",
+    "config/OffsetsJson.h": "core/config/OffsetsJson.h",
+    "config/Overrides.h": "core/config/Overrides.h",
+    "config/ReloadSubscribers.h": "core/config/ReloadSubscribers.h",
+    "config/ValueParsers.h": "core/config/ValueParsers.h",
+    "debug/DebugDraw.h": "vr/debug/DebugDraw.h",
+    "devbench/DevBench.h": "core/devbench/DevBench.h",
+    "devbench/DevBenchAPI.h": "core/devbench/DevBenchAPI.h",
+    "f4vr/ActivationSphereConfig.h": "core/game/ActivationSphereConfig.h",
+    "f4vr/Console.h": "core/game/Console.h",
+    "f4vr/ConsoleLines.h": "core/game/ConsoleLines.h",
+    "f4vr/DebugDump.h": "core/game/DebugDump.h",
+    "f4vr/DebugInventory.h": "core/game/DebugInventory.h",
+    "f4vr/EffectShaderMaterials.h": "core/game/EffectShaderMaterials.h",
+    "f4vr/EquippedWeaponHandler.h": "vr/game/EquippedWeaponHandler.h",
+    "f4vr/F4VRSkelly.h": "vr/game/F4VRSkelly.h",
+    "f4vr/F4VRThumbstickControls.h": "vr/game/F4VRThumbstickControls.h",
+    "f4vr/F4VRUtils.h": "core/game/F4VRUtils.h",
+    "f4vr/GameInput.h": "flat/game/GameInput.h",
+    "f4vr/GameMenusHandler.h": "core/game/GameMenusHandler.h",
+    "f4vr/HiddenMenu.h": "flat/game/HiddenMenu.h",
+    "f4vr/PapyrusGatewayBase.h": "core/game/PapyrusGatewayBase.h",
+    "f4vr/PlayerNodes.h": "core/game/PlayerNodes.h",
+    "f4vr/PlayerRotation.h": "vr/game/PlayerRotation.h",
+    "f4vr/ScaleformUtils.h": "core/game/ScaleformUtils.h",
+    "f4vr/SphereStyle.h": "core/game/SphereStyle.h",
+    "f4vr/WandActivationSphere.h": "vr/game/WandActivationSphere.h",
+    "f4vr/WandMovement.h": "vr/game/WandMovement.h",
+    "imgui/ImGuiCanvas.h": "core/imgui/ImGuiCanvas.h",
+    "imgui/ImGuiCursorLogic.h": "flat/imgui/ImGuiCursorLogic.h",
+    "imgui/ImGuiFonts.h": "core/imgui/ImGuiFonts.h",
+    "imgui/ImGuiImage.h": "core/imgui/ImGuiImage.h",
+    "imgui/ImGuiKeyboard.h": "vr/imgui/ImGuiKeyboard.h",
+    "imgui/ImGuiKeyboardLogic.h": "vr/imgui/ImGuiKeyboardLogic.h",
+    "imgui/ImGuiLayer.h": "core/imgui/ImGuiLayer.h",
+    "imgui/ImGuiPointer.h": "vr/imgui/ImGuiPointer.h",
+    "imgui/ImGuiPointerLogic.h": "vr/imgui/ImGuiPointerLogic.h",
+    "imgui/ImGuiRenderer.h": "core/imgui/ImGuiRenderer.h",
+    "imgui/ImGuiSettings.h": "core/imgui/ImGuiSettings.h",
+    "imgui/ImGuiSnapshot.h": "core/imgui/ImGuiSnapshot.h",
+    "imgui/ImGuiTextures.h": "core/imgui/ImGuiTextures.h",
+    "imgui/ImGuiTheme.h": "core/imgui/ImGuiTheme.h",
+    "imgui/ImGuiWindowKeys.h": "core/imgui/ImGuiWindowKeys.h",
+    "imgui/InputSource.h": "core/imgui/InputSource.h",
+    "imgui/UIImGuiPanel.h": "vr/imgui/UIImGuiPanel.h",
+    "imgui/controls/Buttons.h": "core/imgui/controls/Buttons.h",
+    "imgui/controls/Choices.h": "core/imgui/controls/Choices.h",
+    "imgui/controls/Controls.h": "core/imgui/controls/Controls.h",
+    "imgui/controls/Dialogs.h": "core/imgui/controls/Dialogs.h",
+    "imgui/controls/Footers.h": "core/imgui/controls/Footers.h",
+    "imgui/controls/Frames.h": "core/imgui/controls/Frames.h",
+    "imgui/controls/Icons.h": "core/imgui/controls/Icons.h",
+    "imgui/controls/Labelled.h": "core/imgui/controls/Labelled.h",
+    "imgui/controls/Marks.h": "core/imgui/controls/Marks.h",
+    "imgui/controls/Panes.h": "core/imgui/controls/Panes.h",
+    "imgui/controls/Rows.h": "core/imgui/controls/Rows.h",
+    "imgui/controls/SearchFields.h": "core/imgui/controls/SearchFields.h",
+    "imgui/controls/Sliders.h": "core/imgui/controls/Sliders.h",
+    "imgui/controls/Targets.h": "core/imgui/controls/Targets.h",
+    "imgui/controls/Text.h": "core/imgui/controls/Text.h",
+    "imgui/controls/TextInputs.h": "core/imgui/controls/TextInputs.h",
+    "imgui/controls/TextRange.h": "core/imgui/controls/TextRange.h",
+    "imgui/controls/TitleBars.h": "core/imgui/controls/TitleBars.h",
+    "imgui/controls/Tree.h": "core/imgui/controls/Tree.h",
+    "modsconfig/ConfigPreviews.h": "core/modsconfig/ConfigPreviews.h",
+    "modsconfig/ModsConfigFO4Api.h": "core/modsconfig/ModsConfigFO4Api.h",
+    "perf/FrameContext.h": "core/perf/FrameContext.h",
+    "perf/FrameSampler.h": "core/perf/FrameSampler.h",
+    "perf/GpuTimer.h": "core/perf/GpuTimer.h",
+    "perf/Histogram.h": "core/perf/Histogram.h",
+    "perf/Perf.h": "core/perf/Perf.h",
+    "perf/Report.h": "core/perf/Report.h",
+    "perf/Tracy.h": "core/perf/Tracy.h",
+    "render/CallSiteHook.h": "vr/render/CallSiteHook.h",
+    "render/Color.h": "core/render/Color.h",
+    "render/DdsHeader.h": "core/render/DdsHeader.h",
+    "render/DrawCallbacks.h": "core/render/DrawCallbacks.h",
+    "render/DrawHost.h": "core/render/DrawHost.h",
+    "render/PrimitiveDraw.h": "core/render/PrimitiveDraw.h",
+    "render/PrimitiveDrawRenderer.h": "vr/render/PrimitiveDrawRenderer.h",
+    "render/RenderUtils.h": "core/render/RenderUtils.h",
+    "render/SceneDepthCapture.h": "vr/render/SceneDepthCapture.h",
+    "render/SceneDepthDiagnostics.h": "vr/render/SceneDepthDiagnostics.h",
+    "render/SceneDepthResample.h": "vr/render/SceneDepthResample.h",
+    "render/SceneDepthShared.h": "vr/render/SceneDepthShared.h",
+    "render/SubmitHook.h": "vr/render/SubmitHook.h",
+    "render/TextFont.h": "core/render/TextFont.h",
+    "render/Texture.h": "core/render/Texture.h",
+    "vrcf/AxisRepeat.h": "vr/input/AxisRepeat.h",
+    "vrcf/InputBindingParser.h": "core/input/InputBindingParser.h",
+    "vrcf/VRControllersHaptic.h": "core/input/VRControllersHaptic.h",
+    "vrcf/VRControllersManager.h": "vr/input/VRControllersManager.h",
+    "vrcf/VRControllersSuppressor.h": "vr/input/VRControllersSuppressor.h",
+    "vrui/BindingPrompt.h": "vr/vrui/BindingPrompt.h",
+    "vrui/UIButtonPanel.h": "vr/vrui/UIButtonPanel.h",
+    "vrui/UIContainer.h": "vr/vrui/UIContainer.h",
+    "vrui/UIDevLayout.h": "vr/vrui/UIDevLayout.h",
+    "vrui/UIDevLayoutFile.h": "vr/vrui/UIDevLayoutFile.h",
+    "vrui/UIElement.h": "vr/vrui/UIElement.h",
+    "vrui/UIFrameUpdateContext.h": "vr/vrui/UIFrameUpdateContext.h",
+    "vrui/UIHandPointing.h": "vr/vrui/UIHandPointing.h",
+    "vrui/UIImagePanel.h": "vr/vrui/UIImagePanel.h",
+    "vrui/UIManager.h": "vr/vrui/UIManager.h",
+    "vrui/UIMultiStateToggleButtonPanel.h": "vr/vrui/UIMultiStateToggleButtonPanel.h",
+    "vrui/UIPanel.h": "vr/vrui/UIPanel.h",
+    "vrui/UIPanelStyle.h": "vr/vrui/UIPanelStyle.h",
+    "vrui/UISkeletonHandler.h": "vr/vrui/UISkeletonHandler.h",
+    "vrui/UITextPanel.h": "vr/vrui/UITextPanel.h",
+    "vrui/UIToggleButtonPanel.h": "vr/vrui/UIToggleButtonPanel.h",
+    "vrui/UIToggleGroupContainer.h": "vr/vrui/UIToggleGroupContainer.h",
+    "vrui/UIUtils.h": "vr/vrui/UIUtils.h",
+}
+
+# a namespace's name, not part of a file name, a skill's name or a path ("f4vr-feature", "f4vr\\x.dds")
+NAMESPACES = [
+    (re.compile(r"(?<![-\w])f4vr(?![-\w\\])"), "game"),
+    (re.compile(r"(?<![-\w])vrcf(?![-\w\\])"), "input"),
+]
+INCLUDE = re.compile(r'^(\s*#\s*include\s*")([^"]+)(")', re.M)
+STRING = re.compile(r'"(?:[^"\\\n]|\\.)*"')
+SUFFIXES = {".h", ".cpp", ".inl", ".rc", ".template"}
+
+
+def upgrade_include(match):
+    """
+    An include of a framework header by its path under src/, as a mod writes it, gets the header's new path.
+    """
+    old = match.group(2)
+    return match.group(1) + HEADERS.get(old, old) + match.group(3)
+
+
+def rename_namespaces(text, path, found):
+    """
+    The old namespace names outside string literals become the new ones; those in a literal are noted in found.
+    """
+    out = []
+    pos = 0
+    for literal in STRING.finditer(text):
+        out.append(rename_code(text[pos : literal.start()]))
+        if any(rule.search(literal.group(0)) for rule, _ in NAMESPACES) and not literal.group(0).startswith('"#'):
+            found.append((path, literal.group(0)))
+        out.append(literal.group(0))
+        pos = literal.end()
+    out.append(rename_code(text[pos:]))
+    return "".join(out)
+
+
+def rename_code(text):
+    for rule, new in NAMESPACES:
+        text = rule.sub(new, text)
+    return text
+
+
+def main():
+    if len(sys.argv) != 2:
+        sys.exit("usage: upgrade_to_0_9.py <mod root>")
+    root = pathlib.Path(sys.argv[1]).resolve()
+    changed = []
+    literals = []
+    for folder in ("src", "tests"):
+        for path in sorted((root / folder).rglob("*")):
+            if path.suffix not in SUFFIXES or "external" in path.relative_to(root).parts:
+                continue
+            text = path.read_text(encoding="utf-8")
+            upgraded = INCLUDE.sub(upgrade_include, text)
+            upgraded = rename_namespaces(upgraded, path, literals)
+            if upgraded != text:
+                path.write_bytes(upgraded.encode("utf-8"))
+                changed.append(path)
+
+    cmake = root / "CMakeLists.txt"
+    if cmake.exists():
+        text = cmake.read_text(encoding="utf-8")
+        upgraded = text.replace("/src/ModBase.h", "/src/core/ModBase.h")
+        if upgraded != text:
+            cmake.write_bytes(upgraded.encode("utf-8"))
+            changed.append(cmake)
+
+    for path in changed:
+        print("upgraded", path.relative_to(root))
+    for path, literal in literals:
+        print(f"check by hand, an old name in a string: {path.relative_to(root)}: {literal}")
+
+
+if __name__ == "__main__":
+    main()

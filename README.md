@@ -128,18 +128,18 @@ Each source subsystem has its own README with usage details and examples:
 | Module                                       | Description                                                                               |
 | -------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | [`src/`](src/README.md)                      | Source-tree overview: `ModBase`, logging, and how the subsystems fit together.            |
-| [`config/`](src/config/README.md)            | `ConfigBase`: TOML load and save, hot-reload, session overrides, migration.               |
-| [`common/`](src/common/README.md)            | Math (quaternions, matrices, transforms), shared utilities, `TomlEditor`.                 |
-| [`f4vr/`](src/f4vr/README.md)                | Game state: nodes, skeleton, menus, Scaleform, activation spheres, Papyrus.               |
-| [`vrcf/`](src/vrcf/README.md)                | VR Controller Framework: OpenVR input, bindings, haptics and input suppression.           |
-| [`vrui/`](src/vrui/README.md)                | VR UI: panels, buttons, toggles, containers.                                              |
-| [`imgui/`](src/imgui/README.md)              | Dear ImGui panels as world-space quads, standalone or inside a vrui layout; the keyboard. |
-| [`imgui/controls/`](src/imgui/controls/README.md) | A panel's controls in one themed look.                                               |
-| [`render/`](src/render/README.md)            | Overlay rendering: lines, fills, images and text over the VR view; scene-depth occlusion. |
-| [`debug/`](src/debug/README.md)              | In-world debug draw: wire primitives, HUD text, world labels, watch table.                |
-| [`perf/`](src/perf/README.md)                | Hot-path CPU and GPU timing, read on demand; Tracy.                                       |
-| [`devbench/`](src/devbench/README.md)        | Each mod's devbench tool, for agents and scripts driving the running game.                |
-| [`modsconfig/`](src/modsconfig/README.md)    | The mod's Mods Config FO4 VR client: functions, states, live preview.                     |
+| [`core/config/`](src/core/config/README.md)            | `ConfigBase`: TOML load and save, hot-reload, session overrides, migration.               |
+| [`core/common/`](src/core/common/README.md)            | Math (quaternions, matrices, transforms), shared utilities, `TomlEditor`.                 |
+| [`core/game/`](src/core/game/README.md)                | Game state: nodes, skeleton, menus, Scaleform, activation spheres, Papyrus.               |
+| [`vr/input/`](src/vr/input/README.md)                | VR Controller Framework: OpenVR input, bindings, haptics and input suppression.           |
+| [`vr/vrui/`](src/vr/vrui/README.md)                | VR UI: panels, buttons, toggles, containers.                                              |
+| [`core/imgui/`](src/core/imgui/README.md)              | Dear ImGui panels as world-space quads, standalone or inside a vrui layout; the keyboard. |
+| [`core/imgui/controls/`](src/core/imgui/controls/README.md) | A panel's controls in one themed look.                                               |
+| [`core/render/`](src/core/render/README.md)            | Overlay rendering: lines, fills, images and text over the VR view; scene-depth occlusion. |
+| [`vr/debug/`](src/vr/debug/README.md)              | In-world debug draw: wire primitives, HUD text, world labels, watch table.                |
+| [`core/perf/`](src/core/perf/README.md)                | Hot-path CPU and GPU timing, read on demand; Tracy.                                       |
+| [`core/devbench/`](src/core/devbench/README.md)        | Each mod's devbench tool, for agents and scripts driving the running game.                |
+| [`core/modsconfig/`](src/core/modsconfig/README.md)    | The mod's Mods Config FO4 VR client: functions, states, live preview.                     |
 
 Player-facing guides a mod links from its own docs: [controller bindings](docs/input-binding.md),
 [activation spheres](docs/activation-spheres.md) and [debug settings](docs/debug-config.md). A mod's

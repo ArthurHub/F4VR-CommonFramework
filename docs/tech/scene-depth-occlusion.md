@@ -8,9 +8,9 @@ what it would take to change the answer it gives.
 Background and the full plan this implements:
 `Modding-Reference/F4VR/knowledge-base/scene_depth_capture_hardening.md` (work item A).
 
-Files: [`SceneDepthCapture.cpp`](../../src/render/SceneDepthCapture.cpp) (the capture and the
-election), [`SceneDepthDiagnostics.h`](../../src/render/SceneDepthDiagnostics.h) (everything below),
-[`SceneDepthResample.cpp`](../../src/render/SceneDepthResample.cpp) (the upscaler copy).
+Files: [`SceneDepthCapture.cpp`](../../src/vr/render/SceneDepthCapture.cpp) (the capture and the
+election), [`SceneDepthDiagnostics.h`](../../src/vr/render/SceneDepthDiagnostics.h) (everything below),
+[`SceneDepthResample.cpp`](../../src/vr/render/SceneDepthResample.cpp) (the upscaler copy).
 
 ## Why there is a harness at all
 

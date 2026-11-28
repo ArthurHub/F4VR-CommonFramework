@@ -1,6 +1,6 @@
 #include "Config.h"
 
-#include "common/MatrixUtils.h"
+#include "core/common/MatrixUtils.h"
 
 namespace
 {
@@ -11,15 +11,15 @@ namespace
      * The head gesture's defaults, for a key its section leaves out: a zone just in front of the eyes, the offhand's
      * trigger tapped or held there, and nothing drawn, as the zone fills the view.
      */
-    f4vr::WandActivationConfig headActivationDefaults()
+    game::WandActivationConfig headActivationDefaults()
     {
         auto zone = common::MatrixUtils::getTransform(0.28f, 6.74f, 4.15f, 0.0f, 0.0f, 0.0f);
         zone.scale = 18.0f;
         return {
             .zone = zone,
-            .primary = { .hand = vrcf::Hand::Offhand, .type = vrcf::ActivationType::Tap, .button = vr::k_EButton_SteamVR_Trigger, .suppress = true },
-            .secondary = { .hand = vrcf::Hand::Offhand, .type = vrcf::ActivationType::LongPress, .button = vr::k_EButton_SteamVR_Trigger, .suppress = true },
-            .showIcon = f4vr::ActivationSphereVisibility::Never,
+            .primary = { .hand = input::Hand::Offhand, .type = input::ActivationType::Tap, .button = vr::k_EButton_SteamVR_Trigger, .suppress = true },
+            .secondary = { .hand = input::Hand::Offhand, .type = input::ActivationType::LongPress, .button = vr::k_EButton_SteamVR_Trigger, .suppress = true },
+            .showIcon = game::ActivationSphereVisibility::Never,
         };
     }
 }

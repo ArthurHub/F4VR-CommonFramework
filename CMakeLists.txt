@@ -145,35 +145,18 @@ file(GLOB_RECURSE sources CONFIGURE_DEPENDS "${SOURCE_DIR}/*.cpp")
 file(GLOB_RECURSE inls    CONFIGURE_DEPENDS "${SOURCE_DIR}/*.inl")
 
 if(NOT F4CF_WITH_IMGUI_UI)
-  list(FILTER headers EXCLUDE REGEX "/src/imgui/")
-  list(FILTER sources EXCLUDE REGEX "/src/imgui/")
-  list(FILTER inls    EXCLUDE REGEX "/src/imgui/")
+  list(FILTER headers EXCLUDE REGEX "/src/(core|vr|flat)/imgui/")
+  list(FILTER sources EXCLUDE REGEX "/src/(core|vr|flat)/imgui/")
+  list(FILTER inls    EXCLUDE REGEX "/src/(core|vr|flat)/imgui/")
 endif()
 
-# The VR-only files: the VR UI, the controllers but the binding parser and the haptic patterns (a mod edits both as
-# values), the debug adjuster they drive, the player's VR skeleton, turning, weapon tracking, wands and activation
-# spheres, the world-space drawing (debug draw, primitives) with the Submit hook and the scene depth, the wand pointer
-# and the VR keyboard. A shared file guards its VR lines with #ifdef ENABLE_FALLOUT_VR, as perf/FrameSampler does the
-# compositor timing. Each runtime's side of an API shared by both (GameRuntime, the draw host, the ImGui input source) is
-# a file of its own, which the other runtime's build leaves out, as are flat's game input and hidden menus.
+# Each runtime's files are in a folder of their own: src/vr/ is Fallout 4 VR's, src/flat/ flat Fallout 4's, and src/core/
+# both runtimes'. A build leaves out the other runtime's folder. A file of core/ guards its few VR lines with
+# #ifdef ENABLE_FALLOUT_VR, where a struct has a VR-only field.
 if(F4CF_RUNTIME STREQUAL "FLAT")
-  set(_F4CF_OTHER_RUNTIME
-    "/src/GameRuntimeVR\\."
-    "/src/vrui/"
-    "/src/vrcf/(AxisRepeat|VRControllersManager|VRControllersSuppressor)\\."
-    "/src/DebugAdjuster\\."
-    "/src/debug/"
-    "/src/f4vr/(F4VRSkelly|F4VRThumbstickControls|EquippedWeaponHandler|PlayerRotation|WandMovement|WandActivationSphere)\\."
-    "/src/render/(SubmitHook|CallSiteHook|PrimitiveDrawRenderer|SceneDepth[A-Za-z]*)\\."
-    "/src/imgui/(ImGuiPointer|ImGuiPointerLogic|ImGuiKeyboard|ImGuiKeyboardLogic|UIImGuiPanel|InputSourceVR)\\."
-  )
+  set(_F4CF_OTHER_RUNTIME "/src/vr/")
 else()
-  set(_F4CF_OTHER_RUNTIME
-    "/src/GameRuntimeFlat\\."
-    "/src/render/FlatDrawHost\\."
-    "/src/f4vr/(GameInput|HiddenMenu)\\."
-    "/src/imgui/(InputSourceFlat|ImGuiCursorLogic)\\."
-  )
+  set(_F4CF_OTHER_RUNTIME "/src/flat/")
 endif()
 foreach(_F4CF_PATTERN ${_F4CF_OTHER_RUNTIME})
   list(FILTER headers EXCLUDE REGEX "${_F4CF_PATTERN}")
@@ -254,7 +237,7 @@ function(f4cf_embed_font font output namespace symbol)
 endfunction()
 
 # the text font of src/render/TextFont.cpp
-f4cf_embed_font("${SOURCE_DIR}/render/fonts/Roboto-Medium.ttf" EmbeddedTextFont.cpp f4cf::render::internal TEXT_FONT_TTF)
+f4cf_embed_font("${SOURCE_DIR}/core/render/fonts/Roboto-Medium.ttf" EmbeddedTextFont.cpp f4cf::render::internal TEXT_FONT_TTF)
 # stb_truetype rasterizes it - vendored rather than taken from the imgui port, so text still builds
 # with F4CF_WITH_IMGUI_UI off
 target_include_directories(${PROJECT_NAME} PRIVATE "${ROOT_DIR}/external/stb")
@@ -282,7 +265,7 @@ if(NOT TOMLPLUSPLUS_INCLUDE_DIR)
 endif()
 target_include_directories(${PROJECT_NAME} SYSTEM PUBLIC ${TOMLPLUSPLUS_INCLUDE_DIR})
 target_compile_definitions(${PROJECT_NAME} PUBLIC TOML_HEADER_ONLY=0)
-set_source_files_properties("${SOURCE_DIR}/common/TomlImpl.cpp" PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
+set_source_files_properties("${SOURCE_DIR}/core/common/TomlImpl.cpp" PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
 
 
 # >>> Dear ImGui (via vcpkg) for the f4cf::imgui UI layer
@@ -308,9 +291,9 @@ if(F4CF_WITH_IMGUI_UI)
   # windowscodecs: the devbench snapshot of the canvases is written as a PNG through WIC (src/imgui/ImGuiSnapshot.cpp)
   target_link_libraries(${PROJECT_NAME} PUBLIC imgui::imgui windowscodecs)
   target_compile_definitions(${PROJECT_NAME} PUBLIC F4CF_WITH_IMGUI_UI=1)
-  # the bold and italic faces of the canvas font, beside the text font (src/imgui/ImGuiFonts.cpp)
-  f4cf_embed_font("${SOURCE_DIR}/render/fonts/Roboto-Black.ttf" EmbeddedBoldFont.cpp f4cf::imgui::internal BOLD_FONT_TTF)
-  f4cf_embed_font("${SOURCE_DIR}/render/fonts/Roboto-MediumItalic.ttf" EmbeddedItalicFont.cpp f4cf::imgui::internal ITALIC_FONT_TTF)
+  # the bold and italic faces of the canvas font, beside the text font (src/core/imgui/ImGuiFonts.cpp)
+  f4cf_embed_font("${SOURCE_DIR}/core/render/fonts/Roboto-Black.ttf" EmbeddedBoldFont.cpp f4cf::imgui::internal BOLD_FONT_TTF)
+  f4cf_embed_font("${SOURCE_DIR}/core/render/fonts/Roboto-MediumItalic.ttf" EmbeddedItalicFont.cpp f4cf::imgui::internal ITALIC_FONT_TTF)
   message(">>> Dear ImGui UI layer (f4cf::imgui): enabled")
 else()
   message(">>> Dear ImGui UI layer (f4cf::imgui): disabled")

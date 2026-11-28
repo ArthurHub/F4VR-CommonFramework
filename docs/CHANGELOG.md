@@ -9,9 +9,13 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## 0.9.0 — unreleased
 
+- **The source layout**: `src/core/` runs in both games, `src/vr/` in Fallout 4 VR only and `src/flat/` in flat
+  Fallout 4 only, and a build leaves out the other game's folder. `f4vr/` is `game/` (`f4cf::game`) and `vrcf/` is
+  `input/` (`f4cf::input`). **Upgrading:** a mod's includes, those two namespaces and its `CMakeLists.txt`'s check
+  for the framework change; `tools/upgrade_to_0_9.py` makes the change ([upgrading to 0.9](upgrading-to-0.9.md)).
 - **The game a build is for**: the `F4CF_RUNTIME` CMake option is `VR`, the default, or `FLAT`, which builds
   CommonLibF4VR for flat Fallout 4 (1.10.163 and 1.10.984), links no OpenVR and leaves the VR-only files out
-  ([README](../README.md#build-the-framework-standalone)). An activation sphere's config values are `f4vr/ActivationSphereConfig.h`,
+  ([README](../README.md#build-the-framework-standalone)). An activation sphere's config values are `core/game/ActivationSphereConfig.h`,
   which `WandActivationSphere.h` includes. `f4cf::pluginVersionData` builds the `F4SEPlugin_Version` that flat F4SE
   for 1.10.980 and later loads a plugin by. **Upgrading:** a mod for flat exports it beside `F4SEPlugin_Query`, as the
   template's `MyMod.cpp` does. CommonLibF4VR is upstream's latest, whose NiObject virtuals from 0x15 on and those
@@ -20,20 +24,20 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 - **The frame tick on flat**: a flat build runs the mod's frame from `Main::OnIdle`'s call of `DemoteQueuedActors`, VR's
   place in the frame, or on from another mod's frame hook there. What differs per runtime in `ModBase` is `GameRuntime`.
   **Upgrading:** `ModBase`'s unused `_debugAdjuster` member is gone; `DebugAdjuster` is static.
-- **Drawing on flat**: the draw callbacks of `render/DrawHost.h` draw in the game's screen-space UI pass, over the HUD
+- **Drawing on flat**: the draw callbacks of `core/render/DrawHost.h` draw in the game's screen-space UI pass, over the HUD
   and the game's menus and under its cursor, through a hidden menu of the framework's own, `F4CF_<mod name>`, and
-  `CursorMenu`'s render condition ([render README](../src/render/README.md#on-flat)).
+  `CursorMenu`'s render condition ([render README](../src/core/render/README.md#on-flat)).
 - **ImGui canvases on flat**: a canvas is a rectangle of the screen, drawn 1:1 at its pixel size and rasterized
   at 1x. `CanvasPlacement` has `screenX` and `screenY`, its top-left corner in screen pixels, in place of the
   world fields, which are VR-only; `render::screenSize()` is the screen's size
-  ([imgui README](../src/imgui/README.md#a-canvas-on-the-flat-screen)).
+  ([imgui README](../src/core/imgui/README.md#a-canvas-on-the-flat-screen)).
 - **ImGui input on flat**: an interactive canvas takes the game's cursor, the mouse buttons and wheel and the keys
   and typed text, while a menu of the framework's own, `F4CF_<mod name>_Input`, shows the cursor and the game's input
-  queue is stopped for the player, unpaused ([imgui README](../src/imgui/README.md#input-on-flat)).
-  `f4vr::GameInput::get().wasPressed` is a key or mouse button pressed in the queue, by F4SE's code, for a mod's own
+  queue is stopped for the player, unpaused ([imgui README](../src/core/imgui/README.md#input-on-flat)).
+  `game::GameInput::get().wasPressed` is a key or mouse button pressed in the queue, by F4SE's code, for a mod's own
   keys and for Esc as Back. On both runtimes the game window's keys reach ImGui only while a canvas takes input.
 - **The configs' folder on flat**: a flat build's configs are in `Documents\My Games\Fallout4\Mods_Config`, VR's stay
-  in `My Games\Fallout4VR`. `MY_GAMES_PATH` (`config/ConfigBase.h`) is the build's game's folder of `My Games`, named
+  in `My Games\Fallout4VR`. `MY_GAMES_PATH` (`core/config/ConfigBase.h`) is the build's game's folder of `My Games`, named
   by `MY_GAMES_FOLDER`, for a mod's other files there.
 
 ## 0.8.0 — 2026-11-27
@@ -41,13 +45,13 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 - **The game console**: `f4vr::console` copies every line the console prints, from the first `startCapture()`, with
   the lines waiting in its buffer, into a numbered ring that any thread reads, and `executeCommand` gives a command to
   the game, which runs it on a later frame, its output coming into the ring then. It chains onto another plugin's hook of the same call
-  ([f4vr README](../src/f4vr/README.md#console)). **Upgrading:** a mod that captures has 14 bytes of trampoline free
+  ([f4vr README](../src/core/game/README.md#console)). **Upgrading:** a mod that captures has 14 bytes of trampoline free
   for it in `ModBase::Settings`.
 - CommonLibF4VR: `VRHookSites::ConsolePrintAddString`, and the console's functions tagged for VR.
 - **A list's details, leads and rule**: `ListExtras` has a muted `details` text at each option's right (a count),
   `leads` in the room of its mark (a load-order index, shown on the chosen option in place of the check), and
   `ruleAfter`, a rule that sets the options up to it apart; `drawDropdown` takes a `detail` at its right, before the
-  arrow ([controls README](../src/imgui/controls/README.md#the-stepper-and-the-dropdown)).
+  arrow ([controls README](../src/core/imgui/controls/README.md#the-stepper-and-the-dropdown)).
 - **A count with no mark**: `CountMark::None` ends a folding heading's rule with a count alone, as how many rows
   its section holds.
 
@@ -57,7 +61,7 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   scale and a panel's edge, and `controls::get().setTheme` sets it, at any time: the next frame is drawn in it. The
   controls draw in it, ImGui's style of every canvas but the keyboard's is set from it, the keyboard takes its colors,
   and `theme().panelStyle()` is a panel's look in it. Its defaults are the framework's green
-  ([imgui README](../src/imgui/README.md#theme)). **Upgrading:**
+  ([imgui README](../src/core/imgui/README.md#theme)). **Upgrading:**
   - `controls::ControlsStyle` is `imgui::Theme`, `controls::get().setStyle(style)` is `setTheme(theme)`, and
     `controls::get().style()` is `theme()`. `colors()` and `tone(t)` are the same, and `colors()` has `glass`,
     `plate` and `important` too.
@@ -75,38 +79,38 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   `textInputPadding()` and `treeIndent()`.
 - **A look tuned live**: devbench's `theme` action answers the theme's fields and sets them over the mod's theme,
   drawn from the next frame and kept over each `setTheme` until its `reset`; a number out of its field's range, as
-  a control height of 0, is refused ([devbench README](../src/devbench/README.md)). The tool's contract is 7.
+  a control height of 0, is refused ([devbench README](../src/core/devbench/README.md)). The tool's contract is 7.
 - **A panel's targets**: `controls::targets()` keeps where the last frame's buttons, an open list's options and a
   mod's own rows were, in the canvas's pixels, and how far its lists were scrolled, and devbench's `targets` action
   tells them, so a test with the controllers points at a button or a row by its key
-  ([controls README](../src/imgui/controls/README.md#targets)). The tool's contract is 8. **Upgrading:** a mod's own
+  ([controls README](../src/core/imgui/controls/README.md#targets)). The tool's contract is 8. **Upgrading:** a mod's own
   devbench action named `targets` is ignored beside the built-in one: the mod records with `controls::targets().add`.
 - **The search field**: `controls::searchField` draws a header's search, with its magnifier, a placeholder or the query
   typed live on the keyboard, how many match, and Clear; the caller keeps the query
-  ([controls README](../src/imgui/controls/README.md#the-search-field)). It is a `search` target, `Field` and `Clear`.
+  ([controls README](../src/core/imgui/controls/README.md#the-search-field)). It is a `search` target, `Field` and `Clear`.
 - **Icons and a row's popup**: `controls::drawIcon` draws the panel's icons and a button's as one set, each in a box of
-  any size from the box it is designed in ([controls README](../src/imgui/controls/README.md#icons)), and
+  any size from the box it is designed in ([controls README](../src/core/imgui/controls/README.md#icons)), and
   `controls::beginRowPopup` opens an editor's popup on a row, under or over it, inside its window.
 - **A panel body's panes**: `controls::beginNavPane` and `beginNavRows` make a navigation pane, a plate with a header
   that stays and rows that scroll, and `beginContentPane` the pane beside it; each records its scroll for devbench
-  ([controls README](../src/imgui/controls/README.md#panes)).
+  ([controls README](../src/core/imgui/controls/README.md#panes)).
 - **A panel's title bar**: `controls::titleBar` draws breadcrumbs that shorten to fit, an ellipsis for the middle ones,
   and buttons at the right, one of which can stand out; crumbs and buttons are `crumb` and `titleButton` targets
-  ([controls README](../src/imgui/controls/README.md#the-title-bar)).
+  ([controls README](../src/core/imgui/controls/README.md#the-title-bar)).
 - **A panel's footer**: `controls::footer` draws a rule and its buttons at the right, each enabled or not, and gives the
-  room at their left for a help line ([controls README](../src/imgui/controls/README.md#the-footer)).
+  room at their left for a help line ([controls README](../src/core/imgui/controls/README.md#the-footer)).
 - **Controls with their label**: `controls::labelledSwitcher`, `labelledSlider`, `labelledStepper`, `labelledDropdown`,
   `labelledText`, `labelledButton` and `labelledValue` add a row, edit its value and draw it with its label in one call,
-  for a plain page; each row is a `row` target ([controls README](../src/imgui/controls/README.md#controls-with-their-label)).
+  for a plain page; each row is a `row` target ([controls README](../src/core/imgui/controls/README.md#controls-with-their-label)).
 - **The press pulse**: `controls::get().pulse()` asks for a press's pulse, which the ImGui layer plays once after the
   frame on the pointing hand; `setPressPulse` sets its pattern, `Tick` by default, or none
-  ([controls README](../src/imgui/controls/README.md#the-press-pulse)).
+  ([controls README](../src/core/imgui/controls/README.md#the-press-pulse)).
 - **A long list's rows**: `controls::clippedRows` draws only the rows a window shows, scrolled as for all of them, and
-  a row kept while it is scrolled out ([controls README](../src/imgui/controls/README.md#rows-and-headings)).
+  a row kept while it is scrolled out ([controls README](../src/core/imgui/controls/README.md#rows-and-headings)).
 - **The VR UI's NIF widgets are gone**: every vrui element is a panel. **Upgrading:** `UIWidget`, `UIButton`,
   `UIToggleButton` and `UIMultiStateToggleButton` are `UIButtonPanel`, `UIToggleButtonPanel` and
   `UIMultiStateToggleButtonPanel`, whose face is text and an image
-  ([vrui README](../src/vrui/README.md#assets)). `UIPressable` and `UIToggleable` are folded into
+  ([vrui README](../src/vr/vrui/README.md#assets)). `UIPressable` and `UIToggleable` are folded into
   `UIButtonPanel` and `UIToggleButtonPanel`, and a `UIToggleGroupContainer` holds `UIToggleButtonPanel`s. The `ui-common` and `ui-example` meshes and atlases, their source
   PNGs and `nif-tools/vrui_atlas.py` are gone too: delete `Meshes\<ModName>\ui-common\`, `ui-example\` and their
   `.DDS` from the mod's data.
@@ -129,7 +133,7 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   counts of what they hide, and a tree of rows set in by their levels, with their arrows, tags, counts and dots, and
   rows of groups.
   `controls::get().setStyle` sets their colors by role and their sizes; the defaults are the framework's green
-  ([controls README](../src/imgui/controls/README.md)).
+  ([controls README](../src/core/imgui/controls/README.md)).
 
 ## 0.6.0 — 2026-11-26, released with 0.7.0
 
@@ -153,7 +157,7 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 - **devbench drives the VR keyboard**: every mod's tool has a `keyboard` action, which reports the keyboard, its
   keys and the hands on it, and presses a key as a pull does. The tool's `contract` is 6.
 - **Papyrus through CommonLibF4VR**: the framework calls scripts and binds natives through CommonLibF4VR's VM
-  ([Papyrus](../src/f4vr/README.md#papyrus)), whose `DispatchStaticCall` / `DispatchMethodCall` now work on VR, and
+  ([Papyrus](../src/core/game/README.md#papyrus)), whose `DispatchStaticCall` / `DispatchMethodCall` now work on VR, and
   natives can take a `ScriptObject`. `f4vr::callPapyrusGlobalFunction(script, function, args...)` calls a global
   function. The `f4sevr/` folder, the F4SE VR SDK's Papyrus layer, is gone.
   **Upgrading:** a `PapyrusGatewayBase` subclass passes its arguments to `executePapyrusScript("Fn", args...)` instead

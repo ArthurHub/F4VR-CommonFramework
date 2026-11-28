@@ -126,7 +126,7 @@ into a table the first time it starts, so a changed binding is kept.
 
 ## For mod authors
 
-A binding is `vrcf::InputBinding`, read from the config with `getInputBindingValue` and checked each
-frame with `VRControllers.check(binding)`: [`src/vrcf/README.md`](../src/vrcf/README.md#config-driven-bindings).
+A binding is `input::InputBinding`, read from the config with `getInputBindingValue` and checked each
+frame with `VRControllers.check(binding)`: [`src/vr/input/README.md`](../src/vr/input/README.md#config-driven-bindings).
 Show it to the player with `vrui::appendBindingPrompt`, never a hard-coded button name:
-[`src/vrui/README.md`](../src/vrui/README.md).
+[`src/vr/vrui/README.md`](../src/vr/vrui/README.md).

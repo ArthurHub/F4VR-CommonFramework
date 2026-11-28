@@ -1,0 +1,56 @@
+# Upgrading a mod to 0.9
+
+0.9.0 splits the framework's sources by the game they run in, and gives two folders the names of what is left
+in them. A mod's code does what it did; its includes, two namespaces and one line of its `CMakeLists.txt`
+change. A script makes the change.
+
+## What changed
+
+- **The layout**: `src/core/` runs in both games, `src/vr/` in Fallout 4 VR only, and `src/flat/` in flat
+  Fallout 4 only. A build leaves out the other game's folder. A mod includes a header by its path under
+  `src/`, runtime first: `#include "core/imgui/ImGuiCanvas.h"`, `#include "vr/input/VRControllersManager.h"`.
+- **Two names**: `f4vr/` is `game/`, namespace `f4cf::game`, and `vrcf/` is `input/`, namespace
+  `f4cf::input`. `vrui`, `imgui`, `render`, `config`, `common`, `perf`, `debug`, `devbench` and `modsconfig`
+  keep their names and namespaces.
+- **The top of `src/`**: `ModBase.h`, `Logger.h` and `MainLoopHook.h` are in `core/`, `DebugAdjuster.h` in
+  `vr/`. `PCH.h` stays at `src/PCH.h`.
+- **Finding the framework**: a mod's `CMakeLists.txt` checks for `src/core/ModBase.h` where it checked for
+  `src/ModBase.h`.
+
+Where a folder's files went:
+
+| Was | Is |
+| --- | --- |
+| `f4vr/` | `core/game/`; VR's skeleton, thumbstick, turning, weapon tracking, wands and activation spheres in `vr/game/`; flat's `GameInput` and `HiddenMenu` in `flat/game/` |
+| `vrcf/` | `vr/input/`; the binding parser and the haptic patterns, which a mod edits as values, in `core/input/` |
+| `vrui/` | `vr/vrui/` |
+| `debug/` | `vr/debug/` |
+| `imgui/` | `core/imgui/`; the wand pointer, the VR keyboard and `UIImGuiPanel` in `vr/imgui/`; flat's cursor in `flat/imgui/` |
+| `render/` | `core/render/`; the Submit hook, the primitives and the scene depth in `vr/render/`; flat's draw host in `flat/render/` |
+| `common/`, `config/`, `perf/`, `devbench/`, `modsconfig/` | `core/…` |
+
+The script's `HEADERS` table has every header's old and new path.
+
+## Upgrade
+
+From the mod's folder, with the framework's submodule at 0.9.0 and a clean working tree:
+
+```
+python external/F4VR-CommonFramework/tools/upgrade_to_0_9.py .
+```
+
+It rewrites the includes of the framework's headers and the two namespaces in the `.h`, `.cpp`, `.inl`, `.rc`
+and `.template` files under `src/` and `tests/`, in code and comments, and the check in `CMakeLists.txt`. It
+lists what it changed. Running it again changes nothing.
+
+Then, by hand:
+
+- **A string literal** that names `f4vr` or `vrcf` is listed and left as it is: it may be data, as a texture
+  path or a config key.
+- **A local named `input`** hides the namespace `input` in its scope, so `input::Hand` there does not compile:
+  rename the local, or write `f4cf::input::Hand`.
+- **A mod's docs** that link into the framework's `src/` follow the new paths.
+- **A mod's tests** of the framework's test pieces keep working; the framework's own test names start with
+  their runtime folder (`core: config: ...`).
+
+A mod for flat Fallout 4 also reads the [CHANGELOG](CHANGELOG.md)'s 0.9.0 notes on the flat build.

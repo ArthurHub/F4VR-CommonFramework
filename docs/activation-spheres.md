@@ -129,6 +129,6 @@ is `sShowSphere = "wheninside"` with `fSphereScale = 0.5`.
 
 ## For mod authors
 
-A gesture's section is an `f4vr::WandActivationConfig`, loaded with `loadWandActivationConfig`, and its
-zone an `f4vr::WandActivationSphere`, driven each frame. Their API, and the mesh and textures every mod
-ships for them: [`src/f4vr/README.md`](../src/f4vr/README.md#activation-spheres).
+A gesture's section is an `game::WandActivationConfig`, loaded with `loadWandActivationConfig`, and its
+zone an `game::WandActivationSphere`, driven each frame. Their API, and the mesh and textures every mod
+ships for them: [`src/core/game/README.md`](../src/core/game/README.md#activation-spheres).

@@ -3,7 +3,7 @@
 Immediate-mode debug drawing for any framework mod: parametric wire primitives (line, point, arrow,
 box, sphere, capsule, cone, axes, grid), raw polylines/meshes, screen-space HUD text, world-anchored
 labels, and a "name: value" watch table — rendered on top of the VR view. API reference and usage
-snippets: [`src/debug/README.md`](../../src/debug/README.md).
+snippets: [`src/vr/debug/README.md`](../../src/vr/debug/README.md).
 
 This doc records the design decisions, the rendering pipeline, the threading model, and the address
 provenance. It is a generalization of ROCK's `DebugBodyOverlay` per the reference library's
@@ -48,7 +48,7 @@ DebugDraw::onFrameEnd()                                        ├─ endFrame: 
   └─ renderer::publish(move(frame))  ── mutex+atomic ──►
 ```
 
-- **Producer** ([`src/debug/DebugDraw.cpp`](../../src/debug/DebugDraw.cpp)): every primitive is a
+- **Producer** ([`src/vr/debug/DebugDraw.cpp`](../../src/vr/debug/DebugDraw.cpp)): every primitive is a
   thin tessellator emitting world-space line segments into this frame's list; text/labels/watch
   append text entries. `sec > 0` shapes are additionally retained (pre-tessellated) in a store and
   re-emitted each frame until expiry (timestamp compare — frame-rate independent). `point`/`sphere`/
@@ -58,7 +58,7 @@ DebugDraw::onFrameEnd()                                        ├─ endFrame: 
   billboard labels, but done on the game thread by adjusting the size, so it needs no renderer
   support. `capsule`/`cone` are excluded (a segment / a directional volume has no single scale
   anchor).
-- **Consumer** ([`src/render/PrimitiveDrawRenderer.cpp`](../../src/render/PrimitiveDrawRenderer.cpp)):
+- **Consumer** ([`src/vr/render/PrimitiveDrawRenderer.cpp`](../../src/vr/render/PrimitiveDrawRenderer.cpp)):
   dumb — no lifetime logic; draws whatever frame was last published. Not debug-specific: it is the
   framework's generic line/glyph renderer, and the debug overlay is one layer registered on it.
 
@@ -71,12 +71,12 @@ DebugDraw::onFrameEnd()                                        ├─ endFrame: 
   D3D pipeline objects off the game's device, and patches the compositor vtable. Each unavailable
   dependency (device, compositor) just logs once and retries next frame.
 - Once installed with nothing to draw, the Submit hook is one relaxed atomic read per call.
-- When the overlay is disabled (config/hotkey/`setEnabled(false)`) appends are skipped at the call
+- When the overlay is disabled (core/config/hotkey/`setEnabled(false)`) appends are skipped at the call
   site behind a single pre-computed bool (`_appendActive`).
 
 ## 4. Rendering pipeline details (ported from ROCK, now shared)
 
-All of this lives in [`src/render/`](../../src/render/README.md) rather than in the overlay: the
+All of this lives in [`src/core/render/`](../../src/core/render/README.md) rather than in the overlay: the
 vrui panels, the ImGui canvases and the activation-sphere icons are layers on the same hook, so the
 rules below are implemented once. The provenance is recorded here because the technique arrived with
 this overlay.
@@ -84,7 +84,7 @@ this overlay.
 - **Device/context** straight off `RE::BSGraphics::RendererData::GetSingleton()` (`device` @0x48,
   `context` @0x50) — no swapchain creation (ROCK :1142-1152).
 - **Injection**: vtable index **5** (`Submit`) on the live `IVRCompositor`, same vtable-swap
-  technique as `vrcf::VRControllersSuppressor`. Draw on `Eye_Left` only — FO4VR submits one
+  technique as `input::VRControllersSuppressor`. Draw on `Eye_Left` only — FO4VR submits one
   double-wide texture; the shader's clip/cull split carries both halves (ROCK :2591-2628).
 - **Camera**: the engine's own per-eye column-major view-projection + posAdjust are borrowed each
   draw, so game-world input coordinates project exactly where the game drew that frame — no OpenVR
@@ -134,7 +134,7 @@ store (`sec > 0`), channels + config toggles + in-headset hotkey, the `watch()` 
 | `+0x25D0` | → camera data block pointer | `RE::VRRenderCamera::detail::CAMERA_DATA` | same |
 | camera `+0xD0` / `+0x2E0` | eye 0 / eye 1 view-projection 4×4 | `GetEyeViewProjection(eye)` | same |
 | `+0x2590` / `+0x25A0` | eye 0 / eye 1 posAdjust float3 | `GetEyePosAdjust(eye)` | same |
-| vtable idx 5 | `IVRCompositor::Submit` | `render/SubmitHook.cpp` | ROCK `DebugBodyOverlay.cpp:2614`, OpenVR ABI |
+| vtable idx 5 | `IVRCompositor::Submit` | `vr/render/SubmitHook.cpp` | ROCK `DebugBodyOverlay.cpp:2614`, OpenVR ABI |
 
 This is the overlay's **only** version-specific game address. If overlay geometry reads as garbage
 after a game/runtime change, suspect it first.
