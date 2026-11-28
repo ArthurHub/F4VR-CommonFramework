@@ -24,7 +24,9 @@ activation-sphere icons. Read it to write a layer of your own, or to know why so
 | [`DrawHost.h`](DrawHost.h) | The draw-callback API, on both runtimes: `SubmitFrame`, the painter order, registering a callback and turning it on. VR's host is the Submit hook, flat's the game's UI pass ([on flat](#on-flat)). |
 | `DrawCallbacks.h` | Internal: the draw-callback table both hosts draw, in painter order, a callback that throws dropped. |
 | [`SubmitHook.h`](../../vr/render/SubmitHook.h) | VR only. The shared Submit hook and the player-space pass hook ([under the game's menus](#under-the-games-menus)). The eye texture's RTV, the camera constants, the pipeline save and restore. |
-| [`RenderUtils.h`](RenderUtils.h) | The game's D3D11 device and context, the per-eye `StereoCameraConstants` (VR), the screen's size (`screenSize`, flat), and `ScopedPipelineState`. |
+| [`RenderUtils.h`](RenderUtils.h) | The game's D3D11 device and context, and `ScopedPipelineState`. |
+| [`StereoCamera.h`](../../vr/render/StereoCamera.h) | VR only. The per-eye `StereoCameraConstants` a draw callback is handed. |
+| [`ScreenSize.h`](../../flat/render/ScreenSize.h) | Flat only. `screenSize()`, the size of the screen the UI pass draws. |
 | [`TextFont.h`](TextFont.h) | The font as a distance-field atlas, and text measuring (`measureText`, `fitText`, `textDescent`, `measureTextRun`). |
 | [`Texture.h`](Texture.h) | Images through the engine's own loader, shared per path (loose and BA2), and images from pixels. |
 | [`CallSiteHook.h`](../../vr/render/CallSiteHook.h) | Whether a call site the hooks patch still calls its function, or another plugin's hook they chain onto, and whose. |

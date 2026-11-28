@@ -7,6 +7,7 @@
 #include "core/game/PlayerNodes.h"
 #include "core/game/SphereStyle.h"
 #include "vr/game/Skelly.h"
+#include "vr/game/VRPlayerNodes.h"
 
 using namespace common;
 

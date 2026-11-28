@@ -6,8 +6,8 @@
 #include "core/common/CommonUtils.h"
 #include "core/common/MatrixUtils.h"
 #include "core/game/GameUtils.h"
-#include "core/input/VRControllersHaptic.h"
 #include "core/perf/Perf.h"
+#include "vr/input/VRControllersHaptic.h"
 #include "vr/input/VRControllersManager.h"
 #include "vr/input/VRControllersSuppressor.h"
 

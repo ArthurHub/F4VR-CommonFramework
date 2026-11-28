@@ -2,7 +2,8 @@
 
 #include "core/ModBase.h"
 #include "core/game/PlayerNodes.h"
-#include "core/input/VRControllersHaptic.h"
+#include "vr/game/VRPlayerNodes.h"
+#include "vr/input/VRControllersHaptic.h"
 
 namespace f4cf::vrui
 {

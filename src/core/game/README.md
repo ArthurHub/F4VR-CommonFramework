@@ -19,7 +19,9 @@ names each one's runtime.
 |------|-------------|
 | [`GameUtils.h`](GameUtils.h) | The workhorse. Load a `.nif` as a UI node (`getClonedNiNodeForNifFile`). Player and weapon: `isWeaponDrawn`, `isInPowerArmor`, `getEquippedWeaponName`, `isMovementSafe`... Other actors: `startCombat`, by one of three engine entry points. Settings: `getIniSetting`. UI: `showNotification`, `showMessagebox`, `isGameMenuTakingInput`. Papyrus: `callPapyrusGlobalFunction` ([Papyrus](#papyrus)). |
 | [`EquippedWeaponHandler.h`](../../vr/game/EquippedWeaponHandler.h) | Detects a change of the equipped weapon or of power armor: `detectChange()` each frame, then read `weaponName()`, `weaponNameExtended()` (a "Rifle" suffix for a weapon that is both), `isMelee()`... Also the throwable, which exists only mid-throw (`detectThrowableChange()`). Detection only: the caller decides what a change does. |
-| [`PlayerNodes.h`](PlayerNodes.h) | `getVRPlayerNodes()`, CommonLibF4's `RE::VRPlayerNodes` (wands, HMD, Pip-Boy, scope...), and accessors such as `getPrimaryWandNode()`. |
+| [`PlayerNodes.h`](PlayerNodes.h) | The player and its nodes on both runtimes: `getPlayer()`, `getRootNode()`, `getFirstPersonSkeleton()`, `getWeaponNode()`... |
+| [`VRPlayerNodes.h`](../../vr/game/VRPlayerNodes.h) | VR only. `getVRPlayerNodes()`, CommonLibF4's `RE::VRPlayerNodes` (wands, HMD, Pip-Boy, scope...), and accessors such as `getPrimaryWandNode()`. |
+| [`Hands.h`](../../vr/game/Hands.h) | VR only. `isPrimaryHand(hand)` by the player's handedness, and `setWandsVisibility`. |
 | [`Skelly.h`](../../vr/game/Skelly.h) | `Skelly`: a bone's world transform by name, from the player's `RE::BSFlattenedBoneTree`, and a hand's index fingertip. The bone names are `RE::SkeletonBones`. |
 | [`PlayerRotation.h`](../../vr/game/PlayerRotation.h) | Turns the player the way their comfort settings say, also where the game won't (dialogue, menus): `turnByThumbstick(axisX)` each frame, or `snapTurn` / `smoothTurn`. It rotates the VR room, not the actor ([design](../../../docs/tech/vr-player-rotation.md)). |
 | [`ActivationSphereConfig.h`](ActivationSphereConfig.h) | An activation sphere's config section as values (`WandActivationConfig`, its visibility, orientation and icons), on both runtimes. |
@@ -66,8 +68,8 @@ if (RE::VRSettings::IsLeftHandedMode()) { /* swap hands */ }
 showNotification("Saved.");
 ```
 
-The VR player nodes are CommonLibF4's `RE::VRPlayerNodes`, and [`PlayerNodes.h`](PlayerNodes.h) adds
-accessors such as `getPrimaryWandNode()`:
+The VR player nodes are CommonLibF4's `RE::VRPlayerNodes`, and [`VRPlayerNodes.h`](../../vr/game/VRPlayerNodes.h)
+adds accessors such as `getPrimaryWandNode()`:
 
 ```cpp
 RE::NiNode* hmd = getVRPlayerNodes()->hmdNode;

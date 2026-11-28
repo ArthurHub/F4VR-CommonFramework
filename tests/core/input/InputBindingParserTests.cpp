@@ -5,6 +5,7 @@
 #include <string>
 #include <utility>
 
+#include "core/input/InputBinding.h"
 #include "core/input/InputBindingParser.h"
 
 using namespace f4cf::input;
@@ -218,7 +219,7 @@ TEST_CASE("InputBindingParser: an empty line and the words for off give the bind
 
         REQUIRE(binding.type == ActivationType::Disabled);
         REQUIRE_FALSE(binding.isEnabled());
-        REQUIRE(binding == VRControllersManager::DisabledBinding);
+        REQUIRE(binding == DISABLED_BINDING);
     }
 
     // "off" is also the off hand, as the first word of a line

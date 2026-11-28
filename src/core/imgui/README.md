@@ -245,17 +245,18 @@ default that changes later does not change that mod.
 
 ```cpp
 controls::get().setTheme(myDesignTheme()); // nothing to call for the default theme
-panel->setStyle(controls::get().theme().panelStyle());
+panel->setStyle(imgui::panelStyle(controls::get().theme())); // vr/imgui/ImGuiThemeVR.h
 ```
 
 - **The controls** draw in it ([controls](controls/README.md#theme)).
 - **ImGui's style** of the main context, every canvas but the keyboard's, is set from it (`applyTo`) over
   ImGui's dark style: its paddings and spacings are steps of the spacing scale, its colors the theme's roles,
   its font size the theme's `bodyFontSize`. Only those fields: one a mod sets by hand outside them stays.
-- **The keyboard** takes its colors (`keyboardStyle`) as `setTheme` is called: its background is the glass, its
+- **The keyboard** takes its colors (`keyboardStyle(theme, base)`) as `setTheme` is called: its background is the glass, its
   edge, held keys and caret the accent, their text the color on the accent. Its key grays, width and tilt stay.
-- **A panel's look** is `panelStyle()`, which the mod gives its panel: the content and edge in the accent,
-  the background the glass.
+- **A panel's look** is `panelStyle(theme)`, which the mod gives its panel: the content and edge in the accent,
+  the background the glass. It and `keyboardStyle` are VR's parts, free functions of
+  [`ImGuiThemeVR.h`](../../vr/imgui/ImGuiThemeVR.h).
 - **The pointer** is not the theme's: a ray is the player's to set, in `PointerStyle`.
 - **`themeFields()`** lists every field by its name and member, with a number's range, for code that reads or sets
   a theme field by field. `themeJson(theme)` is a theme as JSON, each field by its name, a color as `[r, g, b, a]`
@@ -267,7 +268,7 @@ panel->setStyle(controls::get().theme().panelStyle());
 
 `setTheme` is called at any time, as a mod's config changes, and the next frame is drawn in it: the controls
 read it as they draw, ImGui's style is set again before the frame begins, and the keyboard in the call. A
-panel's edge follows as the mod gives the panel `panelStyle()` again.
+panel's edge follows as the mod gives the panel `panelStyle(theme)` again.
 
 ## Images
 

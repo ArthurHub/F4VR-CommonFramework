@@ -8,7 +8,7 @@
 #include "Sliders.h"
 #include "Targets.h"
 #include "core/imgui/InputSource.h"
-#include "core/input/VRControllersHaptic.h"
+#include "core/input/HapticPatterns.h"
 
 #include <imgui_internal.h>
 

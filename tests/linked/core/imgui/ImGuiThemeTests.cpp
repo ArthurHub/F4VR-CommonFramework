@@ -8,21 +8,18 @@
 #include <imgui.h>
 #include <nlohmann/json.hpp>
 
+#include "ThemeProbe.h"
 #include "core/common/CommonUtils.h"
 #include "core/imgui/ImGuiSettings.h"
 #include "core/imgui/ImGuiTheme.h"
-#include "vr/imgui/ImGuiKeyboard.h"
-#include "vr/vrui/UIPanelStyle.h"
 
 using namespace f4cf;
 using namespace f4cf::imgui;
+using f4cf::imgui::test::probeTheme;
 
 namespace
 {
-    bool sameColor(const render::Color& left, const render::Color& right)
-    {
-        return left.bytes() == right.bytes();
-    }
+    using f4cf::imgui::test::sameColor;
 
     bool sameColor(const ImVec4& left, const render::Color& right)
     {
@@ -40,66 +37,6 @@ namespace
     }
 
     /**
-     * Whether two panel styles are the same look: their colors by their bytes, their sizes within fEqual.
-     */
-    bool samePanelStyle(const vrui::UIPanelStyle& left, const vrui::UIPanelStyle& right)
-    {
-        return sameColor(left.color, right.color) && sameColor(left.background, right.background) && sameColor(left.borderColor, right.borderColor) &&
-               common::fEqual(left.borderThicknessUnits, right.borderThicknessUnits) && common::fEqual(left.cornerRadiusUnits, right.cornerRadiusUnits) &&
-               common::fEqual(left.padding.top, right.padding.top) && common::fEqual(left.padding.right, right.padding.right) &&
-               common::fEqual(left.padding.bottom, right.padding.bottom) && common::fEqual(left.padding.left, right.padding.left);
-    }
-
-    /**
-     * Whether two keyboard styles are the same: their colors by their bytes, their sizes within fEqual.
-     */
-    bool sameKeyboardStyle(const KeyboardStyle& left, const KeyboardStyle& right)
-    {
-        return common::fEqual(left.widthShare, right.widthShare) && common::fEqual(left.tiltDegrees, right.tiltDegrees) && sameColor(left.background, right.background) &&
-               sameColor(left.border, right.border) && sameColor(left.key, right.key) && sameColor(left.keyHovered, right.keyHovered) && sameColor(left.text, right.text) &&
-               sameColor(left.functionKey, right.functionKey) && sameColor(left.functionKeyHovered, right.functionKeyHovered) && sameColor(left.accent, right.accent) &&
-               sameColor(left.accentText, right.accentText) && sameColor(left.field, right.field) && sameColor(left.selection, right.selection);
-    }
-
-    /**
-     * A theme whose every color and size is unlike its default and unlike the others, so a field read from the
-     * wrong one shows.
-     */
-    Theme probeTheme()
-    {
-        Theme theme;
-        theme.accent = render::Color::rgba(201, 1, 2);
-        theme.muted = render::Color::rgba(202, 3, 4);
-        theme.track = render::Color::rgba(203, 5, 6, 30);
-        theme.hover = render::Color::rgba(204, 7, 8, 40);
-        theme.pressed = render::Color::rgba(205, 9, 10, 50);
-        theme.glow = render::Color::rgba(206, 11, 12);
-        theme.rule = render::Color::rgba(207, 13, 14, 100);
-        theme.frameBorder = render::Color::rgba(208, 15, 16, 150);
-        theme.onAccent = render::Color::rgba(209, 17, 18);
-        theme.popup = render::Color::rgba(210, 19, 20, 240);
-        theme.scrim = render::Color::rgba(211, 21, 22, 130);
-        theme.glass = render::Color::rgba(212, 23, 24, 200);
-        theme.bodyFontSize = 23.0f;
-        theme.frameRounding = 3.0f;
-        theme.frameBorderSize = 1.5f;
-        theme.popupRounding = 9.0f;
-        theme.scrollbarSize = 14.0f;
-        theme.grabWidth = 19.0f;
-        theme.grabRounding = 2.5f;
-        theme.disabledOpacity = 0.35f;
-        theme.space1 = 5.0f;
-        theme.space2 = 9.0f;
-        theme.space3 = 13.0f;
-        theme.space4 = 17.0f;
-        theme.space8 = 33.0f;
-        theme.panelBorderUnits = 0.07f;
-        theme.panelCornerUnits = 0.4f;
-        theme.panelPaddingUnits = 0.25f;
-        return theme;
-    }
-
-    /**
      * Whether two themes are the same field by field: their colors by their bytes, their numbers within fEqual.
      */
     bool sameTheme(const Theme& left, const Theme& right)
@@ -113,61 +50,6 @@ namespace
         }
         return true;
     }
-}
-
-TEST_CASE("Theme: the default theme is the framework's house look")
-{
-    const Theme theme;
-    CHECK(sameColor(theme.accent, vrui::F4VR_PANEL_STYLE.color));
-    CHECK(samePanelStyle(theme.panelStyle(), vrui::F4VR_PANEL_STYLE));
-}
-
-TEST_CASE("Theme: the default keyboard is the default theme's")
-{
-    CHECK(sameKeyboardStyle(Theme{}.keyboardStyle(KeyboardStyle{}), KeyboardStyle{}));
-}
-
-TEST_CASE("Theme: a panel's style has the theme's colors and sizes")
-{
-    const auto theme = probeTheme();
-    const auto style = theme.panelStyle();
-    CHECK(sameColor(style.color, theme.accent));
-    CHECK(sameColor(style.background, theme.glass));
-    CHECK(sameColor(style.borderColor, theme.accent));
-    CHECK(common::fEqual(style.borderThicknessUnits, theme.panelBorderUnits));
-    CHECK(common::fEqual(style.cornerRadiusUnits, theme.panelCornerUnits));
-    CHECK(samePanelStyle(style,
-        { .color = theme.accent,
-            .background = theme.glass,
-            .borderColor = theme.accent,
-            .borderThicknessUnits = theme.panelBorderUnits,
-            .cornerRadiusUnits = theme.panelCornerUnits,
-            .padding = vrui::UIPadding::all(theme.panelPaddingUnits) }));
-}
-
-TEST_CASE("Theme: a keyboard style takes the theme's colors and keeps the rest")
-{
-    const auto theme = probeTheme();
-    KeyboardStyle base;
-    base.widthShare = 0.5f;
-    base.tiltDegrees = 30.0f;
-    base.key = render::Color::rgba(1, 2, 3);
-    base.text = render::Color::rgba(4, 5, 6);
-    const auto style = theme.keyboardStyle(base);
-
-    CHECK(sameColor(style.background, theme.glass));
-    CHECK(sameColor(style.border, theme.accent));
-    CHECK(sameColor(style.accent, theme.accent));
-    CHECK(sameColor(style.accentText, theme.onAccent));
-    CHECK(sameColor(style.selection, render::Color::rgba(201, 1, 2, 90)));
-
-    auto expected = base;
-    expected.background = style.background;
-    expected.border = style.border;
-    expected.accent = style.accent;
-    expected.accentText = style.accentText;
-    expected.selection = style.selection;
-    CHECK(sameKeyboardStyle(style, expected));
 }
 
 TEST_CASE("Theme: ImGui's style has the theme's sizes")

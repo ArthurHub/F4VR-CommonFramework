@@ -1,12 +1,5 @@
 #pragma once
 
-#ifdef ENABLE_FALLOUT_VR
-namespace f4cf::input
-{
-    enum class Hand : std::uint8_t;
-}
-#endif
-
 namespace f4cf::game
 {
     static constexpr std::uint32_t KEYWORD_POWER_ARMOR = 0x4D8A1;
@@ -22,10 +15,6 @@ namespace f4cf::game
     void closeFavoriteMenu();
 
     // Weapons/Armor/Player
-#ifdef ENABLE_FALLOUT_VR
-    bool isPrimaryHand(const input::Hand hand);
-    void setWandsVisibility(bool show, bool leftWand);
-#endif
     bool isWeaponDrawn();
     bool isMeleeWeaponDrawn();
     bool isUnarmedWeaponDrawn();

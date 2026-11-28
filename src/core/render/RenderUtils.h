@@ -1,25 +1,9 @@
 #pragma once
 
-#include <DirectXMath.h>
 #include <d3d11.h>
 
 namespace f4cf::render
 {
-#ifdef ENABLE_FALLOUT_VR
-    /**
-     * Per-frame stereo camera constants, uploaded to vertex-shader register b0 by the Submit hook
-     * host before it invokes any draw callback: the engine's own per-eye view-projection matrices
-     * and the world -> VR-origin offsets it used to render the frame being submitted. Drawing
-     * world-space geometry through these lands it exactly where the game drew the world, with the
-     * HMD pose already baked in - no OpenVR pose math on the render path (querying OpenVR from a
-     * Submit hook double-drives vrclient and is what forces other overlays to stand down).
-     */
-    struct alignas(16) StereoCameraConstants
-    {
-        DirectX::XMMATRIX viewProj[2];
-        DirectX::XMFLOAT4 posAdjust[2];
-    };
-#endif
 
     /**
      * The game's own D3D11 device / immediate context, straight off the renderer singleton - no
@@ -27,31 +11,6 @@ namespace f4cf::render
      */
     ID3D11Device* getDevice();
     ID3D11DeviceContext* getContext();
-
-#ifndef ENABLE_FALLOUT_VR
-    /**
-     * A width and height in screen pixels.
-     */
-    struct ScreenSize
-    {
-        int width = 0;
-        int height = 0;
-    };
-
-    /**
-     * Flat: the size of the screen the game's UI pass draws, in pixels, which a canvas's placement is in (any thread).
-     * Zero before the game's window exists.
-     */
-    ScreenSize screenSize();
-#endif
-
-#ifdef ENABLE_FALLOUT_VR
-    /**
-     * Read the engine's per-eye view-projection + posAdjust for the frame being submitted. False
-     * when the camera globals are not populated yet.
-     */
-    bool getStereoCameraConstants(StereoCameraConstants& out);
-#endif
 
     /**
      * RAII snapshot of the D3D11 pipeline state, taken before any overlay drawing and restored on

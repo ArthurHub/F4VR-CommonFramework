@@ -1,5 +1,7 @@
 #pragma once
 
+#include <chrono>
+
 namespace f4cf::perf::internal
 {
     /**
@@ -12,4 +14,7 @@ namespace f4cf::perf::internal
      * GAME THREAD ONLY: this is where the frame context calls OpenVR, never from the render thread or devbench's.
      */
     void sampleFrame();
+
+    // the runtime's side: VR reads its compositor's frame timings (vr/perf/CompositorSampler.cpp), flat has none
+    void sampleCompositor(std::chrono::steady_clock::time_point now, bool recording, bool plotting, bool resumed);
 }

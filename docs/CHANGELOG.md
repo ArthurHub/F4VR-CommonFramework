@@ -12,7 +12,8 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 - **The source layout**: `src/core/` runs in both games, `src/vr/` in Fallout 4 VR only and `src/flat/` in flat
   Fallout 4 only, and a build leaves out the other game's folder. `f4vr/` is `game/` (`f4cf::game`) and `vrcf/` is
   `input/` (`f4cf::input`), and `F4VRUtils`, `F4VRSkelly` and `F4VRThumbstickControls` are `GameUtils`, `Skelly` and
-  `ThumbstickControls`. **Upgrading:** a mod's includes, those two namespaces and its `CMakeLists.txt`'s check
+  `ThumbstickControls`. A VR file's values have their own `core/` file (the bindings, the haptic patterns), and its VR
+  functions a `vr/` one (the VR player nodes, the hands, the stereo camera, the theme's VR styles). **Upgrading:** a mod's includes, those two namespaces and its `CMakeLists.txt`'s check
   for the framework change; `tools/upgrade_to_0_8.py` makes the change ([upgrading to 0.8](upgrading-to-0.8.md)).
 - **The game a build is for**: the `F4CF_RUNTIME` CMake option is `VR`, the default, or `FLAT`, which builds
   CommonLibF4VR for flat Fallout 4 (1.10.163 and 1.10.984), links no OpenVR and leaves the VR-only files out

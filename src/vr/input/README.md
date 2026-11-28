@@ -6,8 +6,9 @@ Debounced controller input over OpenVR, haptics, and a way to hide a button from
 mod reads it. OpenVR is vcpkg's when installed, otherwise the vendored SDK in
 [`external/openvr/`](../../../external/openvr/).
 
-The binding parser and the haptic patterns, which a mod edits as values on both runtimes, are in
-[`core/input/`](../../core/input/).
+The bindings and their parser, and the haptic patterns, which a mod reads and edits as values on both
+runtimes, are in [`core/input/`](../../core/input/): `InputBinding.h` (with `DISABLED_BINDING`),
+`InputBindingParser.h` and `HapticPatterns.h`.
 
 > Part of the [F4VR Common Framework](../../README.md) source tree.
 
@@ -17,7 +18,7 @@ The binding parser and the haptic patterns, which a mod edits as values on both 
 |-------|--------|---------|
 | [`VRControllersManager`](VRControllersManager.h) | `VRControllers` | Per-frame snapshot of both controllers: buttons, triggers, grip, thumbsticks, heading. |
 | [`VRControllersSuppressor`](VRControllersSuppressor.h) | `VRControllersSuppress` | Hides physical buttons/axes from the game (and other mods) while your DLL still reads the raw press. |
-| [`VRControllersHaptic`](../../core/input/VRControllersHaptic.h) | `VRHaptics` | Haptic feedback: sustained buzzes, a library of named patterns (double-click, ramps, heartbeat, ...), custom sequences. |
+| [`VRControllersHaptic`](VRControllersHaptic.h) | `VRHaptics` | Haptic feedback: sustained buzzes, a library of named patterns (double-click, ramps, heartbeat, ...), custom sequences. |
 
 `ModBase` drives all three each frame; a mod only calls the read, suppress and trigger methods.
 
@@ -81,7 +82,7 @@ from that mod's own API. One adjuster at a time; pass an empty function to clear
 
 When the *key binding itself* should be configurable (any hand, any button, any kind of press), don't
 hard-code a specific `isPressed`/`isLongPressed`/… call. Describe the binding as data with
-[`InputBinding`](VRControllersManager.h) and evaluate it with a single `VRControllers.check(binding)`.
+[`InputBinding`](../../core/input/InputBinding.h) and evaluate it with a single `VRControllers.check(binding)`.
 
 ```cpp
 #include "vr/input/VRControllersManager.h"
@@ -156,7 +157,7 @@ the controller icon it actually resolves to, falling back to words for the syste
 different. The pattern library is loosely modeled on the Apple Watch's.
 
 ```cpp
-#include "core/input/VRControllersHaptic.h"
+#include "vr/input/VRControllersHaptic.h"
 using namespace f4cf::input;
 
 // Simple: constant intensity (0..1) sustained for a duration.
@@ -178,8 +179,8 @@ VRHaptics.isPlaying(Hand::Primary);
 Patterns: `Tick` / `Click` / `DoubleClick` / `TripleClick` (taps), `Success` / `Warning` / `Error` /
 `Notification` (outcome signals), `Start` / `Stop` / `RampUp` / `RampDown` (continuous-operation
 shaping), `Heartbeat1` / `Heartbeat2` / `Heartbeat3`, `Buzz` / `MidBuzz` / `LongBuzz`. See
-[`VRControllersHaptic.h`](../../core/input/VRControllersHaptic.h) for
-the intended use of each; `VRControllersHaptic::getPattern(p)` exposes a pattern's keyframes if you
+[`HapticPatterns.h`](../../core/input/HapticPatterns.h) for
+the intended use of each; `getHapticPattern(p)` exposes a pattern's keyframes if you
 want to tweak one.
 
 A new trigger on a hand replaces whatever was playing on it. Main thread only.

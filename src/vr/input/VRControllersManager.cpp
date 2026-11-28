@@ -4,7 +4,7 @@
 #include <numbers>
 
 #include "VRControllersSuppressor.h"
-#include "core/input/VRControllersHaptic.h"
+#include "vr/input/VRControllersHaptic.h"
 
 #include "../../../external/openvr/openvr.h"
 #include "core/perf/Perf.h"

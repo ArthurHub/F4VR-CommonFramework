@@ -196,7 +196,7 @@ namespace f4cf::imgui
         void drawKeys(ImDrawList* drawList, const Layout& layout);
 
         KeyboardStyle _style;
-        input::InputBinding _closeBinding = input::VRControllersManager::DisabledBinding;
+        input::InputBinding _closeBinding = input::DISABLED_BINDING;
 
         // the keyboard's panel, made when it is first shown, and hidden while it is not
         std::shared_ptr<UIImGuiPanel> _panel;

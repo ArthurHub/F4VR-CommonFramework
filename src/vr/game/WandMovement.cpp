@@ -2,6 +2,7 @@
 
 #include "core/game/GameUtils.h"
 #include "core/game/PlayerNodes.h"
+#include "vr/game/VRPlayerNodes.h"
 #include "vr/input/VRControllersSuppressor.h"
 
 namespace f4cf::game

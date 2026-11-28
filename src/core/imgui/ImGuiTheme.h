@@ -11,16 +11,8 @@
 
 #include "core/render/Color.h"
 
-// declared only, as their headers bring in Windows.h with its min and max, which the controls' code does not take
-namespace f4cf::vrui
-{
-    struct UIPanelStyle;
-}
-
 namespace f4cf::imgui
 {
-    struct KeyboardStyle;
-
     /**
      * A mod's look in one value: the colors by role, the sizes, the font sizes and the spacing scale, which the controls,
      * ImGui's style of the main context, the keyboard and a panel's edge are drawn in. What it does not set is the shape
@@ -30,7 +22,7 @@ namespace f4cf::imgui
      * them. A mod with a design sets every field from it, so a default that changes later does not change that mod.
      *
      *     controls::get().setTheme(myDesignTheme());
-     *     panel->setStyle(controls::get().theme().panelStyle());
+     *     panel->setStyle(imgui::panelStyle(controls::get().theme())); // vr/imgui/ImGuiThemeVR.h
      */
     struct Theme
     {
@@ -121,8 +113,6 @@ namespace f4cf::imgui
         float panelPaddingUnits = 0.15f;
 
         void applyTo(ImGuiStyle& style) const;
-        vrui::UIPanelStyle panelStyle() const;
-        KeyboardStyle keyboardStyle(const KeyboardStyle& base) const;
     };
 
     /**

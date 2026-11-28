@@ -5,10 +5,10 @@
 #include "core/common/CommonUtils.h"
 #include "core/common/MatrixUtils.h"
 #include "core/common/TomlEditor.h"
+#include "core/game/ActivationSphereConfig.h"
+#include "core/input/HapticPatterns.h"
 #include "core/input/InputBindingParser.h"
-#include "core/input/VRControllersHaptic.h"
 #include "core/render/PrimitiveDraw.h"
-#include "vr/game/WandActivationSphere.h"
 
 namespace
 {

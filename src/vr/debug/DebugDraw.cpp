@@ -11,6 +11,7 @@
 #include "core/game/PlayerNodes.h"
 #include "core/perf/Perf.h"
 #include "core/render/TextFont.h"
+#include "vr/game/VRPlayerNodes.h"
 #include "vr/input/VRControllersManager.h"
 
 using namespace common;

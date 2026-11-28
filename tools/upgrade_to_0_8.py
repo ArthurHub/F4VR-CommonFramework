@@ -4,6 +4,8 @@ Upgrades a mod's sources to F4VR-CommonFramework 0.8.0's layout (docs/upgrading-
 - an include of a framework header gets the header's new path under src/ (core/, vr/ or flat/)
 - the namespaces f4cf::f4vr and f4cf::vrcf become f4cf::game and f4cf::input, and the type F4VRThumbstickControls
   ThumbstickControls, in code and comments, not in string literals
+- what moved out of a VR class is called by its new name: getHapticPattern, DISABLED_BINDING, imgui::panelStyle(theme)
+  and imgui::keyboardStyle(theme, base), and a header a moved function is in is included where it is called
 - the mod's CMakeLists.txt finds the framework by src/core/ModBase.h
 
     python external/F4VR-CommonFramework/tools/upgrade_to_0_8.py <mod root>
@@ -124,7 +126,7 @@ HEADERS = {
     "render/Texture.h": "core/render/Texture.h",
     "vrcf/AxisRepeat.h": "vr/input/AxisRepeat.h",
     "vrcf/InputBindingParser.h": "core/input/InputBindingParser.h",
-    "vrcf/VRControllersHaptic.h": "core/input/VRControllersHaptic.h",
+    "vrcf/VRControllersHaptic.h": "vr/input/VRControllersHaptic.h",
     "vrcf/VRControllersManager.h": "vr/input/VRControllersManager.h",
     "vrcf/VRControllersSuppressor.h": "vr/input/VRControllersSuppressor.h",
     "vrui/BindingPrompt.h": "vr/vrui/BindingPrompt.h",
@@ -153,7 +155,24 @@ NAMESPACES = [
     (re.compile(r"(?<![-\w])vrcf(?![-\w\\])"), "input"),
     # a type whose file lost the F4VR prefix, and the type with it
     (re.compile(r"\bF4VRThumbstickControls\b"), "ThumbstickControls"),
+    # what moved out of a VR class into core: the haptic patterns and the binding that is turned off
+    (re.compile(r"\bVRControllersHaptic::getPattern\b"), "getHapticPattern"),
+    (re.compile(r"\bVRControllersManager::DisabledBinding\b"), "DISABLED_BINDING"),
+    # the theme's look of VR's own parts, which are free functions of vr/imgui/ImGuiThemeVR.h
+    (re.compile(r"([A-Za-z_][\w:]*(?:\(\))?(?:(?:\.|->)[A-Za-z_]\w*(?:\(\))?)*)\.panelStyle\(\)"), r"imgui::panelStyle(\1)"),
+    (re.compile(r"([A-Za-z_][\w:]*(?:\(\))?(?:(?:\.|->)[A-Za-z_]\w*(?:\(\))?)*)\.keyboardStyle\("), r"imgui::keyboardStyle(\1, "),
 ]
+
+# a header a function or a value moved into, added where one of them is used and the header is not included
+SYMBOL_HEADERS = {
+    "vr/game/Hands.h": ["isPrimaryHand", "setWandsVisibility"],
+    "vr/game/VRPlayerNodes.h": ["getVRPlayerNodes", "getPrimaryWandNode", "getThrowableWeaponNode", "getOffhandWandNode", "getPrimaryHandWandNode"],
+    "core/input/InputBinding.h": ["DISABLED_BINDING"],
+    "core/input/HapticPatterns.h": ["getHapticPattern"],
+    "vr/render/StereoCamera.h": ["getStereoCameraConstants", "StereoCameraConstants"],
+    "flat/render/ScreenSize.h": ["screenSize"],
+    "vr/imgui/ImGuiThemeVR.h": ["panelStyle", "keyboardStyle"],
+}
 INCLUDE = re.compile(r'^(\s*#\s*include\s*")([^"]+)(")', re.M)
 STRING = re.compile(r'"(?:[^"\\\n]|\\.)*"')
 SUFFIXES = {".h", ".cpp", ".inl", ".rc", ".template"}
@@ -189,6 +208,25 @@ def rename_code(text):
     return text
 
 
+def add_includes(text):
+    """
+    The headers of SYMBOL_HEADERS the text uses a symbol of and does not include, after its last include.
+    """
+    code = re.sub(r"//[^\n]*|/\*.*?\*/", "", text, flags=re.S)
+    included = {match.group(2) for match in INCLUDE.finditer(text)}
+    adds = [
+        header
+        for header, symbols in SYMBOL_HEADERS.items()
+        if header not in included and any(re.search(r"\b" + re.escape(symbol) + r"\(", code) or re.search(r"\b" + re.escape(symbol) + r"\b", code) and symbol.isupper() for symbol in symbols)
+    ]
+    if not adds:
+        return text
+    matches = list(INCLUDE.finditer(text))
+    at = matches[-1].end() if matches else 0
+    newline = "\r\n" if "\r\n" in text else "\n"
+    return text[:at] + "".join(f'{newline}#include "{header}"' for header in adds) + text[at:]
+
+
 def main():
     if len(sys.argv) != 2:
         sys.exit("usage: upgrade_to_0_8.py <mod root>")
@@ -202,6 +240,7 @@ def main():
             text = path.read_text(encoding="utf-8")
             upgraded = INCLUDE.sub(upgrade_include, text)
             upgraded = rename_namespaces(upgraded, path, literals)
+            upgraded = add_includes(upgraded)
             if upgraded != text:
                 path.write_bytes(upgraded.encode("utf-8"))
                 changed.append(path)

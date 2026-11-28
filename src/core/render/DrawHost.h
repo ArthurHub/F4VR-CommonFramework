@@ -6,6 +6,10 @@
 
 #include "RenderUtils.h"
 
+#ifdef ENABLE_FALLOUT_VR
+#include "vr/render/StereoCamera.h"
+#endif
+
 namespace f4cf::render
 {
     /**

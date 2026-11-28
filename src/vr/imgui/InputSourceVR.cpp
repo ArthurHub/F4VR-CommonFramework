@@ -4,11 +4,11 @@
 
 #include "ImGuiKeyboard.h"
 #include "ImGuiPointer.h"
+#include "ImGuiThemeVR.h"
 #include "core/game/GameUtils.h"
-#include "core/imgui/ImGuiTheme.h"
 #include "core/imgui/ImGuiWindowKeys.h"
 #include "core/imgui/controls/Controls.h"
-#include "core/input/VRControllersHaptic.h"
+#include "vr/input/VRControllersHaptic.h"
 #include "vr/input/VRControllersManager.h"
 
 // VR's side of the input source, built for VR only: the wand pointer, the thumbstick of the hand that points, and the VR
@@ -79,7 +79,7 @@ namespace f4cf::imgui::internal
      */
     void InputSource::applyTheme(const Theme& theme)
     {
-        keyboard().setStyle(theme.keyboardStyle(keyboard().style()));
+        keyboard().setStyle(keyboardStyle(theme, keyboard().style()));
     }
 
     /**

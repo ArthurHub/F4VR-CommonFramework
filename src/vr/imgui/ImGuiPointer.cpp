@@ -11,6 +11,7 @@
 
 #include "core/common/MatrixUtils.h"
 #include "core/game/PlayerNodes.h"
+#include "vr/game/VRPlayerNodes.h"
 #include "vr/input/VRControllersManager.h"
 #include "vr/input/VRControllersSuppressor.h"
 #include "vr/render/PrimitiveDrawRenderer.h"

@@ -6,7 +6,7 @@
 #include <toml++/toml.hpp>
 #include <vector>
 
-#include "vr/input/VRControllersManager.h"
+#include "core/input/InputBinding.h"
 
 namespace f4cf
 {
@@ -59,7 +59,7 @@ namespace f4cf::config
         // the watch table sits in the view (center, or center- with left / right / top / top-left / top-right).
         bool drawEnabled = true;
         std::vector<std::string> drawDisabledChannels;
-        input::InputBinding drawToggleBinding = input::VRControllersManager::DisabledBinding;
+        input::InputBinding drawToggleBinding = input::DISABLED_BINDING;
         std::string drawHudPlacement = "center";
         // f4cf::render::sceneDepth: which implementation resolves the world's depth for overlay
         // occlusion (auto / direct / off) - see render::sceneDepth::internal::Strategy. A support

@@ -11,7 +11,7 @@
 #include "UIImGuiPanel.h"
 #include "core/common/MatrixUtils.h"
 #include "core/imgui/ImGuiFonts.h"
-#include "core/input/VRControllersHaptic.h"
+#include "vr/input/VRControllersHaptic.h"
 #include "vr/vrui/UIManager.h"
 
 namespace f4cf::imgui

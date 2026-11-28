@@ -23,6 +23,7 @@
 #include "core/perf/GpuTimer.h"
 #include "core/perf/Perf.h"
 #include "core/render/DrawCallbacks.h"
+#include "vr/render/StereoCamera.h"
 
 // The OpenVR IVRCompositor::Submit vtable hook every framework overlay draws through. Extracted
 // from the debug-draw overlay (a port of ROCK's DebugBodyOverlay, see

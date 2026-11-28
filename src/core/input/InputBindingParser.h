@@ -7,7 +7,7 @@
 #include <toml++/toml.hpp>
 #include <vector>
 
-#include "vr/input/VRControllersManager.h"
+#include "InputBinding.h"
 
 namespace f4cf::input
 {

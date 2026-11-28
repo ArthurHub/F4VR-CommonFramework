@@ -11,6 +11,7 @@
 #include "UIManager.h"
 #include "core/common/MatrixUtils.h"
 #include "core/game/PlayerNodes.h"
+#include "vr/game/VRPlayerNodes.h"
 
 namespace f4cf::vrui
 {

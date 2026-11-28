@@ -10,7 +10,7 @@
 
 #include "core/game/ActivationSphereConfig.h"
 #include "core/game/GameUtils.h"
-#include "core/input/VRControllersHaptic.h"
+#include "core/input/HapticPatterns.h"
 #include "vr/input/VRControllersManager.h"
 
 namespace f4cf::render
@@ -26,7 +26,7 @@ namespace f4cf::game
      */
     struct ActivationBinding
     {
-        input::InputBinding binding = input::VRControllersManager::DisabledBinding;
+        input::InputBinding binding = input::DISABLED_BINDING;
         std::optional<input::HapticPattern> activateHaptic = input::HapticPattern::DoubleClick;
     };
 

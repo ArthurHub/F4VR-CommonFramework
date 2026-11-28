@@ -16,3 +16,10 @@ namespace f4cf::game::console
     [[nodiscard]] const ConsoleLines& lines();
     std::uint64_t executeCommand(std::string_view command);
 }
+
+// Internal: the runtime's side of the capture (vr/game/ConsoleCaptureVR.cpp, flat/game/ConsoleCaptureFlat.cpp).
+namespace f4cf::game::console::internal
+{
+    bool installCapture();
+    void addPrinted(std::string_view gameText);
+}

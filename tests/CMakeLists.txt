@@ -100,7 +100,7 @@ add_executable(${PROJECT_NAME}_linked_tests
   linked/core/game/DebugInventoryTests.cpp
   linked/core/modsconfig/ConfigPreviewsTests.cpp
   linked/core/render/TextureTests.cpp
-  linked/core/input/VRControllersHapticTests.cpp
+  linked/core/input/HapticPatternsTests.cpp
   # the files the tests read from the executable, embedded as a mod's are in its DLL
   linked/Resources.rc
 )
@@ -116,7 +116,7 @@ target_link_libraries(${PROJECT_NAME}_linked_tests PRIVATE ${PROJECT_NAME} F4VRC
 
 # the tests of the VR-only files, which the flat build does not have
 if(F4CF_RUNTIME STREQUAL "VR")
-  target_sources(${PROJECT_NAME}_linked_tests PRIVATE linked/core/game/SphereStyleTests.cpp linked/vr/game/WandActivationSphereTests.cpp
+  target_sources(${PROJECT_NAME}_linked_tests PRIVATE linked/core/game/SphereStyleTests.cpp linked/vr/game/WandActivationSphereTests.cpp linked/vr/input/VRControllersHapticTests.cpp
     linked/vr/vrui/BindingPromptTests.cpp linked/vr/vrui/UIContainerTests.cpp linked/vr/vrui/UIToggleGroupContainerTests.cpp)
   # openvr_api.dll is in the game's folder and not here, and the executable would not start without it. So it is
   # loaded on its first call, which no test makes. Release drops the unused import whole, hence the ignored warning.
@@ -141,6 +141,10 @@ if(F4CF_WITH_IMGUI_UI)
     linked/core/imgui/controls/ControlsTitleBarsTests.cpp
     linked/core/imgui/controls/ControlsFootersTests.cpp
     linked/core/imgui/controls/ControlsLabelledTests.cpp)
+  # the theme's look of VR's own parts
+  if(F4CF_RUNTIME STREQUAL "VR")
+    target_sources(${PROJECT_NAME}_linked_tests PRIVATE linked/vr/imgui/ImGuiThemeVRTests.cpp)
+  endif()
 endif()
 
 f4cf_discover_tests_by_folder(${PROJECT_NAME}_linked_tests ${discover_prefix})

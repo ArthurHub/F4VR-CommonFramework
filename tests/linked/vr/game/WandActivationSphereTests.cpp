@@ -95,7 +95,7 @@ TEST_CASE("WandActivationSphere: a binding icon shows the enabled bindings it is
     const auto leftTrigger = binding("left tap trigger");
     const auto rightTrigger = binding("right tap trigger");
     const auto leftLongTrigger = binding("left longpress trigger");
-    const auto disabled = f4cf::input::VRControllersManager::DisabledBinding;
+    const auto disabled = f4cf::input::DISABLED_BINDING;
 
     // a body grab: either hand's trigger, only the left hand inside
     const std::vector<FrameBinding> bodyGrab{ { .binding = leftTrigger, .inside = true }, { .binding = rightTrigger, .inside = false } };

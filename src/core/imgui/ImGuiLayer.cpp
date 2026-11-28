@@ -10,16 +10,15 @@
 #include "ImGuiFonts.h"
 #include "ImGuiImage.h"
 #include "ImGuiRenderer.h"
+#include "ImGuiRuntime.h"
 #include "ImGuiSettings.h"
 #include "ImGuiTextures.h"
 #include "InputSource.h"
 #include "core/common/MatrixUtils.h"
-#include "core/game/PlayerNodes.h"
 #include "core/imgui/controls/Controls.h"
 #include "core/imgui/controls/Targets.h"
 #include "core/perf/Perf.h"
 #include "core/render/RenderUtils.h"
-#include "vr/imgui/ImGuiPointerLogic.h"
 
 // the font texture's requests and the rasterizing at the framebuffer scale are ImGui 1.92's
 #if IMGUI_VERSION_NUM < 19290
@@ -51,12 +50,7 @@ namespace f4cf::imgui::internal
             if (s_atlasTextureSize > 0) {
                 return;
             }
-#ifdef ENABLE_FALLOUT_VR
-            const float factor = supersample();
-#else
-            // drawn 1:1 on the screen, where a larger texture would only be shrunk back and soften the text
-            constexpr float factor = 1.0f;
-#endif
+            const float factor = atlasFactor();
             s_atlasTextureSize = static_cast<int>(std::ceil(static_cast<float>(ATLAS_WIDTH) * factor));
             s_atlasScale = static_cast<float>(s_atlasTextureSize) / static_cast<float>(ATLAS_WIDTH);
         }
@@ -236,53 +230,14 @@ namespace f4cf::imgui::internal
         }
 
         /**
-         * Where the canvases are seen from, which orders overlapping quads: the headset on VR. The screen has no
-         * viewer distance.
-         */
-        RE::NiPoint3 viewerPosition()
-        {
-#ifdef ENABLE_FALLOUT_VR
-            const auto* nodes = game::getVRPlayerNodes();
-            return nodes && nodes->hmdNode ? nodes->hmdNode->world.translate : RE::NiPoint3();
-#else
-            return {};
-#endif
-        }
-
-        /**
-         * The canvas's four corners from its placement. VR: in the world, local +X is right, local +Z is up, and
-         * the quad is centred on the transform's translate; for a curved canvas this is the quad as it is when
-         * flat, see appendDrawnQuads. Flat: on the screen, in its pixels, from the placement's corner, at the
-         * canvas's own size. Its part of the display's texture is the canvas's rectangle in the display, at the
-         * atlas scale.
+         * The canvas's quad: its corners from its placement, as the runtime places it (placeQuad), and its part of the
+         * display's texture, the canvas's rectangle in the display, at the atlas scale.
          */
         CanvasQuad buildQuad(const CanvasPlacement& placement, const FrameDisplay& display, const int x, const int y, const int width, const int height, const RE::NiPoint3& viewer,
             const bool occluded)
         {
             CanvasQuad quad;
-#ifdef ENABLE_FALLOUT_VR
-            const RE::NiMatrix3 toWorld = placement.transform.rotate.Transpose(); // the codebase's local->world convention
-            const RE::NiPoint3 right = toWorld * RE::NiPoint3(1, 0, 0) * (placement.worldWidth * 0.5f);
-            const RE::NiPoint3 up = toWorld * RE::NiPoint3(0, 0, 1) * (placement.worldHeight * 0.5f);
-            const RE::NiPoint3 centre = placement.transform.translate;
-            quad.topLeft = centre - right + up;
-            quad.topRight = centre + right + up;
-            quad.bottomRight = centre + right - up;
-            quad.bottomLeft = centre - right - up;
-            quad.viewerDistance = common::MatrixUtils::vec3Len(centre - viewer);
-#else
-            // whole pixels, so each canvas pixel lands on one screen pixel; the screen has no viewer distance, so
-            // overlapping canvases keep the order they were packed in
-            const float left = std::round(placement.screenX);
-            const float top = std::round(placement.screenY);
-            const auto right = left + static_cast<float>(width);
-            const auto bottom = top + static_cast<float>(height);
-            quad.topLeft = RE::NiPoint3(left, top, 0.0f);
-            quad.topRight = RE::NiPoint3(right, top, 0.0f);
-            quad.bottomRight = RE::NiPoint3(right, bottom, 0.0f);
-            quad.bottomLeft = RE::NiPoint3(left, bottom, 0.0f);
-            (void)viewer;
-#endif
+            placeQuad(quad, placement, width, height, viewer);
             const float toU = s_atlasScale / static_cast<float>(display.textureWidth);
             const float toV = s_atlasScale / static_cast<float>(display.textureHeight);
             quad.u0 = static_cast<float>(x) * toU;
@@ -293,61 +248,6 @@ namespace f4cf::imgui::internal
             return quad;
         }
 
-#ifdef ENABLE_FALLOUT_VR
-        // a curved canvas is drawn as flat pieces side by side, each turned this much from the one beside it
-        constexpr float CURVE_PIECE_DEGREES = 2.0f;
-
-        /**
-         * Add the quads a canvas is drawn with. A flat canvas is drawn with its own quad. A curved one is that
-         * quad bent around a cylinder (CurvedQuad), drawn as flat pieces side by side, each with its part of
-         * the canvas's texture.
-         * A piece has its own distance to the viewer, so the far pieces of a canvas are drawn before its near
-         * ones.
-         */
-        float curveRadiusOf(const CanvasPlacement& placement)
-        {
-            return placement.curveRadius;
-        }
-
-        void appendDrawnQuads(std::vector<CanvasQuad>& quads, const CanvasQuad& quad, const float curveRadius, const RE::NiPoint3& viewer)
-        {
-            if (!(curveRadius > 0.0f)) {
-                quads.push_back(quad);
-                return;
-            }
-
-            const CurvedQuad curve(quad.topLeft, quad.topRight, quad.bottomLeft, curveRadius);
-            const int pieces = (std::max)(1, static_cast<int>(std::ceil(common::MatrixUtils::radsToDegrees(curve.arc()) / CURVE_PIECE_DEGREES)));
-            RE::NiPoint3 top = curve.pointAt(0.0f, 0.0f);
-            RE::NiPoint3 bottom = curve.pointAt(0.0f, 1.0f);
-            for (int i = 1; i <= pieces; ++i) {
-                // a piece starts at the very points the one before it ends at, so no gap shows between them
-                const float from = static_cast<float>(i - 1) / static_cast<float>(pieces);
-                const float to = static_cast<float>(i) / static_cast<float>(pieces);
-                const RE::NiPoint3 nextTop = curve.pointAt(to, 0.0f);
-                const RE::NiPoint3 nextBottom = curve.pointAt(to, 1.0f);
-
-                CanvasQuad piece = quad;
-                piece.topLeft = top;
-                piece.topRight = nextTop;
-                piece.bottomRight = nextBottom;
-                piece.bottomLeft = bottom;
-                piece.u0 = std::lerp(quad.u0, quad.u1, from);
-                piece.u1 = std::lerp(quad.u0, quad.u1, to);
-                piece.viewerDistance = common::MatrixUtils::vec3Len((top + nextBottom) * 0.5f - viewer);
-                quads.push_back(piece);
-
-                top = nextTop;
-                bottom = nextBottom;
-            }
-        }
-#else
-        // the screen does not curve a canvas
-        float curveRadiusOf(const CanvasPlacement&)
-        {
-            return 0.0f;
-        }
-#endif
     }
 
     ClonedDrawData::~ClonedDrawData()
@@ -554,8 +454,8 @@ namespace f4cf::imgui::internal
          * texture. Its texture writes are added to the given ones. The main context's frame also tells the input source
          * whether ImGui uses the mouse, which it does as the frame begins.
          */
-        FramePass buildPass(const std::vector<PackedCanvas>& packed, const FrameDisplay& display, const float deltaSeconds, const bool mainContext,
-            [[maybe_unused]] const RE::NiPoint3& viewer, std::vector<TextureWrite>& textureWrites)
+        FramePass buildPass(const std::vector<PackedCanvas>& packed, const FrameDisplay& display, const float deltaSeconds, const bool mainContext, const RE::NiPoint3& viewer,
+            std::vector<TextureWrite>& textureWrites)
         {
             // ImGui keeps what the content opens inside its display: a combo's list, a popup, a dialog
             auto& io = ImGui::GetIO();
@@ -616,11 +516,7 @@ namespace f4cf::imgui::internal
                     if (!entry.placement.show) {
                         continue; // laid out to be measured, not to be seen
                     }
-#ifdef ENABLE_FALLOUT_VR
-                    appendDrawnQuads(pass.quads, entry.quad, entry.placement.curveRadius, viewer);
-#else
-                    pass.quads.push_back(entry.quad);
-#endif
+                    appendDrawnQuads(pass.quads, entry.quad, entry.placement, viewer);
                 }
 
                 // Occluded quads first, so each group is one contiguous run the renderer can draw with one

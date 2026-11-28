@@ -2,6 +2,7 @@
 
 #include "ConfigReaders.h"
 #include "core/common/MatrixUtils.h"
+#include "core/input/InputBinding.h"
 
 namespace
 {
@@ -72,7 +73,7 @@ namespace f4cf::config
         addItemsOnce = readAddItemsOnce(config);
         drawEnabled = debug["bDebugDrawEnabled"].value_or(true);
         drawDisabledChannels = ConfigReaders::getStringListValue(config, CONFIG_SECTION_DEBUG, "aDebugDrawDisabledChannels", {});
-        drawToggleBinding = ConfigReaders::getInputBindingValue(config, CONFIG_SECTION_DEBUG, "kDebugDrawToggleBinding", input::VRControllersManager::DisabledBinding);
+        drawToggleBinding = ConfigReaders::getInputBindingValue(config, CONFIG_SECTION_DEBUG, "kDebugDrawToggleBinding", input::DISABLED_BINDING);
         drawHudPlacement = debug["sDebugDrawHudPlacement"].value_or(std::string("center"));
         sceneDepthStrategy = debug["sSceneDepthStrategy"].value_or(std::string("auto"));
         sceneDepthDiagnostics = debug["bSceneDepthDiagnostics"].value_or(false);

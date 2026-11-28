@@ -5,8 +5,8 @@
 #include <string_view>
 
 #include "SphereStyle.h"
-#include "core/input/VRControllersHaptic.h"
-#include "vr/input/VRControllersManager.h"
+#include "core/input/HapticPatterns.h"
+#include "core/input/InputBinding.h"
 
 // An activation sphere's config as values: what a mod reads from its config and Mods Config FO4 VR's menu edits, on
 // both runtimes. The sphere that acts on it is WandActivationSphere, VR only.
@@ -128,7 +128,7 @@ namespace f4cf::game
         // bundle instead of a separate parallel field.
         std::optional<RE::NiTransform> zonePA;
         input::InputBinding primary{};
-        input::InputBinding secondary = input::VRControllersManager::DisabledBinding;
+        input::InputBinding secondary = input::DISABLED_BINDING;
         std::optional<input::HapticPattern> entryHaptic = input::HapticPattern::Tick;
         std::optional<input::HapticPattern> primaryHaptic = input::HapticPattern::DoubleClick;
         std::optional<input::HapticPattern> secondaryHaptic = input::HapticPattern::DoubleClick;

@@ -17,13 +17,17 @@
 #include "core/config/ConfigBase.h"
 #include "core/perf/Perf.h"
 #include "core/perf/Report.h"
+#ifdef ENABLE_FALLOUT_VR
 #include "vr/input/VRControllersSuppressor.h"
+#endif
 
 #if F4CF_WITH_IMGUI_UI
 #include "core/imgui/ImGuiSnapshot.h"
 #include "core/imgui/controls/Controls.h"
 #include "core/imgui/controls/Targets.h"
+#ifdef ENABLE_FALLOUT_VR
 #include "vr/imgui/ImGuiKeyboard.h"
+#endif
 #endif
 
 namespace f4cf::devbench

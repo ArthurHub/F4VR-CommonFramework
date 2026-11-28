@@ -1,6 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 
-#include "core/input/VRControllersHaptic.h"
+#include "core/input/HapticPatterns.h"
 
 using namespace f4cf::input;
 
@@ -28,7 +28,7 @@ namespace
     };
 }
 
-TEST_CASE("VRControllersHaptic: a pattern is read by its name, in any letter case and with any separators")
+TEST_CASE("HapticPatterns: a pattern is read by its name, in any letter case and with any separators")
 {
     REQUIRE(parseHapticPattern("tick") == HapticPattern::Tick);
     REQUIRE(parseHapticPattern("Double Click") == HapticPattern::DoubleClick);
@@ -38,7 +38,7 @@ TEST_CASE("VRControllersHaptic: a pattern is read by its name, in any letter cas
     REQUIRE(parseHapticPattern(" LongBuzz ") == HapticPattern::LongBuzz);
 }
 
-TEST_CASE("VRControllersHaptic: no pattern for the words for off, and for a name that is not one")
+TEST_CASE("HapticPatterns: no pattern for the words for off, and for a name that is not one")
 {
     for (const auto text : { "", "  ", "none", "OFF", "rumble", "heartbeat4" }) {
         CAPTURE(text);
@@ -46,11 +46,11 @@ TEST_CASE("VRControllersHaptic: no pattern for the words for off, and for a name
     }
 }
 
-TEST_CASE("VRControllersHaptic: every pattern has segments that take time, with intensities of 0 to 1")
+TEST_CASE("HapticPatterns: every pattern has segments that take time, with intensities of 0 to 1")
 {
     for (const auto pattern : PATTERNS) {
         CAPTURE(static_cast<int>(pattern));
-        const auto segments = VRControllersHaptic::getPattern(pattern);
+        const auto segments = getHapticPattern(pattern);
 
         REQUIRE_FALSE(segments.empty());
         bool felt = false;
@@ -70,11 +70,11 @@ TEST_CASE("VRControllersHaptic: every pattern has segments that take time, with 
     }
 }
 
-TEST_CASE("VRControllersHaptic: the click patterns are that many taps with pauses between")
+TEST_CASE("HapticPatterns: the click patterns are that many taps with pauses between")
 {
     const auto taps = [](const HapticPattern pattern) {
         int count = 0;
-        for (const auto& segment : VRControllersHaptic::getPattern(pattern)) {
+        for (const auto& segment : getHapticPattern(pattern)) {
             count += segment.startIntensity > 0.0f ? 1 : 0;
         }
         return count;
@@ -83,16 +83,6 @@ TEST_CASE("VRControllersHaptic: the click patterns are that many taps with pause
     REQUIRE(taps(HapticPattern::Click) == 1);
     REQUIRE(taps(HapticPattern::DoubleClick) == 2);
     REQUIRE(taps(HapticPattern::TripleClick) == 3);
-    REQUIRE(VRControllersHaptic::getPattern(HapticPattern::DoubleClick).size() == 3);
-    REQUIRE(VRControllersHaptic::getPattern(HapticPattern::TripleClick).size() == 5);
+    REQUIRE(getHapticPattern(HapticPattern::DoubleClick).size() == 3);
+    REQUIRE(getHapticPattern(HapticPattern::TripleClick).size() == 5);
 }
-
-#ifdef ENABLE_FALLOUT_VR
-TEST_CASE("VRControllersHaptic: nothing plays on a hand until a pattern is triggered on it")
-{
-    const VRControllersHaptic haptics;
-
-    REQUIRE_FALSE(haptics.isPlaying(vr::TrackedControllerRole_LeftHand));
-    REQUIRE_FALSE(haptics.isPlaying(vr::TrackedControllerRole_RightHand));
-}
-#endif

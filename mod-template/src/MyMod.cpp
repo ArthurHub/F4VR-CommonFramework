@@ -3,6 +3,7 @@
 #include "core/devbench/DevBench.h"
 #include "core/game/GameUtils.h"
 #include "core/game/PlayerNodes.h"
+#include "vr/game/VRPlayerNodes.h"
 
 // F4SE asks for the plugin's name and version
 extern "C" DLLEXPORT bool F4SEAPI F4SEPlugin_Query(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)

@@ -109,15 +109,6 @@ namespace f4cf::game
         }
     }
 
-#ifdef ENABLE_FALLOUT_VR
-    void DebugDump::positionDiff()
-    {
-        const auto firstpos = game::getVRPlayerNodes()->hmdNode->world.translate;
-        const auto skellypos = game::getRootNode()->world.translate;
-        logger::info("difference = {} {} {}", firstpos.x - skellypos.x, firstpos.y - skellypos.y, firstpos.z - skellypos.z);
-    }
-#endif
-
     void DebugDump::printAllNodes()
     {
         auto* node = game::getWorldRootNode();

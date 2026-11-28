@@ -14,6 +14,16 @@ change. A script makes the change.
   keep their names and namespaces.
 - **Three files lost the `F4VR` prefix**: `F4VRUtils` is `core/game/GameUtils`, `F4VRSkelly` is `vr/game/Skelly`,
   and `F4VRThumbstickControls` is `vr/game/ThumbstickControls`, whose type is `ThumbstickControls` too.
+- **What moved out of a VR file into its own**:
+  - the binding types (`Hand`, `InputBinding`, …) are in `core/input/InputBinding.h`, which
+    `VRControllersManager.h` includes; `VRControllersManager::DisabledBinding` is `input::DISABLED_BINDING`
+  - the haptic patterns are in `core/input/HapticPatterns.h`, and `VRControllersHaptic::getPattern(p)` is
+    `getHapticPattern(p)`; the player, `VRHaptics`, is `vr/input/VRControllersHaptic.h`
+  - `getVRPlayerNodes()` and the wand accessors are in `vr/game/VRPlayerNodes.h`, and `isPrimaryHand` and
+    `setWandsVisibility` in `vr/game/Hands.h`
+  - `StereoCameraConstants` is `vr/render/StereoCamera.h`, and `render::screenSize()` `flat/render/ScreenSize.h`
+  - `theme.panelStyle()` is `imgui::panelStyle(theme)`, and `theme.keyboardStyle(base)`
+    `imgui::keyboardStyle(theme, base)`, in `vr/imgui/ImGuiThemeVR.h`
 - **The top of `src/`**: `ModBase.h`, `Logger.h` and `MainLoopHook.h` are in `core/`, `DebugAdjuster.h` in
   `vr/`. `PCH.h` stays at `src/PCH.h`.
 - **Finding the framework**: a mod's `CMakeLists.txt` checks for `src/core/ModBase.h` where it checked for
@@ -41,9 +51,10 @@ From the mod's folder, with the framework's submodule at 0.8.0 and a clean worki
 python external/F4VR-CommonFramework/tools/upgrade_to_0_8.py .
 ```
 
-It rewrites the includes of the framework's headers, the two namespaces and `F4VRThumbstickControls` in the
+It rewrites the includes of the framework's headers, the two namespaces, `F4VRThumbstickControls` and the calls
+of what moved in the
 `.h`, `.cpp`, `.inl`, `.rc` and `.template` files under `src/` and `tests/`, in code and comments, and the check
-in `CMakeLists.txt`. It lists what it changed. Running it again changes nothing. Format the changed files after it
+in `CMakeLists.txt`, and includes the header a moved function is in where it is called. It lists what it changed. Running it again changes nothing. Format the changed files after it
 (`pre-commit run --files ...`): the includes' new paths sort into a new order.
 
 Then, by hand:
@@ -53,6 +64,8 @@ Then, by hand:
 - **A local named `input`** hides the namespace `input` in its scope, so `input::Hand` there does not compile:
   rename the local, or write `f4cf::input::Hand`.
 - **A mod's docs** that link into the framework's `src/` follow the new paths.
+- **A mod built for flat too** includes `core/input/HapticPatterns.h` in its shared files that only name a
+  pattern: the script gives an include of the old haptics header the VR player's.
 - **A mod's tests** of the framework's test pieces keep working; the framework's own test names start with
   their runtime folder (`core: config: ...`).
 

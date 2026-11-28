@@ -12,8 +12,6 @@
 #include <nlohmann/json.hpp>
 
 #include "ImGuiSettings.h"
-#include "vr/imgui/ImGuiKeyboard.h"
-#include "vr/vrui/UIPanelStyle.h"
 
 namespace
 {
@@ -189,36 +187,6 @@ namespace f4cf::imgui
         colors[ImGuiCol_ScrollbarGrab] = vec4(frameBorder);
         colors[ImGuiCol_Separator] = vec4(rule);
         colors[ImGuiCol_ModalWindowDimBg] = vec4(scrim);
-    }
-
-    /**
-     * A panel's look in the theme: its content and edge in the accent, its background the glass, and the theme's edge,
-     * corner and padding.
-     */
-    vrui::UIPanelStyle Theme::panelStyle() const
-    {
-        return { .color = accent,
-            .background = glass,
-            .borderColor = accent,
-            .borderThicknessUnits = panelBorderUnits,
-            .cornerRadiusUnits = panelCornerUnits,
-            .padding = vrui::UIPadding::all(panelPaddingUnits) };
-    }
-
-    /**
-     * A keyboard style in the theme's colors: the glass behind it, the accent for its edge, a held key and the caret,
-     * the text on the accent, and the accent at alpha 90 for a selection. Its key grays, size and tilt stay as the given
-     * one has them.
-     */
-    KeyboardStyle Theme::keyboardStyle(const KeyboardStyle& base) const
-    {
-        auto style = base;
-        style.background = glass;
-        style.border = accent;
-        style.accent = accent;
-        style.accentText = onAccent;
-        style.selection = render::Color{ accent.r, accent.g, accent.b, 90.0f / 255.0f };
-        return style;
     }
 
     /**

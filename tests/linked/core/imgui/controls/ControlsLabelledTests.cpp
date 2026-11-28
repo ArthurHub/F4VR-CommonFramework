@@ -14,7 +14,7 @@
 #include "core/imgui/controls/Controls.h"
 #include "core/imgui/controls/Labelled.h"
 #include "core/imgui/controls/Targets.h"
-#include "core/input/VRControllersHaptic.h"
+#include "core/input/HapticPatterns.h"
 
 using namespace f4cf;
 using namespace f4cf::imgui::controls;

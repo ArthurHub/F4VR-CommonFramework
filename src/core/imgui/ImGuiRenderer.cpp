@@ -15,6 +15,7 @@
 
 #include <imgui_impl_dx11.h>
 
+#include "ImGuiRuntime.h"
 #include "core/render/RenderUtils.h"
 
 namespace f4cf::imgui::internal::renderer
@@ -40,70 +41,6 @@ namespace f4cf::imgui::internal::renderer
         // a flat canvas is one quad, and a curved one is up to 90, for half of a cylinder
         constexpr UINT MAX_QUADS = 256;
         constexpr UINT MAX_QUAD_VERTICES = MAX_QUADS * VERTICES_PER_QUAD;
-
-#ifdef ENABLE_FALLOUT_VR
-        // Same stereo split the rest of the framework's overlays use: FO4VR renders both eyes into
-        // one double-wide target, so each quad is drawn instanced x2 and the shader picks the eye by
-        // SV_InstanceID, then packs X into that eye's half with a clip/cull split.
-        const char* K_QUAD_VERTEX_SHADER = R"(
-struct VS_INPUT {
-    float3 vPos : POS;
-    float2 vUV : TEXCOORD0;
-    uint instanceId : SV_InstanceID;
-};
-
-struct VS_OUTPUT {
-    float4 vPos : SV_POSITION;
-    float2 vUV : TEXCOORD0;
-    float clipDistance : SV_ClipDistance0;
-    float cullDistance : SV_CullDistance0;
-};
-
-cbuffer Camera : register(b0) {
-    column_major float4x4 matProjView[2];
-    float4 posAdjust[2];
-};
-
-VS_OUTPUT main(VS_INPUT input) {
-    const float4 eyeClipEdge[2] = { { -1, 0, 0, 1 }, { 1, 0, 0, 1 } };
-    const float eyeOffsetScale[2] = { -0.5, 0.5 };
-
-    float4 pos = float4(input.vPos.xyz, 1.0f);
-    pos.xyz -= posAdjust[input.instanceId].xyz;
-    pos = mul(matProjView[input.instanceId], pos);
-
-    VS_OUTPUT output;
-    output.vUV = input.vUV;
-    output.clipDistance = dot(pos, eyeClipEdge[input.instanceId]);
-    output.cullDistance = output.clipDistance;
-    output.vPos = pos;
-    output.vPos.x *= 0.5;
-    output.vPos.x += eyeOffsetScale[input.instanceId] * output.vPos.w;
-    return output;
-}
-)";
-#else
-        // Flat: the quads' corners arrive in the target's normalized coordinates, converted from screen pixels as
-        // they are drawn (drawQuads), so they pass through.
-        const char* K_QUAD_VERTEX_SHADER = R"(
-struct VS_INPUT {
-    float3 vPos : POS;
-    float2 vUV : TEXCOORD0;
-};
-
-struct VS_OUTPUT {
-    float4 vPos : SV_POSITION;
-    float2 vUV : TEXCOORD0;
-};
-
-VS_OUTPUT main(VS_INPUT input) {
-    VS_OUTPUT output;
-    output.vPos = float4(input.vPos.xy, 0.0f, 1.0f);
-    output.vUV = input.vUV;
-    return output;
-}
-)";
-#endif
 
         const char* K_QUAD_PIXEL_SHADER = R"(
 Texture2D atlas : register(t0);
@@ -218,10 +155,6 @@ float4 main(PS_INPUT input) : SV_Target {
         ID3D11RasterizerState* s_quadRasterizer = nullptr;
         ID3D11DepthStencilState* s_quadDepthStencil = nullptr;
 
-        // One depth-testing state per comparison function, built on demand: the engine's comparison
-        // is read from the captured frame rather than assumed, so which one is needed is not known
-        // until the first draw.
-        std::array<ID3D11DepthStencilState*, 9> s_quadDepthTestStates{};
         ID3D11BlendState* s_quadBlend = nullptr;
 
         bool compileShader(const char* source, const char* name, const char* target, ID3DBlob** outBlob)
@@ -305,7 +238,7 @@ float4 main(PS_INPUT input) : SV_Target {
         bool createDeviceObjects(ID3D11Device* device)
         {
             ID3DBlob* vsBlob = nullptr;
-            if (!compileShader(K_QUAD_VERTEX_SHADER, "F4CFImGuiQuadVS", "vs_5_0", &vsBlob)) {
+            if (!compileShader(quadVertexShader(), "F4CFImGuiQuadVS", "vs_5_0", &vsBlob)) {
                 return false;
             }
             HRESULT hr = device->CreateVertexShader(vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(), nullptr, &s_quadVertexShader);
@@ -418,48 +351,6 @@ float4 main(PS_INPUT input) : SV_Target {
             vertices.push_back(bottomLeft);
         }
 
-#ifdef ENABLE_FALLOUT_VR
-        /**
-         * The state that lets the world hide a canvas: test against the engine's own depth with its
-         * own comparison, and never write. The write mask matters as much as the read-only view the
-         * host binds - together they make it impossible for a canvas to disturb the scene's depth.
-         *
-         * Falls back to the always-on-top state if the state cannot be built, so a canvas still draws.
-         */
-        ID3D11DepthStencilState* quadDepthTestState(ID3D11Device* device, const D3D11_COMPARISON_FUNC comparison)
-        {
-            const auto index = static_cast<std::size_t>(comparison);
-            if (index >= s_quadDepthTestStates.size()) {
-                return s_quadDepthStencil;
-            }
-            if (!s_quadDepthTestStates[index]) {
-                D3D11_DEPTH_STENCIL_DESC desc{};
-                desc.DepthEnable = TRUE;
-                desc.DepthWriteMask = D3D11_DEPTH_WRITE_MASK_ZERO;
-                desc.DepthFunc = comparison;
-                if (FAILED(device->CreateDepthStencilState(&desc, &s_quadDepthTestStates[index]))) {
-                    return s_quadDepthStencil;
-                }
-            }
-            return s_quadDepthTestStates[index];
-        }
-#endif
-
-#ifndef ENABLE_FALLOUT_VR
-        /**
-         * Flat: a quad whose corners are screen pixels, in the target's normalized coordinates, where the
-         * target's top left is (-1, 1).
-         */
-        CanvasQuad toTargetCoordinates(CanvasQuad quad, const float width, const float height)
-        {
-            for (RE::NiPoint3* corner : { &quad.topLeft, &quad.topRight, &quad.bottomRight, &quad.bottomLeft }) {
-                corner->x = corner->x / width * 2.0f - 1.0f;
-                corner->y = 1.0f - corner->y / height * 2.0f;
-            }
-            return quad;
-        }
-#endif
-
         /**
          * Composite the canvases: every quad samples the same texture with the same shaders, so the only
          * thing that splits a draw is whether the world may hide it. The quads arrive sorted with the
@@ -476,11 +367,7 @@ float4 main(PS_INPUT input) : SV_Target {
                 if (vertices.size() + VERTICES_PER_QUAD > MAX_QUAD_VERTICES) {
                     break;
                 }
-#ifdef ENABLE_FALLOUT_VR
-                appendQuad(vertices, quad);
-#else
-                appendQuad(vertices, toTargetCoordinates(quad, submitFrame.width, submitFrame.height));
-#endif
+                appendQuad(vertices, toTarget(quad, submitFrame));
                 if (quad.occluded) {
                     occludedVertices = vertices.size(); // the sort keeps these contiguous, at the front
                 }
@@ -512,23 +399,7 @@ float4 main(PS_INPUT input) : SV_Target {
             FLOAT blendFactor[4] = {};
             context->OMSetBlendState(s_quadBlend, blendFactor, 0xFFFFFFFF);
 
-#ifndef ENABLE_FALLOUT_VR
-            (void)occludedVertices;
-            context->OMSetDepthStencilState(s_quadDepthStencil, 0);
-            context->Draw(static_cast<UINT>(vertices.size()), 0);
-#else
-            // with no scene depth captured there is nothing to test against, so everything draws on
-            // top exactly as it did before occlusion existed
-            const std::size_t occludedCount = submitFrame.sceneDepth ? occludedVertices : 0;
-            if (occludedCount > 0) {
-                context->OMSetDepthStencilState(quadDepthTestState(submitFrame.device, submitFrame.sceneDepthComparison), 0);
-                context->DrawInstanced(static_cast<UINT>(occludedCount), 2, 0, 0); // x2: the shader splits the eyes
-            }
-            if (occludedCount < vertices.size()) {
-                context->OMSetDepthStencilState(s_quadDepthStencil, 0);
-                context->DrawInstanced(static_cast<UINT>(vertices.size() - occludedCount), 2, static_cast<UINT>(occludedCount), 0);
-            }
-#endif
+            drawQuadVertices(submitFrame, s_quadDepthStencil, occludedVertices, vertices.size());
         }
 
         /**

@@ -153,7 +153,7 @@ namespace f4cf::vrui
         std::chrono::steady_clock::time_point _worldElementsUpdateTime;
 
         // the binding a hand moves the roots that stay in the world with, disabled for roots that are not moved
-        input::InputBinding _worldMoveBinding = input::VRControllersManager::DisabledBinding;
+        input::InputBinding _worldMoveBinding = input::DISABLED_BINDING;
 
         // the time such a root takes to come about two thirds of the way to where the hand that moves it has it
         float _worldMoveSmoothSeconds = WORLD_MOVE_SMOOTH_SECONDS;
