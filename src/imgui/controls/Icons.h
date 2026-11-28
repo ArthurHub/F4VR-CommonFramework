@@ -40,6 +40,9 @@ namespace f4cf::imgui::controls
         Pin,
         Refresh,
         Trash,
+        // a five-point star, a favorite's: its outline, as a row that is not one, and filled, as a row that is
+        Star,
+        StarFilled,
     };
 
     // the box an icon is drawn in, unless it is given another

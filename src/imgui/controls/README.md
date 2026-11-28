@@ -100,7 +100,7 @@ controls::drawIcon(controls::Icon::Gear, ImVec2(left + 10.0f, middle), color, 20
 
 - **One set:** Search, Cross (Close, Clear), Minimize and Vibrate (a haptic's Play: a dot with arcs going out), and the
   icons of a button: Play, Stop, Bolt, Target, Check, Window, External, Link, Gear, Import, Export, Copy, Eye, Hand,
-  Sound, Pin, Refresh, Trash. `Marks.h` keeps the marks, the arrows, Reset and Undo.
+  Sound, Pin, Refresh, Trash, Star and StarFilled (a favorite's, off and on). `Marks.h` keeps the marks, the arrows, Reset and Undo.
 - **`size`** is the box it is drawn in, `ICON_SIZE` (24) unless given. Each icon is drawn from the box it is designed
   in (`iconDesignBox`), strokes too: Search, Cross, Minimize and Vibrate in 24 with `ICON_THICKNESS` strokes, a
   button's icons in 20 with strokes of 2 and round ends, so a button's icon is as designed at 20 and a fifth larger at

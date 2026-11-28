@@ -131,6 +131,23 @@ namespace
     };
 
     /**
+     * The path of a five-point star, its points clockwise from the top, as a fill needs them.
+     */
+    void starPath(const Pen& pen)
+    {
+        pen.lineTo(10.0f, 2.7f);
+        pen.lineTo(12.3f, 7.4f);
+        pen.lineTo(17.3f, 8.0f);
+        pen.lineTo(13.6f, 11.5f);
+        pen.lineTo(14.6f, 16.6f);
+        pen.lineTo(10.0f, 14.0f);
+        pen.lineTo(5.4f, 16.6f);
+        pen.lineTo(6.4f, 11.5f);
+        pen.lineTo(2.7f, 8.0f);
+        pen.lineTo(7.7f, 7.4f);
+    }
+
+    /**
      * A button's icon around a point, in a color, by its design in a box of 20 scaled by `scale`: strokes with round ends
      * and joins, or a fill.
      */
@@ -291,6 +308,17 @@ namespace
             pen.line({ { 3.5f, 5.5f }, { 16.5f, 5.5f } });
             pen.line({ { 8.0f, 5.5f }, { 8.0f, 3.5f }, { 12.0f, 3.5f }, { 12.0f, 5.5f } });
             pen.line({ { 5.5f, 5.5f }, { 6.5f, 17.0f }, { 13.5f, 17.0f }, { 14.5f, 5.5f } });
+            break;
+        case Icon::Star:
+            starPath(pen);
+            pen.stroke(ImDrawFlags_Closed);
+            break;
+        case Icon::StarFilled:
+            // filled, then outlined as well, so it is as large as the outline alone
+            starPath(pen);
+            pen.fill();
+            starPath(pen);
+            pen.stroke(ImDrawFlags_Closed);
             break;
         default:
             break;

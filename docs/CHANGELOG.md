@@ -21,6 +21,8 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   arrow ([controls README](../src/imgui/controls/README.md#the-stepper-and-the-dropdown)).
 - **A count with no mark**: `CountMark::None` ends a folding heading's rule with a count alone, as how many rows
   its section holds.
+- **Star icons**: `Icon::Star` and `Icon::StarFilled`, a five-point star's outline and the star filled, as a
+  favorite's off and on.
 
 ## 0.7.0 — 2026-11-26
 
