@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 4.2)
 
 # >>> Project
 set(NAME "F4VRCommonFramework")
-set(VERSION 0.7.0)
+set(VERSION 0.9.0)
 
 
 # >>> Folders

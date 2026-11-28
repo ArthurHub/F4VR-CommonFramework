@@ -7,7 +7,7 @@ and tooling tweaks are left to the git history.
 Versions follow `set(VERSION ...)` in the root [`CMakeLists.txt`](../CMakeLists.txt). While the
 major version is `0`, a minor bump may break the API; the **Upgrading** notes say what to change.
 
-## 0.8.0 — unreleased
+## 0.9.0 — unreleased
 
 - **The game a build is for**: the `F4CF_RUNTIME` CMake option is `VR`, the default, or `FLAT`, which builds
   CommonLibF4VR for flat Fallout 4 (1.10.163 and 1.10.984), links no OpenVR and leaves the VR-only files out
@@ -35,6 +35,21 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 - **The configs' folder on flat**: a flat build's configs are in `Documents\My Games\Fallout4\Mods_Config`, VR's stay
   in `My Games\Fallout4VR`. `MY_GAMES_PATH` (`config/ConfigBase.h`) is the build's game's folder of `My Games`, named
   by `MY_GAMES_FOLDER`, for a mod's other files there.
+
+## 0.8.0 — 2026-11-27
+
+- **The game console**: `f4vr::console` copies every line the console prints, from the first `startCapture()`, with
+  the lines waiting in its buffer, into a numbered ring that any thread reads, and `executeCommand` gives a command to
+  the game, which runs it on a later frame, its output coming into the ring then. It chains onto another plugin's hook of the same call
+  ([f4vr README](../src/f4vr/README.md#console)). **Upgrading:** a mod that captures has 14 bytes of trampoline free
+  for it in `ModBase::Settings`.
+- CommonLibF4VR: `VRHookSites::ConsolePrintAddString`, and the console's functions tagged for VR.
+- **A list's details, leads and rule**: `ListExtras` has a muted `details` text at each option's right (a count),
+  `leads` in the room of its mark (a load-order index, shown on the chosen option in place of the check), and
+  `ruleAfter`, a rule that sets the options up to it apart; `drawDropdown` takes a `detail` at its right, before the
+  arrow ([controls README](../src/imgui/controls/README.md#the-stepper-and-the-dropdown)).
+- **A count with no mark**: `CountMark::None` ends a folding heading's rule with a count alone, as how many rows
+  its section holds.
 
 ## 0.7.0 — 2026-11-26
 
