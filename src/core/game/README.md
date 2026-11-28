@@ -17,10 +17,10 @@ names each one's runtime.
 
 | File | What it has |
 |------|-------------|
-| [`F4VRUtils.h`](F4VRUtils.h) | The workhorse. Load a `.nif` as a UI node (`getClonedNiNodeForNifFile`). Player and weapon: `isWeaponDrawn`, `isInPowerArmor`, `getEquippedWeaponName`, `isMovementSafe`... Other actors: `startCombat`, by one of three engine entry points. Settings: `getIniSetting`. UI: `showNotification`, `showMessagebox`, `isGameMenuTakingInput`. Papyrus: `callPapyrusGlobalFunction` ([Papyrus](#papyrus)). |
+| [`GameUtils.h`](GameUtils.h) | The workhorse. Load a `.nif` as a UI node (`getClonedNiNodeForNifFile`). Player and weapon: `isWeaponDrawn`, `isInPowerArmor`, `getEquippedWeaponName`, `isMovementSafe`... Other actors: `startCombat`, by one of three engine entry points. Settings: `getIniSetting`. UI: `showNotification`, `showMessagebox`, `isGameMenuTakingInput`. Papyrus: `callPapyrusGlobalFunction` ([Papyrus](#papyrus)). |
 | [`EquippedWeaponHandler.h`](../../vr/game/EquippedWeaponHandler.h) | Detects a change of the equipped weapon or of power armor: `detectChange()` each frame, then read `weaponName()`, `weaponNameExtended()` (a "Rifle" suffix for a weapon that is both), `isMelee()`... Also the throwable, which exists only mid-throw (`detectThrowableChange()`). Detection only: the caller decides what a change does. |
 | [`PlayerNodes.h`](PlayerNodes.h) | `getVRPlayerNodes()`, CommonLibF4's `RE::VRPlayerNodes` (wands, HMD, Pip-Boy, scope...), and accessors such as `getPrimaryWandNode()`. |
-| [`F4VRSkelly.h`](../../vr/game/F4VRSkelly.h) | `Skelly`: a bone's world transform by name, from the player's `RE::BSFlattenedBoneTree`, and a hand's index fingertip. The bone names are `RE::SkeletonBones`. |
+| [`Skelly.h`](../../vr/game/Skelly.h) | `Skelly`: a bone's world transform by name, from the player's `RE::BSFlattenedBoneTree`, and a hand's index fingertip. The bone names are `RE::SkeletonBones`. |
 | [`PlayerRotation.h`](../../vr/game/PlayerRotation.h) | Turns the player the way their comfort settings say, also where the game won't (dialogue, menus): `turnByThumbstick(axisX)` each frame, or `snapTurn` / `smoothTurn`. It rotates the VR room, not the actor ([design](../../../docs/tech/vr-player-rotation.md)). |
 | [`ActivationSphereConfig.h`](ActivationSphereConfig.h) | An activation sphere's config section as values (`WandActivationConfig`, its visibility, orientation and icons), on both runtimes. |
 | [`WandActivationSphere.h`](../../vr/game/WandActivationSphere.h) | VR only. A gesture zone around a node. See [Activation spheres](#activation-spheres). |
@@ -31,7 +31,7 @@ names each one's runtime.
 | [`GameInput.h`](../../flat/game/GameInput.h) | Flat only. `GameInput::get().wasPressed(code)`: a key or mouse button pressed in the game's input queue since the frame before, by F4SE's code (a key's virtual-key code, the mouse from 256, the wheel 264 and 265), read before anything stops it, so a mod's key is seen while an ImGui canvas takes the input. Gamepad buttons are not read. |
 | [`HiddenMenu.h`](../../flat/game/HiddenMenu.h) | Flat only. A menu of the framework's own with the game's `CursorMenu.swf` loaded and never shown, taking no button event: the base of the draw host's menu and the ImGui input menu. |
 | [`ScaleformUtils.h`](ScaleformUtils.h) | GFx menus and the HUD: read values, show and hide, drive list menus, dispatch events. |
-| [`F4VRThumbstickControls.h`](../../vr/game/F4VRThumbstickControls.h) | Turns the player's thumbstick movement off and on, through the controls' deadzone settings. |
+| [`ThumbstickControls.h`](../../vr/game/ThumbstickControls.h) | Turns the player's thumbstick movement off and on, through the controls' deadzone settings. |
 | [`WandMovement.h`](../../vr/game/WandMovement.h) | Controller-direction movement with the offhand controller held reversed: `alignTo(key, worldForward)` each frame inverts the offhand stick the game reads while the controller points more than 90° away from that forward. A call lasts through the next frame, so stopping the calls ends it. |
 | [`PapyrusGatewayBase.h`](PapyrusGatewayBase.h) | Calls Papyrus from C++, through a script that registers itself ([Papyrus](#papyrus)). |
 | [`DebugDump.h`](DebugDump.h), [`DebugInventory.h`](DebugInventory.h) | `aDumpDataOnce` and `aAddItemsOnce` ([debug settings](../../../docs/debug-config.md)). `DebugInventory` also has a typed API (`ItemFilter` with a code `predicate`, `iterateObjects`). |
@@ -49,7 +49,7 @@ names each one's runtime.
 ## Quick reference
 
 ```cpp
-#include "core/game/F4VRUtils.h"
+#include "core/game/GameUtils.h"
 using namespace f4cf::game;
 
 // Find a node by name under the player root, then hide it (CommonLibF4VR's scene graph helpers):

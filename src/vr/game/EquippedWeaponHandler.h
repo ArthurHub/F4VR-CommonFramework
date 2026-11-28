@@ -3,7 +3,7 @@
 #include <string>
 #include <string_view>
 
-#include "core/game/F4VRUtils.h"
+#include "core/game/GameUtils.h"
 #include "core/game/PlayerNodes.h"
 
 namespace f4cf::game

@@ -7,12 +7,13 @@ and tooling tweaks are left to the git history.
 Versions follow `set(VERSION ...)` in the root [`CMakeLists.txt`](../CMakeLists.txt). While the
 major version is `0`, a minor bump may break the API; the **Upgrading** notes say what to change.
 
-## 0.9.0 — unreleased
+## 0.8.0 — unreleased
 
 - **The source layout**: `src/core/` runs in both games, `src/vr/` in Fallout 4 VR only and `src/flat/` in flat
   Fallout 4 only, and a build leaves out the other game's folder. `f4vr/` is `game/` (`f4cf::game`) and `vrcf/` is
-  `input/` (`f4cf::input`). **Upgrading:** a mod's includes, those two namespaces and its `CMakeLists.txt`'s check
-  for the framework change; `tools/upgrade_to_0_9.py` makes the change ([upgrading to 0.9](upgrading-to-0.9.md)).
+  `input/` (`f4cf::input`), and `F4VRUtils`, `F4VRSkelly` and `F4VRThumbstickControls` are `GameUtils`, `Skelly` and
+  `ThumbstickControls`. **Upgrading:** a mod's includes, those two namespaces and its `CMakeLists.txt`'s check
+  for the framework change; `tools/upgrade_to_0_8.py` makes the change ([upgrading to 0.8](upgrading-to-0.8.md)).
 - **The game a build is for**: the `F4CF_RUNTIME` CMake option is `VR`, the default, or `FLAT`, which builds
   CommonLibF4VR for flat Fallout 4 (1.10.163 and 1.10.984), links no OpenVR and leaves the VR-only files out
   ([README](../README.md#build-the-framework-standalone)). An activation sphere's config values are `core/game/ActivationSphereConfig.h`,
@@ -39,9 +40,6 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 - **The configs' folder on flat**: a flat build's configs are in `Documents\My Games\Fallout4\Mods_Config`, VR's stay
   in `My Games\Fallout4VR`. `MY_GAMES_PATH` (`core/config/ConfigBase.h`) is the build's game's folder of `My Games`, named
   by `MY_GAMES_FOLDER`, for a mod's other files there.
-
-## 0.8.0 — 2026-11-27
-
 - **The game console**: `f4vr::console` copies every line the console prints, from the first `startCapture()`, with
   the lines waiting in its buffer, into a numbered ring that any thread reads, and `executeCommand` gives a command to
   the game, which runs it on a later frame, its output coming into the ring then. It chains onto another plugin's hook of the same call

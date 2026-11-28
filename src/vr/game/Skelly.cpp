@@ -1,4 +1,4 @@
-#include "F4VRSkelly.h"
+#include "Skelly.h"
 
 #include "core/game/PlayerNodes.h"
 

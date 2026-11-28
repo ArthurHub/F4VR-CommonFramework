@@ -9,7 +9,7 @@
 #include <vector>
 
 #include "core/game/ActivationSphereConfig.h"
-#include "core/game/F4VRUtils.h"
+#include "core/game/GameUtils.h"
 #include "core/input/VRControllersHaptic.h"
 #include "vr/input/VRControllersManager.h"
 

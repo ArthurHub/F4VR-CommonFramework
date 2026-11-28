@@ -6,7 +6,7 @@
 #include "core/common/MatrixUtils.h"
 #include "core/game/PlayerNodes.h"
 #include "core/game/SphereStyle.h"
-#include "vr/game/F4VRSkelly.h"
+#include "vr/game/Skelly.h"
 
 using namespace common;
 

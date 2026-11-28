@@ -1,7 +1,7 @@
 #include "SphereStyle.h"
 
 #include "EffectShaderMaterials.h"
-#include "F4VRUtils.h"
+#include "GameUtils.h"
 #include "core/common/CommonUtils.h"
 
 namespace f4cf::game

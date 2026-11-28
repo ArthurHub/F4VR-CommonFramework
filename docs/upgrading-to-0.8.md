@@ -1,6 +1,6 @@
-# Upgrading a mod to 0.9
+# Upgrading a mod to 0.8
 
-0.9.0 splits the framework's sources by the game they run in, and gives two folders the names of what is left
+0.8.0 splits the framework's sources by the game they run in, and gives two folders the names of what is left
 in them. A mod's code does what it did; its includes, two namespaces and one line of its `CMakeLists.txt`
 change. A script makes the change.
 
@@ -12,6 +12,8 @@ change. A script makes the change.
 - **Two names**: `f4vr/` is `game/`, namespace `f4cf::game`, and `vrcf/` is `input/`, namespace
   `f4cf::input`. `vrui`, `imgui`, `render`, `config`, `common`, `perf`, `debug`, `devbench` and `modsconfig`
   keep their names and namespaces.
+- **Three files lost the `F4VR` prefix**: `F4VRUtils` is `core/game/GameUtils`, `F4VRSkelly` is `vr/game/Skelly`,
+  and `F4VRThumbstickControls` is `vr/game/ThumbstickControls`, whose type is `ThumbstickControls` too.
 - **The top of `src/`**: `ModBase.h`, `Logger.h` and `MainLoopHook.h` are in `core/`, `DebugAdjuster.h` in
   `vr/`. `PCH.h` stays at `src/PCH.h`.
 - **Finding the framework**: a mod's `CMakeLists.txt` checks for `src/core/ModBase.h` where it checked for
@@ -33,15 +35,16 @@ The script's `HEADERS` table has every header's old and new path.
 
 ## Upgrade
 
-From the mod's folder, with the framework's submodule at 0.9.0 and a clean working tree:
+From the mod's folder, with the framework's submodule at 0.8.0 and a clean working tree:
 
 ```
-python external/F4VR-CommonFramework/tools/upgrade_to_0_9.py .
+python external/F4VR-CommonFramework/tools/upgrade_to_0_8.py .
 ```
 
-It rewrites the includes of the framework's headers and the two namespaces in the `.h`, `.cpp`, `.inl`, `.rc`
-and `.template` files under `src/` and `tests/`, in code and comments, and the check in `CMakeLists.txt`. It
-lists what it changed. Running it again changes nothing.
+It rewrites the includes of the framework's headers, the two namespaces and `F4VRThumbstickControls` in the
+`.h`, `.cpp`, `.inl`, `.rc` and `.template` files under `src/` and `tests/`, in code and comments, and the check
+in `CMakeLists.txt`. It lists what it changed. Running it again changes nothing. Format the changed files after it
+(`pre-commit run --files ...`): the includes' new paths sort into a new order.
 
 Then, by hand:
 
@@ -53,4 +56,4 @@ Then, by hand:
 - **A mod's tests** of the framework's test pieces keep working; the framework's own test names start with
   their runtime folder (`core: config: ...`).
 
-A mod for flat Fallout 4 also reads the [CHANGELOG](CHANGELOG.md)'s 0.9.0 notes on the flat build.
+A mod for flat Fallout 4 also reads the [CHANGELOG](CHANGELOG.md)'s 0.8.0 notes on the flat build.

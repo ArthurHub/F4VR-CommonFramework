@@ -1,11 +1,12 @@
 """
-Upgrades a mod's sources to F4VR-CommonFramework 0.9.0's layout (docs/upgrading-to-0.9.md):
+Upgrades a mod's sources to F4VR-CommonFramework 0.8.0's layout (docs/upgrading-to-0.8.md):
 
 - an include of a framework header gets the header's new path under src/ (core/, vr/ or flat/)
-- the namespaces f4cf::f4vr and f4cf::vrcf become f4cf::game and f4cf::input, in code and comments, not in string literals
+- the namespaces f4cf::f4vr and f4cf::vrcf become f4cf::game and f4cf::input, and the type F4VRThumbstickControls
+  ThumbstickControls, in code and comments, not in string literals
 - the mod's CMakeLists.txt finds the framework by src/core/ModBase.h
 
-    python external/F4VR-CommonFramework/tools/upgrade_to_0_9.py <mod root>
+    python external/F4VR-CommonFramework/tools/upgrade_to_0_8.py <mod root>
 
 It changes the .h, .cpp, .inl, .rc and .template files under the mod's src/ and tests/, and its CMakeLists.txt, in
 place: run it on a clean working tree and read the diff. A string literal that names an old namespace is listed, not
@@ -48,9 +49,9 @@ HEADERS = {
     "f4vr/DebugInventory.h": "core/game/DebugInventory.h",
     "f4vr/EffectShaderMaterials.h": "core/game/EffectShaderMaterials.h",
     "f4vr/EquippedWeaponHandler.h": "vr/game/EquippedWeaponHandler.h",
-    "f4vr/F4VRSkelly.h": "vr/game/F4VRSkelly.h",
-    "f4vr/F4VRThumbstickControls.h": "vr/game/F4VRThumbstickControls.h",
-    "f4vr/F4VRUtils.h": "core/game/F4VRUtils.h",
+    "f4vr/F4VRSkelly.h": "vr/game/Skelly.h",
+    "f4vr/F4VRThumbstickControls.h": "vr/game/ThumbstickControls.h",
+    "f4vr/F4VRUtils.h": "core/game/GameUtils.h",
     "f4vr/GameInput.h": "flat/game/GameInput.h",
     "f4vr/GameMenusHandler.h": "core/game/GameMenusHandler.h",
     "f4vr/HiddenMenu.h": "flat/game/HiddenMenu.h",
@@ -150,6 +151,8 @@ HEADERS = {
 NAMESPACES = [
     (re.compile(r"(?<![-\w])f4vr(?![-\w\\])"), "game"),
     (re.compile(r"(?<![-\w])vrcf(?![-\w\\])"), "input"),
+    # a type whose file lost the F4VR prefix, and the type with it
+    (re.compile(r"\bF4VRThumbstickControls\b"), "ThumbstickControls"),
 ]
 INCLUDE = re.compile(r'^(\s*#\s*include\s*")([^"]+)(")', re.M)
 STRING = re.compile(r'"(?:[^"\\\n]|\\.)*"')
@@ -188,7 +191,7 @@ def rename_code(text):
 
 def main():
     if len(sys.argv) != 2:
-        sys.exit("usage: upgrade_to_0_9.py <mod root>")
+        sys.exit("usage: upgrade_to_0_8.py <mod root>")
     root = pathlib.Path(sys.argv[1]).resolve()
     changed = []
     literals = []

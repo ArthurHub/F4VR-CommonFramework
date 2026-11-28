@@ -1,7 +1,7 @@
 #include "MyMod.h"
 
 #include "core/devbench/DevBench.h"
-#include "core/game/F4VRUtils.h"
+#include "core/game/GameUtils.h"
 #include "core/game/PlayerNodes.h"
 
 // F4SE asks for the plugin's name and version

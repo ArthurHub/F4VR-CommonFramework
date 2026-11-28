@@ -1,6 +1,6 @@
 #include "WandMovement.h"
 
-#include "core/game/F4VRUtils.h"
+#include "core/game/GameUtils.h"
 #include "core/game/PlayerNodes.h"
 #include "vr/input/VRControllersSuppressor.h"
 

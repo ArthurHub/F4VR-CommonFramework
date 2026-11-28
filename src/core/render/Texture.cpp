@@ -11,7 +11,7 @@
 #include "DdsHeader.h"
 #include "RE/Bethesda/BSGraphics.h"
 #include "RenderUtils.h"
-#include "core/game/F4VRUtils.h"
+#include "core/game/GameUtils.h"
 
 namespace f4cf::render
 {

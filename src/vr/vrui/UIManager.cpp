@@ -6,7 +6,7 @@
 #include "UIHandPointing.h"
 #include "core/ModBase.h"
 #include "core/common/MatrixUtils.h"
-#include "core/game/F4VRUtils.h"
+#include "core/game/GameUtils.h"
 #include "core/input/InputBindingParser.h"
 #include "core/perf/Perf.h"
 #include "vr/input/VRControllersSuppressor.h"

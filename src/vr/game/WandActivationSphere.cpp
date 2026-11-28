@@ -10,7 +10,7 @@
 #include "core/ModBase.h"
 #include "core/common/CommonUtils.h"
 #include "core/common/MatrixUtils.h"
-#include "core/game/F4VRUtils.h"
+#include "core/game/GameUtils.h"
 #include "core/game/PlayerNodes.h"
 #include "core/input/VRControllersHaptic.h"
 #include "core/modsconfig/ModsConfigFO4Api.h"

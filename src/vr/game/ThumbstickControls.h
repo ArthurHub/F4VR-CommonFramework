@@ -1,10 +1,10 @@
 #pragma once
 
-#include "core/game/F4VRUtils.h"
+#include "core/game/GameUtils.h"
 
 namespace f4cf::game
 {
-    struct F4VRThumbstickControls
+    struct ThumbstickControls
     {
         /**
          * If to enable/disable the use of primary controller analog thumbstick.

@@ -3,7 +3,7 @@
 #include <cctype>
 #include <format>
 
-#include "core/game/F4VRUtils.h"
+#include "core/game/GameUtils.h"
 
 namespace f4cf::vrui
 {
