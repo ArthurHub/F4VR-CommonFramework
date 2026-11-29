@@ -117,7 +117,7 @@ TEST_CASE("ImGui image: a view that decodes sRGB is drawn between the callbacks 
     REQUIRE(image);
     REQUIRE(image > drawList->CmdBuffer.begin());
     REQUIRE(image + 1 < drawList->CmdBuffer.end());
-    REQUIRE((image - 1)->UserCallback == &imgui::internal::renderer::setSrgbImageShader);
+    REQUIRE((image - 1)->UserCallback == &imgui::internal::Renderer::setSrgbImageShader);
     REQUIRE((image + 1)->UserCallback == ImDrawCallback_ResetRenderState);
 
     (void)imgui::internal::takeFrameTextures();

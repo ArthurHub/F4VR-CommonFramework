@@ -87,11 +87,11 @@ namespace f4cf::imgui::internal
      */
     std::expected<SnapshotFile, std::string> saveSnapshot(const std::filesystem::path& path, const std::chrono::milliseconds timeout)
     {
-        auto future = renderer::requestCapture();
+        auto future = Renderer::get().requestCapture();
         if (future.wait_for(timeout) != std::future_status::ready) {
             return std::unexpected(std::format("no ImGui canvas was drawn in {} ms: none is shown", timeout.count()));
         }
-        renderer::Capture capture;
+        Renderer::Capture capture;
         try {
             capture = future.get();
         } catch (const std::future_error&) {

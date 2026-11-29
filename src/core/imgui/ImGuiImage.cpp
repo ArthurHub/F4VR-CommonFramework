@@ -44,7 +44,7 @@ namespace f4cf::imgui
             return;
         }
         if (srgb) {
-            drawList->AddCallback(&renderer::setSrgbImageShader, nullptr);
+            drawList->AddCallback(&Renderer::setSrgbImageShader, nullptr);
         }
         drawList->AddImage(static_cast<ImTextureID>(reinterpret_cast<std::uintptr_t>(view.Get())), min, max, ImVec2(0.0f, 0.0f), ImVec2(1.0f, 1.0f), tint);
         if (srgb) {

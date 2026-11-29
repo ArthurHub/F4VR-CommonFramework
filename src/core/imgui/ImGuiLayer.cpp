@@ -500,12 +500,12 @@ namespace f4cf::imgui::internal
             // no ImGui frame is built: the input source is on no canvas
             InputSource::get().update({}, 0.0f);
             controls::get().setThumbstickSide(0.0f);
-            renderer::publish({});
+            Renderer::get().publish({});
             return;
         }
 
         latchAtlasScale();
-        if (!renderer::ensureInstalled() || !ensureContext()) {
+        if (!Renderer::get().ensureInstalled() || !ensureContext()) {
             if (!_contextReady && !_loggedContextFailed) {
                 _loggedContextFailed = true;
                 logger::warn("ImGui context not ready yet; canvases will retry on frame update");
@@ -568,7 +568,7 @@ namespace f4cf::imgui::internal
         if (packed.empty()) {
             InputSource::get().update({}, 0.0f);
             controls::get().setThumbstickSide(0.0f);
-            renderer::publish({});
+            Renderer::get().publish({});
             return;
         }
 
@@ -618,6 +618,6 @@ namespace f4cf::imgui::internal
             ImGui::SetCurrentContext(main);
         }
 
-        renderer::publish(std::move(frame));
+        Renderer::get().publish(std::move(frame));
     }
 }
