@@ -56,22 +56,25 @@ namespace f4cf::input
         constexpr uint8_t ALL_AXES_MASK = (1u << vr::k_unControllerStateAxisCount) - 1u;
 
         /**
-         * Overwrites one pointer-sized vtable slot, saving the previous entry. Idempotent: if the
-         * slot already holds the hook, it leaves it and reports success.
+         * Overwrites one pointer-sized vtable slot, saving the previous entry into `original` first: the game polls on
+         * other threads, and a poll that reaches the hook the moment it is written calls on through `original`.
+         * Idempotent: if the slot already holds the hook, it leaves it and reports success.
          */
-        bool patchVtableSlot(void** slot, void* hook, void*& outOriginal)
+        template <class Fn>
+        bool patchVtableSlot(void** slot, void* hook, Fn& original)
         {
             if (!slot) {
                 return false;
             }
             if (*slot == hook) {
-                return outOriginal != nullptr; // already installed
+                return original != nullptr; // already installed
             }
             DWORD oldProtect = 0;
             if (!VirtualProtect(slot, sizeof(void*), PAGE_EXECUTE_READWRITE, &oldProtect)) {
                 return false;
             }
-            outOriginal = *slot;
+            original = reinterpret_cast<Fn>(*slot);
+            std::atomic_thread_fence(std::memory_order_release);
             *slot = hook;
             FlushInstructionCache(GetCurrentProcess(), slot, sizeof(void*));
             VirtualProtect(slot, sizeof(void*), oldProtect, &oldProtect);
@@ -97,19 +100,18 @@ namespace f4cf::input
         // The vtable pointer sits at offset 0 of the COM-style interface object.
         void** vtable = *reinterpret_cast<void***>(system);
 
-        void* origState = reinterpret_cast<void*>(_origGetControllerState);
-        void* origStateWithPose = reinterpret_cast<void*>(_origGetControllerStateWithPose);
-
-        const bool ok1 = patchVtableSlot(&vtable[VTABLE_INDEX_GET_CONTROLLER_STATE], reinterpret_cast<void*>(&hookedGetControllerState), origState);
-        const bool ok2 = patchVtableSlot(&vtable[VTABLE_INDEX_GET_CONTROLLER_STATE_WITH_POSE], reinterpret_cast<void*>(&hookedGetControllerStateWithPose), origStateWithPose);
+        // a slot patched by an earlier try stays patched, with its original, and is not written again
+        const bool ok1 = patchVtableSlot(&vtable[VTABLE_INDEX_GET_CONTROLLER_STATE], reinterpret_cast<void*>(&hookedGetControllerState), _origGetControllerState);
+        const bool ok2 =
+            patchVtableSlot(&vtable[VTABLE_INDEX_GET_CONTROLLER_STATE_WITH_POSE], reinterpret_cast<void*>(&hookedGetControllerStateWithPose), _origGetControllerStateWithPose);
 
         if (!ok1 || !ok2) {
-            logger::warn("VRControllersSuppressor: failed to patch IVRSystem vtable, will retry");
+            if (!_loggedInstallFailed) {
+                _loggedInstallFailed = true;
+                logger::warn("VRControllersSuppressor: failed to patch IVRSystem vtable, will retry every frame");
+            }
             return false;
         }
-
-        _origGetControllerState = reinterpret_cast<GetControllerState_t>(origState);
-        _origGetControllerStateWithPose = reinterpret_cast<GetControllerStateWithPose_t>(origStateWithPose);
 
         _installed.store(true, std::memory_order_release);
         logger::info("VRControllersSuppressor: IVRSystem vtable hook installed (slots 34/35)");

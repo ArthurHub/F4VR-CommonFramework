@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <mutex>
 #include <spdlog/pattern_formatter.h>
 #include <spdlog/sinks/rotating_file_sink.h>
 #include <unordered_map>
@@ -53,12 +54,15 @@ namespace f4cf::logger::internal
     inline std::string _logPattern = "%H:%M:%S.%e %l [%-20!k] %v";
 
     /**
-     * Holds the last time of a log message per key.
+     * Holds the last time of a log message per key, under _sampleMutex: the game thread, a loading screen's thread and
+     * a config load's thread all log sampled messages.
      */
     inline std::unordered_map<std::string_view, std::chrono::steady_clock::time_point> _sampleMessagesTtl;
+    inline std::mutex _sampleMutex;
 
     /**
-     * Same as calling _MESSAGE but only one message log per "time" second, other logs are dropped.
+     * Log at most one message of a format every `time` milliseconds, keyed by the format string; the others are dropped.
+     * Any thread: the map is locked only for the check, and the message is formatted and written outside it.
      */
     template <class... Args>
     void sampleImpl(const int time, const std::source_location& loc, spdlog::format_string_t<Args...> fmt, Args&&... args)
@@ -67,11 +71,17 @@ namespace f4cf::logger::internal
         const std::string_view key(fmtView.data(), fmtView.size());
 
         const auto now = std::chrono::steady_clock::now();
-        if (_sampleMessagesTtl.contains(key) && now - _sampleMessagesTtl[key] <= std::chrono::milliseconds(time)) {
-            return;
+        {
+            std::scoped_lock lock(_sampleMutex);
+            const auto [it, inserted] = _sampleMessagesTtl.try_emplace(key, now);
+            if (!inserted) {
+                if (now - it->second <= std::chrono::milliseconds(time)) {
+                    return;
+                }
+                it->second = now;
+            }
         }
 
-        _sampleMessagesTtl[key] = now;
         std::string formatted = fmt::format(fmt, std::forward<Args>(args)...);
         const spdlog::source_loc sourceLoc{ loc.file_name(), static_cast<int>(loc.line()), loc.function_name() };
         _logger->log(sourceLoc, spdlog::level::info, "[SAMPLE] {}", formatted);

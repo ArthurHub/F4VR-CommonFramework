@@ -192,6 +192,8 @@ namespace f4cf::input
         HandMask _left;
         HandMask _right;
         std::atomic<bool> _installed{ false };
+        // game thread: the failed patch is logged once, though it is tried every frame
+        bool _loggedInstallFailed = false;
         std::atomic<bool> _leftHanded{ false };
         std::atomic<vr::TrackedDeviceIndex_t> _leftIndex{ vr::k_unTrackedDeviceIndexInvalid };
     };
