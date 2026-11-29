@@ -5,7 +5,7 @@ Namespace: `f4cf::common`
 Engine-light helpers that don't depend on the rest of the framework: 3D math, string/file/resource
 utilities, and time helpers. Everything here is usable from any other subsystem.
 
-> Part of the [F4VR Common Framework](../../README.md) source tree.
+> Part of the [FO4 Common Framework](../../README.md) source tree.
 
 ## Files
 

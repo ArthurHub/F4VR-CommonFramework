@@ -83,7 +83,7 @@ VS_OUTPUT main(VS_INPUT input) {
      * A quad whose corners are screen pixels, in the target's normalized coordinates, where the target's top left is
      * (-1, 1).
      */
-    CanvasQuad toTarget(const CanvasQuad& quad, const render::SubmitFrame& frame)
+    CanvasQuad toTarget(const CanvasQuad& quad, const render::DrawFrame& frame)
     {
         CanvasQuad converted = quad;
         for (RE::NiPoint3* corner : { &converted.topLeft, &converted.topRight, &converted.bottomRight, &converted.bottomLeft }) {
@@ -96,7 +96,7 @@ VS_OUTPUT main(VS_INPUT input) {
     /**
      * One draw, on top: the screen has no scene depth and one view.
      */
-    void drawQuadVertices(const render::SubmitFrame& frame, ID3D11DepthStencilState* onTop, std::size_t, const std::size_t vertexCount)
+    void drawQuadVertices(const render::DrawFrame& frame, ID3D11DepthStencilState* onTop, std::size_t, const std::size_t vertexCount)
     {
         frame.context->OMSetDepthStencilState(onTop, 0);
         frame.context->Draw(static_cast<UINT>(vertexCount), 0);

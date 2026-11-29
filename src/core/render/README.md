@@ -12,7 +12,7 @@ Mods rarely call it directly: it is the engine under [`vr/vrui/`](../../vr/vrui/
 [`core/imgui/`](../imgui/README.md)'s canvases, [`vr/debug/`](../../vr/debug/README.md)'s overlay and the
 activation-sphere icons. Read it to write a layer of your own, or to know why something drew where it did.
 
-> Part of the [F4VR Common Framework](../../README.md) source tree.
+> Part of the [FO4 Common Framework](../../README.md) source tree.
 
 ## Files
 
@@ -21,7 +21,7 @@ activation-sphere icons. Read it to write a layer of your own, or to know why so
 | [`Color.h`](Color.h) | `Color`: 0..1 floats, from 0..255 bytes with `rgba`, back with `bytes`, and `colors::`. Plain std, so the config parsers use it. |
 | [`PrimitiveDraw.h`](PrimitiveDraw.h) | The frame a producer fills: `lines`, `triangles`, `images`, `texts`, the `add*` helpers, the budgets, the text enums. |
 | [`PrimitiveDrawRenderer.h`](../../vr/render/PrimitiveDrawRenderer.h) | One **layer**: takes frames on the game thread, replays them on the render thread, in its draw order. Dormant with nothing to draw. |
-| [`DrawHost.h`](DrawHost.h) | The draw-callback API, on both runtimes: `SubmitFrame`, the painter order, registering a callback and turning it on. VR's host is the Submit hook, flat's the game's UI pass ([on flat](#on-flat)). |
+| [`DrawHost.h`](DrawHost.h) | The draw-callback API, on both runtimes: `DrawFrame`, the painter order, registering a callback and turning it on. VR's host is the Submit hook, flat's the game's UI pass ([on flat](#on-flat)). |
 | `DrawCallbacks.h` | Internal: the draw-callback table both hosts draw, in painter order, a callback that throws dropped. |
 | [`SubmitHook.h`](../../vr/render/SubmitHook.h) | VR only. The shared Submit hook and the player-space pass hook ([under the game's menus](#under-the-games-menus)). The eye texture's RTV, the camera constants, the pipeline save and restore. |
 | [`RenderUtils.h`](RenderUtils.h) | The game's D3D11 device and context, and `ScopedPipelineState`. |
@@ -197,7 +197,7 @@ struct offsets. The buffer is the engine's, so it is **read-only**.
   Each mod's capture, viewport choice and `[Debug]` keys stay its own. The outermost Submit hook ends the
   frame, and a copy unwritten for 8 frames is freed. A mod built before the struct copies for itself.
   The struct is a frozen ABI (`SharedSceneDepthV1`): fields are only appended.
-- **Compare with `SubmitFrame::sceneDepthComparison`,** never a guess: the opposite sense hides exactly
+- **Compare with `DrawFrame::sceneDepthComparison`,** never a guess: the opposite sense hides exactly
   what should show.
 
 The `[Debug]` switches: [debug settings](../../../docs/debug-config.md#scene-depth-occlusion). The design
@@ -214,7 +214,7 @@ both.
 - **Never touch game state:** nodes, forms, config. Snapshot it game side and hand the snapshot over;
   on another thread, reading `node->world` would race the skeleton update.
 - **Never call OpenVR.** Two overlays querying it every frame double-drive vrclient; the engine's
-  matrices are in `SubmitFrame::camera`.
+  matrices are in `DrawFrame::camera`.
 - **Restore what you bind** beyond `ScopedPipelineState`, which the host saves and restores around all
   the callbacks. We draw in the middle of the game's pipeline, and of other mods' on the same hook, and
   a state left changed shows up as *their* bug.

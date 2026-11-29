@@ -1,11 +1,11 @@
-# F4VR Common Framework
+# FO4 Common Framework
 
 [![standard-readme compliant](https://img.shields.io/badge/readme%20style-standard-brightgreen.svg?style=flat-square)](https://github.com/RichardLitt/standard-readme)
 [![License: GPLv3](https://img.shields.io/badge/license-GPLv3-blue.svg?style=flat-square)](LICENSE)
 
 > A static library for building Fallout 4 VR F4SE plugins on top of [CommonLibF4VR](https://github.com/ArthurHub/CommonLibF4VR).
 
-F4VR Common Framework gives Fallout 4 VR mod authors a ready-made foundation so they can focus on
+FO4 Common Framework gives Fallout 4 VR mod authors a ready-made foundation so they can focus on
 their mod instead of the plumbing: plugin lifecycle management, VR controller input, an in-world VR
 UI widget system with its own overlay renderer, TOML config with hot-reload, and a large set of
 game-state utilities. Mods link it as a static library and start from the included `mod-template/`.
@@ -81,7 +81,7 @@ git submodule update --init --recursive
 cmake --preset default          # VS 2026; or: cmake --preset vs2022
 ```
 
-This generates a Visual Studio solution in `build/`. Open `build/F4VRCommonFramework.slnx`, then build
+This generates a Visual Studio solution in `build/`. Open `build/FO4CommonFramework.slnx`, then build
 and debug as usual. All project configuration changes go in `CMakeLists.txt`, not the VS project. The
 unit tests run with `ctest --test-dir build -C Release`.
 
@@ -97,7 +97,6 @@ Build options:
 - `F4CF_WITH_IMGUI_UI` (`ON`): `OFF` drops the Dear ImGui UI layer and its vcpkg port.
 - `F4CF_WITH_TRACY` (`ON`): adds the `Tracy` configuration, a Release build with the Tracy profiler client.
 - `F4CF_BUILD_TESTS`: builds the unit tests in `tests/`, `ON` for a standalone build and `OFF` in a mod's.
-- `F4VR_BUILD_SHARED` (`OFF`): builds a DLL instead of a static lib.
 - `COMMON_LIB_F4VR_PATH`: overrides the path to CommonLibF4VR.
 
 ## Usage

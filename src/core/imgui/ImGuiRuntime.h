@@ -23,6 +23,6 @@ namespace f4cf::imgui::internal
 
     // the renderer, on the render thread
     const char* quadVertexShader();
-    CanvasQuad toTarget(const CanvasQuad& quad, const render::SubmitFrame& frame);
-    void drawQuadVertices(const render::SubmitFrame& frame, ID3D11DepthStencilState* onTop, std::size_t occludedVertices, std::size_t vertexCount);
+    CanvasQuad toTarget(const CanvasQuad& quad, const render::DrawFrame& frame);
+    void drawQuadVertices(const render::DrawFrame& frame, ID3D11DepthStencilState* onTop, std::size_t occludedVertices, std::size_t vertexCount);
 }

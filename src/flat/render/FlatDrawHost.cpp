@@ -110,7 +110,7 @@ namespace f4cf::render
                     static_cast<int>(targetDesc->Format));
             }
 
-            SubmitFrame frame;
+            DrawFrame frame;
             frame.device = device;
             frame.context = context;
             frame.renderTarget = rtv.Get();

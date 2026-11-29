@@ -1,7 +1,7 @@
 # Controller bindings
 
 A binding is one of a mod's controls: the hand, the button, and how you press it. Every mod built on
-F4VR-CommonFramework writes its bindings the same way, in its config file. Gestures, where you reach a
+The FO4 Common Framework writes its bindings the same way, in its config file. Gestures, where you reach a
 hand to a spot and press there, are in [Activation spheres](activation-spheres.md).
 
 - **File:** `Documents\My Games\Fallout4VR\Mods_Config\<ModName>\<ModName>.toml`. Which bindings it has,

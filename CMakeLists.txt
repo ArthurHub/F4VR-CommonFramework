@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 4.2)
 
 
 # >>> Project
-set(NAME "F4VRCommonFramework")
+set(NAME "FO4CommonFramework")
 set(VERSION 0.8.0)
 
 
@@ -27,23 +27,18 @@ endmacro()
 
 
 # >>> Configuration options
-option(F4VR_BUILD_SHARED "Build F4VRCommonFramework as a shared library (DLL)" OFF)
 # Escape hatch for the Dear ImGui UI layer (f4cf::imgui). ON compiles it into the archive; the layer
 # self-registers, so a mod that never calls it still links no ImGui. Turn OFF only to stop paying the
-# compile time or to drop the vcpkg port entirely - then src/imgui/ is not built and its headers are
-# not exposed, so consumer code using f4cf::imgui fails to COMPILE instead of linking clean and
+# compile time or to drop the vcpkg port entirely - then the imgui/ folders are not built and their headers
+# are not exposed, so consumer code using f4cf::imgui fails to COMPILE instead of linking clean and
 # silently never drawing.
 option(F4CF_WITH_IMGUI_UI "Build the Dear ImGui UI overlay (f4cf::imgui)" ON)
 # A "Tracy" build configuration next to Debug and Release: Release plus the Tracy profiler client, so every
 # perf site (f4cf::perf) is also a Tracy zone. The other configurations never compile Tracy in. Turn OFF only
 # to drop the configuration, and with it the download of Tracy's source at configure time.
 option(F4CF_WITH_TRACY "Add the Tracy build configuration: Release plus the Tracy profiler client" ON)
-set(F4VR_LIB_TYPE STATIC)
-if(F4VR_BUILD_SHARED)
-  set(F4VR_LIB_TYPE SHARED)
-endif()
 # If your public headers live in include/, set this to that path instead of src/
-set(F4VR_PUBLIC_HEADER_BASE "${SOURCE_DIR}")
+set(F4CF_PUBLIC_HEADER_BASE "${SOURCE_DIR}")
 
 
 # >>> vcpkg/toolchain & MSVC runtime
@@ -176,14 +171,15 @@ set(resource_files
 source_group("Resource Files" FILES ${resource_files})
 
 
-# >>> Library (STATIC by default)
-add_library(${PROJECT_NAME} ${F4VR_LIB_TYPE}
+# >>> Library: static only, as a subsystem a mod never calls is never linked into it (registerFrameEndCallback), and
+# each mod's DLL has its own copy of the framework's state
+add_library(${PROJECT_NAME} STATIC
   ${headers} ${sources} ${inls}
   ${resource_files}
 )
 
 # Export a stable namespaced alias
-add_library(F4VRCommon::framework ALIAS ${PROJECT_NAME})
+add_library(F4CF::framework ALIAS ${PROJECT_NAME})
 
 # C++ standard
 target_compile_features(${PROJECT_NAME} PUBLIC cxx_std_23)
@@ -204,7 +200,7 @@ if(CMAKE_VERSION VERSION_GREATER_EQUAL "3.23")
   target_sources(${PROJECT_NAME}
     PUBLIC
       FILE_SET HEADERS
-      BASE_DIRS ${F4VR_PUBLIC_HEADER_BASE}
+      BASE_DIRS ${F4CF_PUBLIC_HEADER_BASE}
       FILES ${headers}
   )
 endif()
@@ -212,7 +208,7 @@ endif()
 # Include dirs
 target_include_directories(${PROJECT_NAME}
   PUBLIC
-    ${F4VR_PUBLIC_HEADER_BASE}       # expose your public headers to consumers
+    ${F4CF_PUBLIC_HEADER_BASE}       # expose your public headers to consumers
     ${BUILD_DIR}/include             # Version.h
   PRIVATE
     ${SOURCE_DIR}
@@ -345,17 +341,14 @@ else()
 endif()
 
 
-# >>> OpenVR (vcpkg first, then vendored fallback)
-option(F4VR_WITH_OPENVR "Enable OpenVR in the framework" ON)
-# flat Fallout 4 has no openvr_api.dll to load
-if(F4VR_WITH_OPENVR AND F4CF_RUNTIME STREQUAL "VR")
+# >>> OpenVR (vcpkg first, then vendored fallback), which a VR build needs; flat Fallout 4 has no openvr_api.dll to load
+if(F4CF_RUNTIME STREQUAL "VR")
   # Prefer vcpkg port if available
   find_package(openvr CONFIG QUIET)
 
   if(TARGET OpenVR::OpenVR)
     # vcpkg provided it
     target_link_libraries(${PROJECT_NAME} PUBLIC OpenVR::OpenVR)
-    target_compile_definitions(${PROJECT_NAME} PUBLIC F4VR_WITH_OPENVR=1)
     message(STATUS "OpenVR: using vcpkg package")
   else()
     # Vendored SDK relative to THIS framework dir (not the superproject)
@@ -371,7 +364,6 @@ if(F4VR_WITH_OPENVR AND F4CF_RUNTIME STREQUAL "VR")
         INTERFACE_INCLUDE_DIRECTORIES "${_OPENVR_ROOT}"
       )
       target_link_libraries(${PROJECT_NAME} PUBLIC OpenVR::OpenVR)
-      target_compile_definitions(${PROJECT_NAME} PUBLIC F4VR_WITH_OPENVR=1)
       message(">>> OpenVR: using vendored SDK at \"${_OPENVR_ROOT}\"")
     else()
       message(FATAL_ERROR ">>> OpenVR not found! Either install vcpkg port 'openvr' OR place the SDK at: \"${_OPENVR_ROOT}\"")
@@ -434,8 +426,8 @@ string(REPLACE "/Ob2" "/Ob3" CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE}
 string(REPLACE "/Ob2" "/Ob3" CMAKE_CXX_FLAGS_TRACY "${CMAKE_CXX_FLAGS_TRACY}")
 
 
-# >>> The pieces of a unit test executable, the framework's and a mod's: F4VRCommon::test_main,
-# F4VRCommon::test_no_game and f4cf_discover_tests_by_folder (docs/mod-tests.md)
+# >>> The pieces of a unit test executable, the framework's and a mod's: F4CF::test_main,
+# F4CF::test_no_game and f4cf_discover_tests_by_folder (docs/mod-tests.md)
 include(${ROOT_DIR}/cmake/tests.cmake)
 
 # >>> Unit tests for the game-independent logic (tests/), run with ctest. ON when the framework is built on its

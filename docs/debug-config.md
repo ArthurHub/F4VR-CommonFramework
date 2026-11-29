@@ -1,6 +1,6 @@
 # Debug settings
 
-Every mod built on F4VR-CommonFramework has a `[Debug]` section in its config file, with the same keys in
+Every mod built on the FO4 Common Framework has a `[Debug]` section in its config file, with the same keys in
 every mod. A player usually needs only the log level, to report a problem. The rest is for testing and
 for mod authors.
 

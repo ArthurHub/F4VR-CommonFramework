@@ -49,7 +49,8 @@ namespace f4cf::render
 
         // Two mods can both be lazily installing on the same frame; the vtable slot swap is a
         // read-modify-write, so it is serialized process-wide. Losing that race orphans whoever
-        // wrote first, silently and permanently.
+        // wrote first, silently and permanently. The name stays the framework's old one: mods built on
+        // every version of it share the mutex.
         constexpr const char* INSTALL_MUTEX_NAME = "Local\\F4VRCommonFramework_SubmitHookInstall";
         constexpr DWORD INSTALL_MUTEX_TIMEOUT_MS = 5000;
 
@@ -214,7 +215,7 @@ namespace f4cf::render
          * Bind the frame's target and depth, a viewport over the whole target and the camera constants, for the
          * callbacks to draw with.
          */
-        void bindFrame(const SubmitFrame& frame)
+        void bindFrame(const DrawFrame& frame)
         {
             frame.context->OMSetRenderTargets(1, &frame.renderTarget, frame.sceneDepth);
             D3D11_VIEWPORT viewport{};
@@ -294,7 +295,7 @@ namespace f4cf::render
                 return;
             }
 
-            SubmitFrame frame;
+            DrawFrame frame;
             frame.device = device;
             frame.context = context;
             frame.renderTarget = rtv.Get();
@@ -434,7 +435,7 @@ namespace f4cf::render
 
             const auto capturedDepth = readsSceneDepth ? sceneDepth::acquireForSubmittedTexture(submittedTexture) : SceneDepth{};
 
-            SubmitFrame frame;
+            DrawFrame frame;
             frame.device = device;
             frame.context = context;
             frame.renderTarget = rtv;

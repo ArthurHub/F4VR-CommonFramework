@@ -1,6 +1,6 @@
 # Changelog
 
-The notable changes in each version of F4VR-CommonFramework. Only the big things are listed:
+The notable changes in each version of the FO4 Common Framework. Only the big things are listed:
 new modules and capabilities, and changes a consuming mod has to act on. Small fixes, refactors
 and tooling tweaks are left to the git history.
 
@@ -14,6 +14,12 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   of `common::getPointFromDebugFlowFlags()` and `getMatrixFromDebugFlowFlags()`. `Logger.h` no longer declares
   `namespace fs = std::filesystem;` for every file that includes it. **Upgrading:** `tools/upgrade_to_0_8.py` makes
   these changes ([upgrading to 0.8](upgrading-to-0.8.md)).
+- **The framework's names**: it is the FO4 Common Framework, its CMake project `FO4CommonFramework`, and a mod links
+  `F4CF::framework`, `F4CF::test_main` and `F4CF::test_no_game`. `vrui::F4VR_PANEL_STYLE` and `F4VR_BUTTON_STYLE` are
+  `F4CF_PANEL_STYLE` and `F4CF_BUTTON_STYLE`, and a draw callback's `render::SubmitFrame` and `SubmitDrawCallback` are
+  `DrawFrame` and `DrawCallback`. The options `F4VR_BUILD_SHARED`, whose DLL exported nothing, and `F4VR_WITH_OPENVR`,
+  without which a VR build does not work, are gone. **Upgrading:** `tools/upgrade_to_0_8.py` rewrites a mod's names and
+  its CMake files ([upgrading to 0.8](upgrading-to-0.8.md)).
 - **`ModBase`'s constructor**: `ModBase(name, version, config, settings)`, where `Settings` is a struct of the rest,
   given with designated initializers (`{ .trampolineAllocationSize = 64, .setupMainGameLoop = true }`) in place of its
   positional constructors; `getVersion()` beside `getName()` and `getConfig()`. **Upgrading:** `tools/upgrade_to_0_8.py`
@@ -54,10 +60,10 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 - **The configs' folder on flat**: a flat build's configs are in `Documents\My Games\Fallout4\Mods_Config`, VR's stay
   in `My Games\Fallout4VR`. `MY_GAMES_PATH` (`core/config/ConfigBase.h`) is the build's game's folder of `My Games`, named
   by `MY_GAMES_FOLDER`, for a mod's other files there.
-- **The game console**: `f4vr::console` copies every line the console prints, from the first `startCapture()`, with
+- **The game console**: `game::console` copies every line the console prints, from the first `startCapture()`, with
   the lines waiting in its buffer, into a numbered ring that any thread reads, and `executeCommand` gives a command to
   the game, which runs it on a later frame, its output coming into the ring then. It chains onto another plugin's hook of the same call
-  ([f4vr README](../src/core/game/README.md#console)). **Upgrading:** a mod that captures has 14 bytes of trampoline free
+  ([game README](../src/core/game/README.md#console)). **Upgrading:** a mod that captures has 14 bytes of trampoline free
   for it in `ModBase::Settings`.
 - CommonLibF4VR: `VRHookSites::ConsolePrintAddString`, and the console's functions tagged for VR.
 - **A list's details, leads and rule**: `ListExtras` has a muted `details` text at each option's right (a count),

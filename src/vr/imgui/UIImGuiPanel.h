@@ -147,7 +147,7 @@ namespace f4cf::imgui
 
         /**
          * The whole look in one go - content colour, background, border, rounding and padding; see
-         * vrui::UIPanelStyle, and vrui::F4VR_PANEL_STYLE for the house look. Replaces all of it; the
+         * vrui::UIPanelStyle, and vrui::F4CF_PANEL_STYLE for the house look. Replaces all of it; the
          * setters below change one part.
          *
          * Setters only record what was asked, in vrui units. The canvas picks it up at the next frame

@@ -25,8 +25,8 @@ own tests are built ([`cmake/tests.cmake`](../cmake/tests.cmake)).
 
 | Piece                                                     | What it is                                                                                      |
 | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `F4VRCommon::test_main`                                   | The executable's `main`: Catch2's, with every test tagged by its file's name (`[#ConfigTests]`) |
-| `F4VRCommon::test_no_game`                                | Sets `REL::NO_GAME` and a console logger, for a linked executable                               |
+| `F4CF::test_main`                                   | The executable's `main`: Catch2's, with every test tagged by its file's name (`[#ConfigTests]`) |
+| `F4CF::test_no_game`                                | Sets `REL::NO_GAME` and a console logger, for a linked executable                               |
 | `f4cf_discover_tests_by_folder(<target> [PREFIX <name>])` | Registers the target's tests with CTest, each name starting with `<name>` and its folder        |
 
 `f4cf_discover_tests_by_folder` takes the folders from the target's sources named `*Tests.cpp`, relative to the
@@ -41,9 +41,9 @@ The template's [`tests/CMakeLists.txt`](../mod-template/tests/CMakeLists.txt) is
 file goes in it, with the mod's sources it covers:
 
 - **plain** (`${PROJECT_NAME}_tests`): the test file and the mod's plain-std `.cpp` files, linked with
-  `F4VRCommon::test_main`.
+  `F4CF::test_main`.
 - **linked** (`${PROJECT_NAME}_linked_tests`): the test file and the mod's `.cpp` files, compiled with the mod's
-  PCH and linked with `F4VRCommon::framework`, `test_main` and `test_no_game`. The mod's `resources.rc` is among
+  PCH and linked with `F4CF::framework`, `test_main` and `test_no_game`. The mod's `resources.rc` is among
   its sources, so `ConfigBase` reads the mod's default config from the executable as it does from the DLL.
   `openvr_api.dll` is delay-loaded: it is in the game's folder, and no test calls it.
 - **No link-time optimization** in either: the template turns it on for the mod, and the framework's test pieces

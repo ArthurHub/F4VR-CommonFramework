@@ -11,7 +11,7 @@ detail; this page is the map and the traps.
 VR's own files are in [`vr/game/`](../../vr/game/) and flat's in [`flat/game/`](../../flat/game/); the table below
 names each one's runtime.
 
-> Part of the [F4VR Common Framework](../../README.md) source tree.
+> Part of the [FO4 Common Framework](../../README.md) source tree.
 
 ## Files
 

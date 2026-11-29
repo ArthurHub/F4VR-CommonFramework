@@ -149,7 +149,7 @@ namespace f4cf::vrui
      * so it is available even when F4CF_WITH_IMGUI_UI is OFF.
      *
      *     auto readout = std::make_shared<vrui::UITextPanel>("BeamReadout", 12.0f);
-     *     readout->setStyle(vrui::F4VR_PANEL_STYLE);
+     *     readout->setStyle(vrui::F4CF_PANEL_STYLE);
      *     readout->setContent([this](std::vector<vrui::TextRow>& rows) {
      *         rows.emplace_back(std::format("FOV\t{:.1f}", beamFov()));
      *         rows.emplace_back("OVERHEAT", render::colors::Red);

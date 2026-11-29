@@ -39,8 +39,8 @@ namespace
 TEST_CASE("ThemeVR: the default theme is the framework's house look")
 {
     const Theme theme;
-    CHECK(sameColor(theme.accent, vrui::F4VR_PANEL_STYLE.color));
-    CHECK(samePanelStyle(panelStyle(theme), vrui::F4VR_PANEL_STYLE));
+    CHECK(sameColor(theme.accent, vrui::F4CF_PANEL_STYLE.color));
+    CHECK(samePanelStyle(panelStyle(theme), vrui::F4CF_PANEL_STYLE));
 }
 
 TEST_CASE("ThemeVR: the default keyboard is the default theme's")

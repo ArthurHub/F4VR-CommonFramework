@@ -8,7 +8,7 @@ the mod ships, and holds session overrides that preview a value without writing 
 code (a `Config` class, a read, a subscriber, an override) is in the
 [`src/` quick start](../../README.md#the-config-derive-from-configbase); this page holds the rules.
 
-> Part of the [F4VR Common Framework](../../README.md) source tree.
+> Part of the [FO4 Common Framework](../../README.md) source tree.
 
 ## Files
 

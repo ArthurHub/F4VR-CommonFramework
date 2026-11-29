@@ -10,11 +10,13 @@ Upgrades a mod's sources to F4VR-CommonFramework 0.8.0's layout (docs/upgrading-
 - the alias fs, which Logger.h no longer declares, is written out as std::filesystem
 - ModBase(Settings(...)) is ModBase(name, version, config, { .trampolineAllocationSize = ..., ... }), the rest of its
   arguments the Settings struct's designated initializers
-- the mod's CMakeLists.txt finds the framework by src/core/ModBase.h
+- vrui::F4VR_PANEL_STYLE and F4VR_BUTTON_STYLE are F4CF_PANEL_STYLE and F4CF_BUTTON_STYLE, and render::SubmitFrame and
+  SubmitDrawCallback are DrawFrame and DrawCallback
+- the mod's CMakeLists.txt finds the framework by src/core/ModBase.h, and its CMake files link the F4CF:: targets
 
     python external/F4VR-CommonFramework/tools/upgrade_to_0_8.py <mod root>
 
-It changes the .h, .cpp, .inl, .rc and .template files under the mod's src/ and tests/, and its CMakeLists.txt, in
+It changes the .h, .cpp, .inl, .rc and .template files under the mod's src/ and tests/, and its CMake files, in
 place: run it on a clean working tree and read the diff. A string literal that names an old namespace is listed, not
 changed.
 """
@@ -171,6 +173,17 @@ NAMESPACES = [
     (re.compile(r"\b(?:(?:f4cf::)?common::)?getMatrixFromDebugFlowFlags\(\)"), "g_mod->getConfig()->debug.flowFlagsAsRotation()"),
     # the alias Logger.h no longer declares for every file that includes it
     (re.compile(r"(?<![\w:])fs::"), "std::filesystem::"),
+    # the framework's names without F4VR: vrui's house look, and a draw callback's frame and type
+    (re.compile(r"\bF4VR_PANEL_STYLE\b"), "F4CF_PANEL_STYLE"),
+    (re.compile(r"\bF4VR_BUTTON_STYLE\b"), "F4CF_BUTTON_STYLE"),
+    (re.compile(r"\bSubmitFrame\b"), "DrawFrame"),
+    (re.compile(r"\bSubmitDrawCallback\b"), "DrawCallback"),
+]
+
+# the CMake targets a mod links, in its CMakeLists.txt files and cmake/*.cmake
+CMAKE_RULES = [
+    ("/src/ModBase.h", "/src/core/ModBase.h"),
+    ("F4VRCommon::", "F4CF::"),
 ]
 
 # a header a function or a value moved into, added where one of them is used and the header is not included
@@ -290,7 +303,7 @@ def main():
         for path in sorted((root / folder).rglob("*")):
             if path.suffix not in SUFFIXES or "external" in path.relative_to(root).parts:
                 continue
-            text = path.read_text(encoding="utf-8")
+            text = path.read_bytes().decode("utf-8")  # as it is, its line endings kept
             upgraded = INCLUDE.sub(upgrade_include, text)
             upgraded = rewrite_settings(upgraded)
             upgraded = rename_namespaces(upgraded, path, literals)
@@ -299,10 +312,14 @@ def main():
                 path.write_bytes(upgraded.encode("utf-8"))
                 changed.append(path)
 
-    cmake = root / "CMakeLists.txt"
-    if cmake.exists():
-        text = cmake.read_text(encoding="utf-8")
-        upgraded = text.replace("/src/ModBase.h", "/src/core/ModBase.h")
+    cmake_files = [root / "CMakeLists.txt", *sorted((root / "tests").rglob("CMakeLists.txt")), *sorted((root / "cmake").glob("*.cmake"))]
+    for cmake in cmake_files:
+        if not cmake.exists() or "external" in cmake.relative_to(root).parts:
+            continue
+        text = cmake.read_bytes().decode("utf-8")
+        upgraded = text
+        for old, new in CMAKE_RULES:
+            upgraded = upgraded.replace(old, new)
         if upgraded != text:
             cmake.write_bytes(upgraded.encode("utf-8"))
             changed.append(cmake)

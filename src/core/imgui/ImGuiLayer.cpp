@@ -22,7 +22,7 @@
 
 // the font texture's requests and the rasterizing at the framebuffer scale are ImGui 1.92's
 #if IMGUI_VERSION_NUM < 19290
-#error "F4VR-CommonFramework needs Dear ImGui 1.92.9: add { \"name\": \"imgui\", \"version\": \"1.92.9\" } to the overrides of the mod's vcpkg.json"
+#error "The FO4 Common Framework needs Dear ImGui 1.92.9: add { \"name\": \"imgui\", \"version\": \"1.92.9\" } to the overrides of the mod's vcpkg.json"
 #endif
 
 namespace f4cf::imgui::internal

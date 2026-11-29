@@ -90,7 +90,7 @@ namespace f4cf
 
     private:
         void logPluginGameStart() const;
-        static void onF4VRSEMessage(F4SE::MessagingInterface::Message* msg);
+        static void onF4SEMessage(F4SE::MessagingInterface::Message* msg);
         static void connectToModsConfigFO4(const std::string& name, std::uint32_t minVersion);
         void setupModsConfigClient();
         void onGameLoadedInner();

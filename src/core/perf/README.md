@@ -23,7 +23,7 @@ caller, so the sites nest into a tree per thread.
 - **Frame by frame:** the **`Tracy` configuration** makes every site a
   [Tracy](https://github.com/wolfpld/tracy) zone on a per-thread timeline ([Tracy](#tracy)).
 
-> Part of the [F4VR Common Framework](../../README.md) source tree.
+> Part of the [FO4 Common Framework](../../README.md) source tree.
 
 ## Files
 

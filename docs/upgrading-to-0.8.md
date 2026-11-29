@@ -1,8 +1,9 @@
 # Upgrading a mod to 0.8
 
-0.8.0 splits the framework's sources by the game they run in, and gives two folders the names of what is left
-in them. A mod's code does what it did; its includes, two namespaces and one line of its `CMakeLists.txt`
-change. A script makes the change.
+0.8.0 splits the framework's sources by the game they run in, gives two folders the names of what is left in
+them, and renames the framework, the FO4 Common Framework, with the names of it that said F4VR. A mod's code does
+what it did; its includes, a few names, the way it builds `ModBase` and the targets its CMake files link change. A
+script makes the change.
 
 ## What changed
 
@@ -33,8 +34,13 @@ change. A script makes the change.
   given with designated initializers: `ModBase(Version::PROJECT, Version::NAME, &g_config, { .trampolineAllocationSize =
   64, .setupMainGameLoop = true, .preloadRendering = true })`. `Settings`' constructors are gone, and so are its `name`,
   `version` and `config`, which `getName()`, `getVersion()` and `getConfig()` read.
-- **Finding the framework**: a mod's `CMakeLists.txt` checks for `src/core/ModBase.h` where it checked for
-  `src/ModBase.h`.
+- **The names without F4VR**: `vrui::F4VR_PANEL_STYLE` and `F4VR_BUTTON_STYLE` are `F4CF_PANEL_STYLE` and
+  `F4CF_BUTTON_STYLE`, and a draw callback's `render::SubmitFrame` and `SubmitDrawCallback` are `DrawFrame` and
+  `DrawCallback`.
+- **Finding and linking the framework**: a mod's `CMakeLists.txt` checks for `src/core/ModBase.h` where it checked for
+  `src/ModBase.h`, and its CMake files link `F4CF::framework`, `F4CF::test_main` and `F4CF::test_no_game` in place of
+  `F4VRCommon::`. The framework's folder, `external/F4VR-CommonFramework`, and `F4VR_COMMON_FRAMEWORK_PATH` keep
+  their names.
 
 Where a folder's files went:
 
@@ -60,9 +66,9 @@ python external/F4VR-CommonFramework/tools/upgrade_to_0_8.py .
 
 It rewrites the includes of the framework's headers, the two namespaces, `F4VRThumbstickControls`, the calls
 of what moved (the flow flags' helpers through `g_mod->getConfig()`), `fs::` as `std::filesystem::` and a
-`ModBase(Settings(...))` as `ModBase`'s new constructor, its arguments as they were, in the
+`ModBase(Settings(...))` as `ModBase`'s new constructor, its arguments as they were, and the names without F4VR, in the
 `.h`, `.cpp`, `.inl`, `.rc` and `.template` files under `src/` and `tests/`, in code and comments, and the check
-in `CMakeLists.txt`, and includes the header a moved function is in where it is called. It lists what it changed. Running it again changes nothing. Format the changed files after it
+and the targets in its CMake files, and includes the header a moved function is in where it is called. It lists what it changed. Running it again changes nothing. Format the changed files after it
 (`pre-commit run --files ...`): the includes' new paths sort into a new order.
 
 Then, by hand:

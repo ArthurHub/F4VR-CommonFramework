@@ -934,7 +934,7 @@ namespace f4cf::devbench
                     text += "\nThis mod's actions:";
                     appendActions(false);
                 }
-                text += "\nGeneric actions, the same in every F4VR-CommonFramework mod:";
+                text += "\nGeneric actions, the same in every FO4 Common Framework mod:";
                 appendActions(true);
                 std::string listenerActions;
                 for (const auto& entry : _actions) {

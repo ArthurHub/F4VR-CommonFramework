@@ -71,7 +71,7 @@ namespace f4cf::vrui
      *
      * It presses like a real button: pushed in by the interaction bone past a short travel it fires
      * once, and fires again only after the bone has backed away in front of it. While disabled it is
-     * dimmed and cannot be pressed. It starts in vrui::F4VR_BUTTON_STYLE; the style's content colour is
+     * dimmed and cannot be pressed. It starts in vrui::F4CF_BUTTON_STYLE; the style's content colour is
      * the text colour, and the image is tinted by setImageTint alone.
      *
      * Its size is fixed unless setFitWidth is on: then its height stays as given and its width follows

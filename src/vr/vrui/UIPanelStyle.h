@@ -16,7 +16,7 @@ namespace f4cf::vrui
      * It is a plain aggregate, so a mod names its own house style in one constant, and starts from
      * an existing one by copying it and changing a field:
      *
-     *     auto style = vrui::F4VR_PANEL_STYLE;
+     *     auto style = vrui::F4CF_PANEL_STYLE;
      *     style.borderColor = render::colors::Orange;
      *     panel->setStyle(style);
      *
@@ -53,12 +53,12 @@ namespace f4cf::vrui
      * The house style: dark glass with a green edge, half-transparent so a panel sits among the vrui
      * widget meshes rather than punching an opaque hole through the world behind them.
      *
-     *     panel->setStyle(vrui::F4VR_PANEL_STYLE);
+     *     panel->setStyle(vrui::F4CF_PANEL_STYLE);
      *
      * Both kinds of panel take it, which is what lets an ImGui panel and a text panel stand side by side
      * and read as one UI rather than as two widgets that happen to be adjacent.
      */
-    inline constexpr UIPanelStyle F4VR_PANEL_STYLE{
+    inline constexpr UIPanelStyle F4CF_PANEL_STYLE{
         // Opaque, both of them: these are picked to match the widgets beside the panel, and an alpha
         // below 255 blends a colour toward whatever is behind it, which reads as the wrong colour
         // rather than as a see-through one. The background is the only part that wants an alpha.
@@ -74,9 +74,9 @@ namespace f4cf::vrui
      * The house style for buttons: the panel look with tight padding, since a 2x2 button has little
      * room to give away.
      *
-     *     button->setStyle(vrui::F4VR_BUTTON_STYLE);
+     *     button->setStyle(vrui::F4CF_BUTTON_STYLE);
      */
-    inline constexpr UIPanelStyle F4VR_BUTTON_STYLE{
+    inline constexpr UIPanelStyle F4CF_BUTTON_STYLE{
         .color = render::Color::rgba(10, 250, 120),
         .background = render::Color::rgba(15, 15, 15, 166),
         .borderColor = render::Color::rgba(10, 250, 120),

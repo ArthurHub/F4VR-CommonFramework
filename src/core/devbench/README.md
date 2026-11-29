@@ -4,7 +4,7 @@
 REST server inside the game, so an AI agent or a script can inspect and drive it. Other plugins add
 their own tools to it through a small C ABI. This folder is the framework's side of that ABI.
 
-> Part of the [F4VR Common Framework](../../README.md) source tree.
+> Part of the [FO4 Common Framework](../../README.md) source tree.
 
 ## One tool per mod
 

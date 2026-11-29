@@ -9,7 +9,7 @@ drawing each frame.
 Every element is a panel: no mesh, but text, images and chrome composed at runtime and drawn by
 [`core/render/`](../../core/render/README.md). Panels can size to their content and change their text every frame.
 
-> Part of the [F4VR Common Framework](../../README.md) source tree.
+> Part of the [FO4 Common Framework](../../README.md) source tree.
 
 ## Classes
 
@@ -34,7 +34,7 @@ Every element is a panel: no mesh, but text, images and chrome composed at runti
 | [`UIButtonPanel`](UIButtonPanel.h) | `UIPanel` | A button of up to three lines of text and/or an image: `setOnPressHandler`, `setDisabled`. |
 | [`UIToggleButtonPanel`](UIToggleButtonPanel.h) | `UIButtonPanel` | On and off, with a ring outside its border while on. |
 | [`UIMultiStateToggleButtonPanel<State>`](UIMultiStateToggleButtonPanel.h) | `UIButtonPanel` | Cycles a `std::map<State, UIButtonPanelContent>` in key order. |
-| [`UIPanelStyle`](UIPanelStyle.h) | | The look in one value: content color, background, border, rounding, padding. `F4VR_PANEL_STYLE` and `F4VR_BUTTON_STYLE` are the house looks; `imgui::UIImGuiPanel` takes it too. |
+| [`UIPanelStyle`](UIPanelStyle.h) | | The look in one value: content color, background, border, rounding, padding. `F4CF_PANEL_STYLE` and `F4CF_BUTTON_STYLE` are the house looks; `imgui::UIImGuiPanel` takes it too. |
 
 **Shared:** [`BindingPrompt`](BindingPrompt.h) (a controller binding as a text span), and the helpers in
 [`UIUtils.h`](UIUtils.h).
@@ -170,15 +170,15 @@ container a box style and it draws one box around them:
 
 ```cpp
 auto label = std::make_shared<vrui::UITextPanel>("Label"); // bare: no box of its own
-label->setStyle(vrui::UIPanelStyle{ .color = vrui::F4VR_PANEL_STYLE.color, .padding = vrui::UIPadding::all(0) });
+label->setStyle(vrui::UIPanelStyle{ .color = vrui::F4CF_PANEL_STYLE.color, .padding = vrui::UIPadding::all(0) });
 label->setContent([](auto& rows) { rows.emplace_back("TOGGLE"); rows.emplace_back("SELFIE"); });
 
 auto button = std::make_shared<vrui::UITextPanel>("Button");
-button->setStyle(vrui::UIPanelStyle{ .color = vrui::F4VR_PANEL_STYLE.color, .padding = vrui::UIPadding::all(0) });
+button->setStyle(vrui::UIPanelStyle{ .color = vrui::F4CF_PANEL_STYLE.color, .padding = vrui::UIPadding::all(0) });
 button->setContent([](auto& rows) { rows.push_back({}); vrui::appendBindingPrompt(rows.back().spans, binding); });
 
 auto box = std::make_shared<vrui::UIContainer>("Selfie", vrui::UIContainerLayout::HorizontalCenter, 0.3f);
-box->setBoxStyle(vrui::F4VR_PANEL_STYLE);
+box->setBoxStyle(vrui::F4CF_PANEL_STYLE);
 box->addElement(label);
 box->addElement(button);
 ```

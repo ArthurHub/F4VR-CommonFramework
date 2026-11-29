@@ -1018,7 +1018,7 @@ float4 main(PS_INPUT input) : SV_Target {
          * host has already snapshotted the pipeline, bound the render target and uploaded the camera
          * constants at b0. ROCK DebugBodyOverlay.cpp:2412-2589 minus the physics-body pass.
          */
-        void drawPrimitives(const SubmitFrame& submitFrame, const PrimitiveDraw& frame, const bool occluded)
+        void drawPrimitives(const DrawFrame& submitFrame, const PrimitiveDraw& frame, const bool occluded)
         {
             auto* context = submitFrame.context;
             const auto& eye0 = submitFrame.camera->viewProj[0];
@@ -1112,7 +1112,7 @@ float4 main(PS_INPUT input) : SV_Target {
             }
             _callbackId = registerDrawCallback(
                 _name,
-                [this](const SubmitFrame& submitFrame) {
+                [this](const DrawFrame& submitFrame) {
                     drawFrame(submitFrame);
                 },
                 _drawOrder);
@@ -1157,7 +1157,7 @@ float4 main(PS_INPUT input) : SV_Target {
      * The registered draw callback: copy the published frame out from under the mutex (never hold a
      * game-thread-contended lock across the draw) and replay it.
      */
-    void PrimitiveDrawRenderer::drawFrame(const SubmitFrame& submitFrame)
+    void PrimitiveDrawRenderer::drawFrame(const DrawFrame& submitFrame)
     {
         PrimitiveDraw frame;
         {

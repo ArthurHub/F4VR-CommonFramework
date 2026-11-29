@@ -10,7 +10,7 @@ It draws through [`core/render/`](../render/README.md), so it shares its draw or
 rules, and is drawn under the game's menus. The font is the framework's, so an ImGui panel and a
 `vrui::UITextPanel` side by side read as one UI.
 
-> Part of the [F4VR Common Framework](../../README.md) source tree.
+> Part of the [FO4 Common Framework](../../README.md) source tree.
 
 ## Files
 
@@ -40,7 +40,7 @@ rules, and is drawn under the game's menus. The font is the framework's, so an I
 #include "vr/imgui/UIImGuiPanel.h"
 
 auto readout = std::make_shared<imgui::UIImGuiPanel>("BeamReadout", 8.0f); // 8 vrui units wide
-readout->setStyle(vrui::F4VR_PANEL_STYLE);
+readout->setStyle(vrui::F4CF_PANEL_STYLE);
 readout->setContent([this] {
     ImGui::Text("FOV: %.1f", beamFov());
     ImGui::ProgressBar(beamFade());
@@ -240,7 +240,7 @@ if (imgui::keyboard().isOpen()) { /* a field is edited: Back is the keyboard's *
 
 `imgui::Theme` ([`ImGuiTheme.h`](ImGuiTheme.h)) is a mod's look in one value: the colors by role, the sizes, the
 font sizes, the spacing scale, and a panel's edge, corner and padding in vrui units. Its defaults are the
-framework's green, the look of `vrui::F4VR_PANEL_STYLE`. A mod with a design sets every field from it, so a
+framework's green, the look of `vrui::F4CF_PANEL_STYLE`. A mod with a design sets every field from it, so a
 default that changes later does not change that mod.
 
 ```cpp

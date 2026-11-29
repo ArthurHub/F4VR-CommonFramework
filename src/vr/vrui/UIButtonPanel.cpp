@@ -24,7 +24,7 @@ namespace f4cf::vrui
     UIButtonPanel::UIButtonPanel(const std::string& name, const float width, const float height)
         : UIPanel(name, width, height)
     {
-        setStyle(F4VR_BUTTON_STYLE);
+        setStyle(F4CF_BUTTON_STYLE);
     }
 
     void UIButtonPanel::setTopText(std::string text)

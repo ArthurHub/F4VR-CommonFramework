@@ -4,7 +4,7 @@
 #include <imgui_internal.h>
 
 #if !__has_include(<imgui_impl_win32.h>)
-#error "F4VR-CommonFramework needs Dear ImGui's Win32 backend: add \"win32-binding\" to the features of imgui in the mod's vcpkg.json"
+#error "The FO4 Common Framework needs Dear ImGui's Win32 backend: add \"win32-binding\" to the features of imgui in the mod's vcpkg.json"
 #endif
 #include <imgui_impl_win32.h>
 

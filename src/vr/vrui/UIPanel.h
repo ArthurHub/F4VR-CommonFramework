@@ -75,7 +75,7 @@ namespace f4cf::vrui
      * leaves. UITextPanel draws rows of text there, UIImagePanel an image.
      *
      * It starts bare - no background, no border, a little padding - and setStyle dresses it:
-     * vrui::F4VR_PANEL_STYLE is the house look, and a mod can name its own.
+     * vrui::F4CF_PANEL_STYLE is the house look, and a mod can name its own.
      *
      * Every panel shares one overlay layer (two, when some are occluded and some are not), so a
      * panel costs almost nothing: no scene-graph node, no render-to-texture pass, and consecutive
@@ -102,7 +102,7 @@ namespace f4cf::vrui
 
         /**
          * The whole look in one go - content colour, background, border, rounding and padding; see
-         * vrui::UIPanelStyle, and vrui::F4VR_PANEL_STYLE for the house look. Replaces all of it; the
+         * vrui::UIPanelStyle, and vrui::F4CF_PANEL_STYLE for the house look. Replaces all of it; the
          * setters below change one part.
          *
          * What the content colour means is the subclass's: a text panel's default row colour, while

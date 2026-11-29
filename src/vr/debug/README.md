@@ -10,7 +10,7 @@ It fills a `render::PrimitiveDraw` and publishes it to a [`core/render/`](../../
 included, which is what you want to see colliders and zones. Design:
 [`docs/tech/debug-draw-overlay.md`](../../../docs/tech/debug-draw-overlay.md).
 
-> Part of the [F4VR Common Framework](../../README.md) source tree.
+> Part of the [FO4 Common Framework](../../README.md) source tree.
 
 ## Usage
 

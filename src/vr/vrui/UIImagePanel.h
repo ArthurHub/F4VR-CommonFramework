@@ -21,7 +21,7 @@ namespace f4cf::vrui
      *
      *     auto icon = std::make_shared<vrui::UIImagePanel>("BeamIcon", 4.0f, 4.0f);
      *     icon->setImage("Data\\Textures\\MyMod\\beam-icon.dds");
-     *     icon->setStyle(vrui::F4VR_PANEL_STYLE);
+     *     icon->setStyle(vrui::F4CF_PANEL_STYLE);
      *     panel->addElement(icon);
      *
      * The image is loaded by the engine's texture loader (see render::Texture), so its path resolves

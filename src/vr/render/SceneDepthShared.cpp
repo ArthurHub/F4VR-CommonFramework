@@ -41,7 +41,8 @@ namespace f4cf::render::sceneDepth::internal
     /**
      * The struct the framework mods of this process share, found or created on the first call. Named after the
      * process, as a "Local\" name is seen by every process of the session. Where it can be neither found nor created,
-     * a struct of this mod's own: the mod then copies for itself, as before there was anything to share.
+     * a struct of this mod's own: the mod then copies for itself, as before there was anything to share. The name stays
+     * the framework's old one, which mods built on every version of it find.
      */
     SharedSceneDepthV1& sharedSceneDepth()
     {

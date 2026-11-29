@@ -7,7 +7,7 @@
 # ("MyMod: linked: Config: ..."), so they are a tree of their own beside the framework's, if those are built too.
 # A test file is named *Tests.cpp, and its name is unique across the folders.
 
-if(NOT TARGET F4VRCommon::test_main)
+if(NOT TARGET F4CF::test_main)
   message(FATAL_ERROR ">> Catch2 not found for the unit tests. Add \"catch2\" to vcpkg.json, or configure with -DMOD_BUILD_TESTS=OFF.")
 endif()
 
@@ -21,13 +21,13 @@ set_target_properties(${PROJECT_NAME}_tests PROPERTIES INTERPROCEDURAL_OPTIMIZAT
 target_compile_features(${PROJECT_NAME}_tests PRIVATE cxx_std_23)
 target_include_directories(${PROJECT_NAME}_tests PRIVATE ${SOURCE_DIR})
 target_compile_options(${PROJECT_NAME}_tests PRIVATE /utf-8 /permissive- /W4 /external:anglebrackets /external:W0)
-target_link_libraries(${PROJECT_NAME}_tests PRIVATE F4VRCommon::test_main)
+target_link_libraries(${PROJECT_NAME}_tests PRIVATE F4CF::test_main)
 
 f4cf_discover_tests_by_folder(${PROJECT_NAME}_tests PREFIX ${PROJECT_NAME})
 
 
 # >>> The tests of linked/, linked with the framework and CommonLibF4. There is no game in the process:
-# F4VRCommon::test_no_game sets REL::NO_GAME, so a game address resolves into a range that cannot be used, and a test
+# F4CF::test_no_game sets REL::NO_GAME, so a game address resolves into a range that cannot be used, and a test
 # that calls the game fails with an access violation.
 add_executable(${PROJECT_NAME}_linked_tests
   linked/ConfigTests.cpp
@@ -42,7 +42,7 @@ target_compile_definitions(${PROJECT_NAME}_linked_tests PRIVATE _UNICODE)
 target_include_directories(${PROJECT_NAME}_linked_tests PRIVATE ${BUILD_DIR}/include ${SOURCE_DIR})
 target_precompile_headers(${PROJECT_NAME}_linked_tests PRIVATE ${SOURCE_DIR}/PCH.h)
 target_compile_options(${PROJECT_NAME}_linked_tests PRIVATE /utf-8 /permissive- /W4 /external:anglebrackets /external:W0)
-target_link_libraries(${PROJECT_NAME}_linked_tests PRIVATE F4VRCommon::framework F4VRCommon::test_main F4VRCommon::test_no_game delayimp)
+target_link_libraries(${PROJECT_NAME}_linked_tests PRIVATE F4CF::framework F4CF::test_main F4CF::test_no_game delayimp)
 
 # openvr_api.dll is in the game's folder and not here, and the executable would not start without it. So it is
 # loaded on its first call, which no test makes. Release drops the unused import whole, hence the ignored warning.

@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-My Mod (`MyMod`) is a C++23 F4SE plugin for Fallout 4 VR, built on the [F4VR Common Framework](external/F4VR-CommonFramework/README.md).
+My Mod (`MyMod`) is a C++23 F4SE plugin for Fallout 4 VR, built on the [FO4 Common Framework](external/F4VR-CommonFramework/README.md).
 
 TODO: one paragraph on what the mod does.
 

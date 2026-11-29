@@ -1,6 +1,6 @@
-# `src/` — F4VR Common Framework source
+# `src/` — FO4 Common Framework source
 
-The source of the **F4VR Common Framework**, a static library for
+The source of the **FO4 Common Framework**, a static library for
 [Fallout 4 VR](https://store.steampowered.com/app/611660/) F4SE plugins on
 [CommonLibF4VR](https://github.com/ArthurHub/CommonLibF4VR). A new mod starts from
 [`mod-template/`](../mod-template/) ([creating a new mod](../docs/creating-a-new-mod.md)); this page is

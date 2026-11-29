@@ -62,7 +62,7 @@ namespace f4cf::render
          * Append a callback, looking up its perf sites and the names it is plotted and marked by here, on the
          * registering thread, so a draw never takes the perf registry's lock nor allocates them.
          */
-        DrawCallbackId DrawCallbacks::add(std::string name, SubmitDrawCallback callback, const int order)
+        DrawCallbackId DrawCallbacks::add(std::string name, DrawCallback callback, const int order)
         {
             const std::size_t index = _count.load(std::memory_order_relaxed);
             if (index >= MAX_DRAW_CALLBACKS || !callback) {
@@ -102,7 +102,7 @@ namespace f4cf::render
         }
     }
 
-    DrawCallbackId registerDrawCallback(std::string name, SubmitDrawCallback callback, const int order)
+    DrawCallbackId registerDrawCallback(std::string name, DrawCallback callback, const int order)
     {
         return internal::DrawCallbacks::get().add(std::move(name), std::move(callback), order);
     }
@@ -111,7 +111,7 @@ namespace f4cf::render
      * Flip one callback between drawing and dormant. Dormant is genuinely free: when no callback is active a host's
      * draw is one relaxed atomic read.
      *
-     * readsSceneDepth says whether the callback tests against SubmitFrame::sceneDepth. On VR the scene depth is captured
+     * readsSceneDepth says whether the callback tests against DrawFrame::sceneDepth. On VR the scene depth is captured
      * only while an active callback reads it: under an upscaler that is a copy the size of the eye texture every frame,
      * which a layer that is never occluded would otherwise pay for. Flat has no scene depth.
      */

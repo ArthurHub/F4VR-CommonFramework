@@ -82,7 +82,7 @@ namespace f4cf::render
         void publish(PrimitiveDraw&& frame);
 
     private:
-        void drawFrame(const SubmitFrame& submitFrame);
+        void drawFrame(const DrawFrame& submitFrame);
 
         std::string _name;
         int _drawOrder;

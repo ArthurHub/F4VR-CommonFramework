@@ -121,7 +121,7 @@ namespace f4cf
 
             logger::info("Register F4SE messages...");
             _messaging = F4SE::GetMessagingInterface();
-            _messaging->RegisterListener(onF4VRSEMessage);
+            _messaging->RegisterListener(onF4SEMessage);
 
             // allocate enough space for patches and hooks
             F4SE::AllocTrampoline(_settings.trampolineAllocationSize);
@@ -298,10 +298,10 @@ namespace f4cf
     }
 
     /**
-     * F4VRSE messages listener to handle post load, game loaded, new game, and save loaded events.
+     * F4SE messages listener to handle post load, game loaded, new game, and save loaded events.
      */
     // ReSharper disable once CppParameterMayBeConstPtrOrRef
-    void ModBase::onF4VRSEMessage(F4SE::MessagingInterface::Message* msg)
+    void ModBase::onF4SEMessage(F4SE::MessagingInterface::Message* msg)
     {
         if (!msg) {
             return;
@@ -314,13 +314,13 @@ namespace f4cf
 
         if (msg->type == F4SE::MessagingInterface::kGameLoaded) {
             // One time event fired after all plugins are loaded and game is full in main menu
-            logger::info("F4VRSE On Game Loaded Message...");
+            logger::info("F4SE game loaded message...");
             g_mod->onGameLoadedInner();
         }
 
         if (msg->type == F4SE::MessagingInterface::kPostLoadGame || msg->type == F4SE::MessagingInterface::kNewGame) {
             // If a game is loaded or a new game started re-initialize mod for clean slate
-            logger::info("F4VRSE On Post Load Message...");
+            logger::info("F4SE new game or save loaded message...");
             g_mod->onGameSessionLoadedInner();
         }
     }

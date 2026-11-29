@@ -5,7 +5,7 @@ Fallout 4 VR mods. A mod ships a config spec (`spec.json`) describing its settin
 native client of the menu, adding what only its code knows. This folder is the framework's side of that
 API.
 
-> Part of the [F4VR Common Framework](../../README.md) source tree.
+> Part of the [FO4 Common Framework](../../README.md) source tree.
 
 ## One client per mod
 

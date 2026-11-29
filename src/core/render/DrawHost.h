@@ -19,7 +19,7 @@ namespace f4cf::render
      * eyes into one double-wide target, so `width` spans both halves and world-space geometry reaches
      * its eye through `camera` plus the shader's clip/cull split (see StereoCameraConstants).
      */
-    struct SubmitFrame
+    struct DrawFrame
     {
         ID3D11Device* device = nullptr;
         ID3D11DeviceContext* context = nullptr;
@@ -61,11 +61,11 @@ namespace f4cf::render
      *   the snapshot over yourself; were Submit on another thread, reading node->world here would race the skeleton
      *   update.
      * - Never call into OpenVR. Two overlays both querying the runtime every frame double-drive
-     *   vrclient; the engine's own matrices in SubmitFrame::camera are there so nobody has to.
+     *   vrclient; the engine's own matrices in DrawFrame::camera are there so nobody has to.
      * - Leave the pipeline as you found it only for what you bind beyond the shared save/restore
      *   (the host snapshots and restores the standard surface around the whole callback list).
      */
-    using SubmitDrawCallback = std::function<void(const SubmitFrame&)>;
+    using DrawCallback = std::function<void(const DrawFrame&)>;
 
     /**
      * Painter order for overlay draw callbacks: LOWER draws first and therefore ends up UNDERNEATH.
@@ -99,7 +99,7 @@ namespace f4cf::render
      * and `order` is the painter order above. A newly registered callback starts dormant - call
      * setDrawCallbackActive to make it draw.
      */
-    DrawCallbackId registerDrawCallback(std::string name, SubmitDrawCallback callback, int order);
+    DrawCallbackId registerDrawCallback(std::string name, DrawCallback callback, int order);
 
     void setDrawCallbackActive(DrawCallbackId id, bool active, bool readsSceneDepth = true);
 

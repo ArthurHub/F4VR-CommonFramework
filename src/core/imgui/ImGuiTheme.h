@@ -18,7 +18,7 @@ namespace f4cf::imgui
      * ImGui's style of the main context, the keyboard and a panel's edge are drawn in. What it does not set is the shape
      * of a drawn part: a mark, an icon, an arrow. Sizes are in the canvas's pixels, the panel's in vrui units.
      *
-     * Its defaults are the framework's own look, its green, as vrui::F4VR_PANEL_STYLE: a mod that sets no theme gets
+     * Its defaults are the framework's own look, its green, as vrui::F4CF_PANEL_STYLE: a mod that sets no theme gets
      * them. A mod with a design sets every field from it, so a default that changes later does not change that mod.
      *
      *     controls::get().setTheme(myDesignTheme());

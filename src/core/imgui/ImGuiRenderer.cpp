@@ -358,7 +358,7 @@ float4 main(PS_INPUT input) : SV_Target {
          * one whenever every canvas agrees, which is the usual case. Flat has no scene depth and one
          * view: one draw, on top.
          */
-        void drawQuads(const render::SubmitFrame& submitFrame, const std::vector<CanvasQuad>& quads, ID3D11ShaderResourceView* texture)
+        void drawQuads(const render::DrawFrame& submitFrame, const std::vector<CanvasQuad>& quads, ID3D11ShaderResourceView* texture)
         {
             std::vector<QuadVertex> vertices;
             vertices.reserve(quads.size() * VERTICES_PER_QUAD);
@@ -486,7 +486,7 @@ float4 main(PS_INPUT input) : SV_Target {
          * atlas, the dedicated canvas's own or the own context's canvas's, then place slices of those textures
          * in the world.
          */
-        void drawFrame(const render::SubmitFrame& submitFrame)
+        void drawFrame(const render::DrawFrame& submitFrame)
         {
             // take a reference and draw outside the lock, so publishing never waits on a draw.
             // ImGui_ImplDX11_RenderDrawData reads its backend state off the current ImGui context, which the

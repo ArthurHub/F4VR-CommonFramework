@@ -175,7 +175,7 @@ VS_OUTPUT main(VS_INPUT input) {
     /**
      * The quad as it is: its corners are in the world, which the shader projects.
      */
-    CanvasQuad toTarget(const CanvasQuad& quad, const render::SubmitFrame&)
+    CanvasQuad toTarget(const CanvasQuad& quad, const render::DrawFrame&)
     {
         return quad;
     }
@@ -185,7 +185,7 @@ VS_OUTPUT main(VS_INPUT input) {
      * depth, then the rest on top. With no scene depth captured there is nothing to test against, so everything draws
      * on top.
      */
-    void drawQuadVertices(const render::SubmitFrame& frame, ID3D11DepthStencilState* onTop, const std::size_t occludedVertices, const std::size_t vertexCount)
+    void drawQuadVertices(const render::DrawFrame& frame, ID3D11DepthStencilState* onTop, const std::size_t occludedVertices, const std::size_t vertexCount)
     {
         auto* context = frame.context;
         const std::size_t occludedCount = frame.sceneDepth ? occludedVertices : 0;

@@ -1,5 +1,5 @@
 <!--
-  README template for a mod built on the F4VR Common Framework.
+  README template for a mod built on the FO4 Common Framework.
   Fill in the TODOs and the <angle-bracket> placeholders, delete this comment, and
   delete any sections you don't need. "MyMod" / "My Mod" are replaced automatically
   when you follow the rename step in the "Creating a new mod" guide.
@@ -11,7 +11,7 @@
 
 TODO: a short paragraph on what the mod does and why a player wants it.
 
-Built on the [F4VR Common Framework](https://github.com/ArthurHub/F4VR-CommonFramework).
+Built on the [FO4 Common Framework](https://github.com/ArthurHub/F4VR-CommonFramework).
 
 ## Features
 
@@ -80,7 +80,7 @@ TODO: link your issue tracker / Nexus posts / Discord.
 
 ## Credits
 
-- Built on the [F4VR Common Framework](https://github.com/ArthurHub/F4VR-CommonFramework) by Arthur T.
+- Built on the [FO4 Common Framework](https://github.com/ArthurHub/F4VR-CommonFramework) by Arthur T.
 - TODO: other authors / assets you built on.
 
 ## License

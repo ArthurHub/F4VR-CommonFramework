@@ -7,7 +7,7 @@
 # The executables are made of the pieces a mod's are, see cmake/tests.cmake.
 
 # vcpkg manifest mode reads the TOP-LEVEL project's vcpkg.json, so a mod that turns the tests on must declare catch2 itself
-if(NOT TARGET F4VRCommon::test_main)
+if(NOT TARGET F4CF::test_main)
   message(FATAL_ERROR ">> Catch2 not found for the framework's unit tests. Add \"catch2\" to your mod's vcpkg.json dependencies,\n"
                       ">> or configure with -DF4CF_BUILD_TESTS=OFF.")
 endif()
@@ -80,13 +80,13 @@ target_compile_options(${PROJECT_NAME}_tests PRIVATE /utf-8 /permissive- /W4 /ex
 
 # for config/OffsetsJson.h
 find_package(nlohmann_json CONFIG REQUIRED)
-target_link_libraries(${PROJECT_NAME}_tests PRIVATE F4VRCommon::test_main nlohmann_json::nlohmann_json)
+target_link_libraries(${PROJECT_NAME}_tests PRIVATE F4CF::test_main nlohmann_json::nlohmann_json)
 
 f4cf_discover_tests_by_folder(${PROJECT_NAME}_tests ${discover_prefix})
 
 
 # >>> The tests of linked/, linked with the framework and CommonLibF4. There is no game in the process:
-# F4VRCommon::test_no_game sets REL::NO_GAME, so CommonLibF4 resolves every game address into a range that cannot be
+# F4CF::test_no_game sets REL::NO_GAME, so CommonLibF4 resolves every game address into a range that cannot be
 # used. The addresses the framework resolves when the executable starts are then harmless, and a test that calls the
 # game fails with an access violation.
 add_executable(${PROJECT_NAME}_linked_tests
@@ -112,7 +112,7 @@ target_precompile_headers(${PROJECT_NAME}_linked_tests PRIVATE ${SOURCE_DIR}/PCH
 # linked/ for the helpers its tests share ("TestMath.h"), which sit beside the area folders
 target_include_directories(${PROJECT_NAME}_linked_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/linked)
 target_compile_options(${PROJECT_NAME}_linked_tests PRIVATE /utf-8 /permissive- /W4 /external:anglebrackets /external:W0)
-target_link_libraries(${PROJECT_NAME}_linked_tests PRIVATE ${PROJECT_NAME} F4VRCommon::test_main F4VRCommon::test_no_game delayimp)
+target_link_libraries(${PROJECT_NAME}_linked_tests PRIVATE ${PROJECT_NAME} F4CF::test_main F4CF::test_no_game delayimp)
 
 # the tests of the VR-only files, which the flat build does not have
 if(F4CF_RUNTIME STREQUAL "VR")

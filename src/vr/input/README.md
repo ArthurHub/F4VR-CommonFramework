@@ -10,7 +10,7 @@ The bindings and their parser, and the haptic patterns, which a mod reads and ed
 runtimes, are in [`core/input/`](../../core/input/): `InputBinding.h` (with `DISABLED_BINDING`),
 `InputBindingParser.h` and `HapticPatterns.h`.
 
-> Part of the [F4VR Common Framework](../../README.md) source tree.
+> Part of the [FO4 Common Framework](../../README.md) source tree.
 
 ## Components
 

@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-F4VR Common Framework is a **static library** for Fallout 4 VR F4SE plugins, on
+FO4 Common Framework is a **static library** for Fallout 4 VR F4SE plugins, on
 [CommonLibF4VR](https://github.com/ArthurHub/CommonLibF4VR): the plugin lifecycle (`ModBase`), TOML
 config with hot-reload, VR controller input, VR UI, an overlay renderer (lines, text, images, Dear
 ImGui), devbench and Mods Config FO4 VR integration, perf timing, and game-state utilities. Its
@@ -24,7 +24,7 @@ from [`mod-template/`](mod-template/), following [`docs/creating-a-new-mod.md`](
   - `F4CF_WITH_IMGUI_UI` (ON): OFF drops `f4cf::imgui` and its headers, so code using it fails to compile.
   - `F4CF_WITH_TRACY` (ON): adds the `Tracy` configuration, Release plus the Tracy client ([perf README](src/core/perf/README.md#tracy)). A mod's `CMakeLists.txt` writes `$<CONFIG:Release,Tracy>` wherever it means Release.
   - `F4CF_BUILD_TESTS`: ON when top-level, OFF under a mod's `add_subdirectory`, where turning it on needs `catch2` in the mod's `vcpkg.json`.
-  - `F4VR_BUILD_SHARED` (OFF) builds a DLL; `COMMON_LIB_F4VR_PATH` overrides `external/CommonLibF4VR`.
+  - `COMMON_LIB_F4VR_PATH` overrides `external/CommonLibF4VR`.
 
 ### Tests
 
@@ -42,7 +42,7 @@ change there reaches every mod.
   put game-independent logic in a plain-std file of its own (`vr/input/AxisRepeat`, `core/config/ConfigFile`)
   and test it here.
 - `tests/linked/<area>/*.cpp`: code that needs the framework and CommonLibF4 to link, but not the game to
-  run. `F4VRCommon::test_no_game` ([`tests/support/NoGame.cpp`](tests/support/NoGame.cpp)) sets
+  run. `F4CF::test_no_game` ([`tests/support/NoGame.cpp`](tests/support/NoGame.cpp)) sets
   `REL::NO_GAME`, so every game address resolves into an unusable range and a test that calls the
   game crashes with an access violation. Nodes, the left-handed setting, controller state and OpenVR
   stay out of reach.

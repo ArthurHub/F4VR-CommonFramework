@@ -21,7 +21,7 @@ namespace f4cf::render::internal
     struct DrawCallbackEntry
     {
         std::string name;
-        SubmitDrawCallback callback;
+        DrawCallback callback;
         int order = DRAW_ORDER_DEFAULT;
         // labelled with the name, under the draw's own site
         perf::Site* perfSite = nullptr;
@@ -83,7 +83,7 @@ namespace f4cf::render::internal
     public:
         static DrawCallbacks& get();
 
-        DrawCallbackId add(std::string name, SubmitDrawCallback callback, int order);
+        DrawCallbackId add(std::string name, DrawCallback callback, int order);
         void setActive(DrawCallbackId id, bool active, bool readsSceneDepth);
 
         bool anyActive() const
@@ -104,7 +104,7 @@ namespace f4cf::render::internal
          * permanently rather than retried every frame, and its neighbours still draw. afterEach runs after each, with it.
          */
         template <class Filter, class AfterEach>
-        void run(const SubmitFrame& frame, ID3DUserDefinedAnnotation* captureAnnotation, Filter filter, AfterEach afterEach)
+        void run(const DrawFrame& frame, ID3DUserDefinedAnnotation* captureAnnotation, Filter filter, AfterEach afterEach)
         {
             // Sorted here, on a stack array of at most 32 entries, rather than keeping the table itself sorted:
             // registration only ever appends, so the table is never reordered under the drawing thread's feet.
