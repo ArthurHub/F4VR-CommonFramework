@@ -56,6 +56,13 @@ change there reaches every mod.
   `src/core/modsconfig/ModsConfigFO4Api.h`.
 - The binding prompt icons in `mod-template/data/mod/Textures/MyMod/f4cf/bindings/` are drawn by
   `tools/gen_binding_icons.py` (Pillow and NumPy): change the script and run it, never the icons.
+- **State that exists once** is a class with one instance, not free functions over file-level statics: a
+  private constructor, `static T& get()` over a function-local static, made on first use so a mod's static can
+  call it, and the state in private members, grouped by the thread that touches it where threads share it
+  (`imgui::internal::Renderer`). Methods the framework calls go under an `// Internal:` comment, and one a mod
+  calls often gets a short facade (`debug::dd()`).
+- **A stateless seam with a side per game** stays free functions, declared in `core/` and defined once in each
+  runtime's folder (`core/imgui/ImGuiRuntime.h`): with no state to keep, a class would only wrap them.
 
 ## Docs
 
