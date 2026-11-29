@@ -38,6 +38,13 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   which is the mod's own hooks' now. The framework finds the mod's DLL, whose embedded resources it reads, by an address
   in it rather than by the mod's name, and has no `Version.h` of its own. **Upgrading:** a mod that counted the
   framework's hooks in `trampolineAllocationSize` can lower it by them.
+- **Sampled logs**: one per level, `sampleTrace`, `sampleDebug`, `sampleInfo`, `sampleWarn` and `sampleError`, each at
+  its level, and the framework's sampled failures are warnings. The message logged after some were dropped ends with how
+  many, `(+N more since the last)`, in place of the `[SAMPLE]` prefix. A `SampleKey` before the format samples each key
+  at its own rate, as a client's name for one message per client. A format made at runtime (`fmt::runtime`) is sampled
+  by its text, where its key was left pointing at freed memory and the line could log every time. An `iLogLevel`
+  outside 0 to 6 is info, with a warning, where it turned the log off. **Upgrading:** `logger::sample` is
+  `logger::sampleInfo`, renamed by `tools/upgrade_to_0_8.py`.
 - **`ModBase` needs a config**: a mod that gives it none is logged and not loaded, where it crashed on its first load.
   `preloadRendering` builds nothing on flat, whose canvases read the font file themselves.
 - **`MY_GAMES_PATH` and `BASE_PATH` are `inline`**: one value for the DLL, where each file that included

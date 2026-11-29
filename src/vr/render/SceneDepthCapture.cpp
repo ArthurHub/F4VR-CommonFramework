@@ -598,7 +598,7 @@ namespace f4cf::render::sceneDepth
         void reportFailure(const char* reason)
         {
             // sampled: this runs per committed graphics state, which is many times a frame
-            logger::sample(10000, "scene depth capture unavailable: {} [{}]", reason, internal::stageCountersText());
+            logger::sampleWarn(10000, "scene depth capture unavailable: {} [{}]", reason, internal::stageCountersText());
         }
 
         /**

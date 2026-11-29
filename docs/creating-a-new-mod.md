@@ -163,7 +163,8 @@ namespace hello_vr
 - **`input::controllers().isPressed`** is true only on the frame the button goes down, not while it is held.
 - **`Hand::Primary`** is the weapon hand, and follows left-handed mode.
 - **`showNotification`** is the corner message; `showMessagebox` is a modal box.
-- **`logger::sample(3000, ...)`** logs at most once every 3 s.
+- **`logger::sampleInfo(3000, ...)`** logs at most once every 3 s, and says how many it dropped; `sampleWarn` and
+  the others at their level.
 - **The head gesture** is a [`WandActivationSphere`](../src/core/game/README.md#activation-spheres) read from the
   config's `[HelloVR_HeadActivation]`: it takes the offhand trigger from the game only while that hand is at your face.
 

@@ -732,7 +732,7 @@ namespace f4cf::debug
         self._watchAnchor.reset();
         self._channelsSeen.clear();
         if (self._rejectedLines > 0) {
-            logger::sample(5000, "DebugDraw: {} line(s) dropped over the {}-vertex budget", self._rejectedLines, render::MAX_LINE_VERTICES);
+            logger::sampleWarn(5000, "DebugDraw: {} line(s) dropped over the {}-vertex budget", self._rejectedLines, render::MAX_LINE_VERTICES);
             self._rejectedLines = 0;
         }
 

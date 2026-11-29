@@ -119,7 +119,9 @@ Initialized in `onF4SEPluginLoad`. The log rotates at `Documents\My Games\Fallou
 
 ```cpp
 logger::info("value = {}", x);        // trace, debug, info, warn, error, critical
-logger::sample(1000, "spammy {}", x); // at most once per 1000 ms, keyed by the format string
+logger::sampleInfo(1000, "spammy {}", x); // at most once per 1000 ms, keyed by the format's text, with how many were dropped
+logger::sampleWarn("spammy {}", x);       // once a second; sampleTrace, sampleDebug, sampleInfo, sampleWarn, sampleError
+logger::sampleWarn(SampleKey(client), "client '{}' refused", client); // each client's at its own rate
 logger::infoRaw("a line with no timestamp or prefix");
 if (logger::isDebugEnabled()) { /* skip expensive work otherwise */ }
 ```
@@ -136,7 +138,7 @@ VR-only files of the game utilities, beside `core/game/`. A header is included b
 | [`ModBase`](core/ModBase.h) | `f4cf` | The base of every mod: the F4SE lifecycle, logging, the frame hook. |
 | [`GameRuntime.h`](core/GameRuntime.h) | `f4cf` | What `ModBase` does differently in each game, one side per build: [`GameRuntimeVR.cpp`](vr/GameRuntimeVR.cpp) (the controllers, the VR UI, debug draw), [`GameRuntimeFlat.cpp`](flat/GameRuntimeFlat.cpp) (the frame tick's place, the game's input queue). |
 | [`core/config/`](core/config/README.md) | `f4cf`, `f4cf::config` | `ConfigBase`: TOML with hot reload, layout-keeping saves, session overrides, migration. |
-| [`Logger.h`](core/Logger.h) | `f4cf::logger` | spdlog, and the rate-limited `logger::sample`. |
+| [`Logger.h`](core/Logger.h) | `f4cf::logger` | spdlog, and the rate-limited `logger::sampleInfo` and the other levels' (`sampleWarn`, ...). |
 | [`core/common/`](core/common/README.md) | `f4cf::common` | Math (quaternions, matrices, transforms) and utilities (strings, files, resources, time). |
 | [`vr/input/`](vr/input/README.md) | `f4cf::input` | VR's controller input, taking input from the game, haptics; the bindings and haptic patterns as values in `core/input/`. |
 | [`vr/vrui/`](vr/vrui/README.md) | `f4cf::vrui` | The in-world VR UI: panels, buttons, toggles, containers. |

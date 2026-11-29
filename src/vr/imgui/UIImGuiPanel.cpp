@@ -165,7 +165,7 @@ namespace f4cf::imgui
 
         if (const float fit = pixelFitFor(_size.width, _size.height, _canvas->maxPixelSize()); fit < 1.0f) {
             // sampled: a persistently oversized panel would otherwise say so on every frame
-            logger::sample(5000,
+            logger::sampleWarn(5000,
                 "ImGui panel '{}' at {:.1f}x{:.1f} units needs more than the {}px a side it may have; resolution reduced to {:.0f}%",
                 _name,
                 _size.width,

@@ -16,6 +16,7 @@ Upgrades a mod's sources to F4VR-CommonFramework 0.8.0's layout (docs/upgrading-
   input::controllers(), haptics() and suppressor(), vrui::g_uiManager-> is vrui::uiManager()., g_mod-> is
   ModBase::get().
 - MY_GAMES_PATH is config::myGamesPath()
+- logger::sample is logger::sampleInfo
 - the mod's CMakeLists.txt finds the framework by src/core/ModBase.h, and its CMake files link the F4CF:: targets
 
     python external/F4VR-CommonFramework/tools/upgrade_to_0_8.py <mod root>
@@ -190,6 +191,8 @@ NAMESPACES = [
     (re.compile(r"\b(?:f4cf::)?g_mod\b(->)?"), lambda m: "ModBase::get()" + ("." if m.group(1) else "")),
     # the paths of My Games, functions looked up on their first call
     (re.compile(r"\b(?:f4cf::)?MY_GAMES_PATH\b"), "config::myGamesPath()"),
+    # the sampled loggers are named by their level
+    (re.compile(r"\blogger::sample\b(?=\s*\()"), "logger::sampleInfo"),
 ]
 
 # the CMake targets a mod links, in its CMakeLists.txt files and cmake/*.cmake

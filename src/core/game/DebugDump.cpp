@@ -145,7 +145,7 @@ namespace f4cf::game
     {
         const auto frm = "Transform '" + name + "' Pos:({:.2f}, {:.2f}, {:.2f}), Rot:[[{:.2f}, {:.2f}, {:.2f}][{:.2f}, {:.2f}, {:.2f}][{:.2f}, {:.2f}, {:.2f}]], Scale:({:.2f})";
         if (sample) {
-            logger::sample(fmt::runtime(frm),
+            logger::sampleInfo(fmt::runtime(frm),
                 transform.translate.x,
                 transform.translate.y,
                 transform.translate.z,
@@ -181,7 +181,7 @@ namespace f4cf::game
     {
         const auto frm = "Transform '" + name + "' Pos: ({:.2f}, {:.2f}, {:.2f})";
         if (sample) {
-            logger::sample(fmt::runtime(frm), pos.x, pos.y, pos.z);
+            logger::sampleInfo(fmt::runtime(frm), pos.x, pos.y, pos.z);
         } else {
             logger::info(fmt::runtime(frm), pos.x, pos.y, pos.z);
         }

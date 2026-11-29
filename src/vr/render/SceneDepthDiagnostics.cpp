@@ -492,7 +492,7 @@ namespace f4cf::render::sceneDepth::internal
         // A winner that barely won is the election's own warning sign: the whole policy rests on the
         // world's viewport being the one most passes use, and two groups a pass apart trade places.
         if (election.runnerUpPasses > 0 && election.passes <= election.runnerUpPasses + 1) {
-            logger::sample(10000,
+            logger::sampleInfo(10000,
                 "scene depth: the world viewport election is close - {} passes at {:.0f}x{:.0f} against {} at the runner-up, over {} groups",
                 election.passes,
                 election.viewport.Width,
@@ -501,7 +501,7 @@ namespace f4cf::render::sceneDepth::internal
                 election.groups);
         }
         if (election.groupCapHit) {
-            logger::sample(10000, "scene depth: more distinct viewports this frame than the tally can hold; one was dropped from the election");
+            logger::sampleWarn(10000, "scene depth: more distinct viewports this frame than the tally can hold; one was dropped from the election");
         }
     }
 
@@ -516,7 +516,7 @@ namespace f4cf::render::sceneDepth::internal
         }
         if (plannedPass > 0 && worldPasses < plannedPass) {
             bump(s_published.shortFrames);
-            logger::sample(10000,
+            logger::sampleInfo(10000,
                 "scene depth: the frame drew {} world passes but the copy was planned for pass {}; the previous frame's depth is reused",
                 worldPasses,
                 plannedPass);

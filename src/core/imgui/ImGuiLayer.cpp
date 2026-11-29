@@ -548,7 +548,7 @@ namespace f4cf::imgui::internal
                     int x = 0;
                     int y = 0;
                     if (!packer.place(canvas->pixelWidth(), canvas->pixelHeight(), x, y)) {
-                        logger::sample(5000, "Canvas '{}' does not fit the {}x{} atlas; skipped", canvas->name(), ATLAS_WIDTH, ATLAS_HEIGHT);
+                        logger::sampleWarn(5000, "Canvas '{}' does not fit the {}x{} atlas; skipped", canvas->name(), ATLAS_WIDTH, ATLAS_HEIGHT);
                         continue;
                     }
                     packed.push_back(packCanvas(canvas, placement, display, x, y, viewer));

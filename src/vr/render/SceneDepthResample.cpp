@@ -248,7 +248,7 @@ float main(float4 position : SV_Position) : SV_Depth
 
             const DXGI_FORMAT readFormat = depthReadFormat(engineDesc.Format);
             if ((engineDesc.BindFlags & D3D11_BIND_SHADER_RESOURCE) == 0 || readFormat == DXGI_FORMAT_UNKNOWN || engineDesc.SampleDesc.Count != 1) {
-                logger::sample(10000,
+                logger::sampleWarn(10000,
                     "scene depth resample: the engine depth (format {}, bind flags 0x{:X}, samples {}) cannot be read by a shader",
                     static_cast<int>(engineDesc.Format),
                     engineDesc.BindFlags,
@@ -261,7 +261,7 @@ float main(float4 position : SV_Position) : SV_Depth
             viewDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
             viewDesc.Texture2D.MipLevels = 1;
             if (FAILED(device->CreateShaderResourceView(engineDepth, &viewDesc, s_engineView.GetAddressOf()))) {
-                logger::sample(10000, "scene depth resample: could not create a shader view of the engine depth (format {})", static_cast<int>(engineDesc.Format));
+                logger::sampleWarn(10000, "scene depth resample: could not create a shader view of the engine depth (format {})", static_cast<int>(engineDesc.Format));
                 s_engineView.Reset();
                 return false;
             }
@@ -298,7 +298,7 @@ float main(float4 position : SV_Position) : SV_Depth
 
             if (FAILED(device->CreateTexture2D(&desc, nullptr, &shared.copy)) || FAILED(device->CreateDepthStencilView(shared.copy, nullptr, &shared.copyWriteView)) ||
                 FAILED(device->CreateDepthStencilView(shared.copy, &readOnlyDesc, &shared.copyReadOnlyView))) {
-                logger::sample(10000, "scene depth resample: could not create the {}x{} depth copy", width, height);
+                logger::sampleWarn(10000, "scene depth resample: could not create the {}x{} depth copy", width, height);
                 releaseSharedCopy(shared);
                 return false;
             }
@@ -382,7 +382,7 @@ float main(float4 position : SV_Position) : SV_Depth
         }
 
         if (outputMergerHasUnorderedAccessViews(context)) {
-            logger::sample(10000, "scene depth resample: skipped a pass with unordered-access views bound, which restoring its render targets would unbind");
+            logger::sampleWarn(10000, "scene depth resample: skipped a pass with unordered-access views bound, which restoring its render targets would unbind");
             return false;
         }
 

@@ -473,7 +473,7 @@ namespace f4cf::vrui
             if (!callerSizedTooSmall) {
                 return;
             }
-            logger::sample(5000,
+            logger::sampleWarn(5000,
                 "Panel '{}' has no room for content inside its border and padding ({:.2f} x {:.2f} units); only its chrome is drawn",
                 _name,
                 _size.width - style.borderThicknessUnits * 2.0f - style.padding.left - style.padding.right,

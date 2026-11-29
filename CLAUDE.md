@@ -91,7 +91,7 @@ overrides `onModLoaded` (F4SE load: Papyrus, hooks), `onGameLoaded` (once), `onG
 
 | Folder | Namespace | What it is | Read |
 |--------|-----------|------------|------|
-| `src/core/ModBase.*`, `core/Logger.h` | `f4cf`, `f4cf::logger` | Lifecycle, `ModBase::Settings`, spdlog logging | [src/README.md](src/README.md) |
+| `src/core/ModBase.*`, `core/Logger.h` | `f4cf`, `f4cf::logger` | Lifecycle, `ModBase::Settings`, spdlog logging and its sampled loggers | [src/README.md](src/README.md) |
 | `src/core/GameRuntime.h`, `core/MainLoopHook.h` | `f4cf` | What `ModBase` does per game (`vr/GameRuntimeVR.cpp`, `flat/GameRuntimeFlat.cpp`), the frame hook at the site it gives | [src/README.md](src/README.md) |
 | `src/core/config/` | `f4cf`, `f4cf::config` | `ConfigBase`: TOML load/save, hot-reload, overrides, migration | [src/core/config/README.md](src/core/config/README.md), [docs/debug-config.md](docs/debug-config.md) |
 | `src/vr/input/`, `core/input/` | `f4cf::input` | VR: controller input (`input::controllers()`), suppression (`input::suppressor()`), haptics (`input::haptics()`); both: the bindings and haptic patterns as values | [src/vr/input/README.md](src/vr/input/README.md), [docs/input-binding.md](docs/input-binding.md) |
@@ -144,6 +144,10 @@ Most bugs here come from running code on the wrong **thread** or from a **lifeti
 - **Paths and statics**: a value a mod's static may read, as the `My Games` paths, is a function over a function-local
   static (`config::myGamesPath()`), never a global made as the DLL loads, whose order against the mod's statics is
   unknown.
+- **Logging from a hot path**: a message that can repeat every frame goes through the sampled logger of its level,
+  `logger::sampleWarn(5000, ...)`, with a `SampleKey` where callers must not share one budget (a client's name).
+  Every format and key stays in a map for the life of the DLL, so a format made at runtime never holds a changing
+  value. A log filtered out still evaluates its arguments: one that builds a string is under `logger::isDebugEnabled()`.
 - **Trampoline**: each framework hook takes a 14-byte jump of the reserve `ModBase` allocates beside the mod's
   `trampolineAllocationSize` (`FRAMEWORK_TRAMPOLINE_SIZE`, `ModBase.cpp`, 4 hooks today). A new framework hook raises
   the reserve, never the mod's setting.

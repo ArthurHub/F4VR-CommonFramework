@@ -93,6 +93,7 @@ add_executable(${PROJECT_NAME}_linked_tests
   linked/core/common/CommonUtilsTests.cpp
   linked/core/common/MatrixUtilsTests.cpp
   linked/core/common/QuaternionTests.cpp
+  linked/core/LoggerTests.cpp
   linked/core/config/ConfigBaseTests.cpp
   linked/core/config/ConfigReadersTests.cpp
   linked/core/config/DebugSectionTests.cpp

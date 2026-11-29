@@ -202,7 +202,7 @@ namespace f4cf::render
 
         auto* view = _texture->rendererTexture ? reinterpret_cast<ID3D11ShaderResourceView*>(_texture->rendererTexture->srv) : nullptr;
         if (!view) {
-            logger::sample(5000, "Texture '{}' has no GPU view yet", _path);
+            logger::sampleInfo(5000, "Texture '{}' has no GPU view yet", _path);
             return {};
         }
         if (view != _describedView) {

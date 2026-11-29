@@ -103,7 +103,7 @@ namespace f4cf::imgui::internal
         GpuTexture gpu;
         if (!device || FAILED(device->CreateTexture2D(&desc, &data, gpu.texture.GetAddressOf())) ||
             FAILED(device->CreateShaderResourceView(gpu.texture.Get(), nullptr, gpu.view.GetAddressOf()))) {
-            logger::sample(5000, "ImGui texture of {}x{} could not be created; the text of the canvases is not drawn", tex->Width, tex->Height);
+            logger::sampleWarn(5000, "ImGui texture of {}x{} could not be created; the text of the canvases is not drawn", tex->Width, tex->Height);
             return;
         }
         tex->SetTexID(static_cast<ImTextureID>(reinterpret_cast<std::uintptr_t>(gpu.view.Get())));

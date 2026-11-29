@@ -719,7 +719,7 @@ namespace f4cf::vrui
             const float textHeight = line.textHeight * area.scale;
             if (capitalsTop - textHeight - (std::max)(render::textDescent(textHeight), line.imageOverhang * area.scale) < bottomEdge) {
                 if (index == 0) {
-                    logger::sample(5000,
+                    logger::sampleWarn(5000,
                         "Text panel '{}' has no room for a row of text inside its border and padding ({:.2f} units tall, a row needs {:.2f}); no rows drawn",
                         _name,
                         area.height / area.scale,

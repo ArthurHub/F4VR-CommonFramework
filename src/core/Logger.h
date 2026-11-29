@@ -5,10 +5,15 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstdint>
+#include <functional>
 #include <mutex>
 #include <spdlog/pattern_formatter.h>
 #include <spdlog/sinks/rotating_file_sink.h>
+#include <string>
+#include <string_view>
 #include <unordered_map>
+#include <utility>
 
 #define MAKE_SOURCE_LOGGER(log_func, log_level)                                                                                                    \
                                                                                                                                                    \
@@ -26,6 +31,48 @@
                                                                                                                                                    \
     template <class... Args>                                                                                                                       \
     log_func(spdlog::format_string_t<Args...>, Args&&...) -> log_func<Args...>;
+
+// A sampled logger: the source logger's struct, with an optional SampleKey and an optional number of milliseconds
+// between two messages before the format
+#define MAKE_SAMPLE_LOGGER(log_func, log_level)                                                                                                                         \
+    template <class... Args>                                                                                                                                            \
+    struct [[maybe_unused]] log_func                                                                                                                                    \
+    {                                                                                                                                                                   \
+        log_func() = delete;                                                                                                                                            \
+                                                                                                                                                                        \
+        explicit log_func(spdlog::format_string_t<Args...> fmt, Args&&... args, const std::source_location& loc = std::source_location::current())                      \
+        {                                                                                                                                                               \
+            internal::sampleImpl(spdlog::level::log_level, {}, 1000, loc, fmt, std::forward<Args>(args)...);                                                            \
+        }                                                                                                                                                               \
+                                                                                                                                                                        \
+        explicit log_func(const int time, spdlog::format_string_t<Args...> fmt, Args&&... args, const std::source_location& loc = std::source_location::current())      \
+        {                                                                                                                                                               \
+            internal::sampleImpl(spdlog::level::log_level, {}, time, loc, fmt, std::forward<Args>(args)...);                                                            \
+        }                                                                                                                                                               \
+                                                                                                                                                                        \
+        explicit log_func(const SampleKey key, spdlog::format_string_t<Args...> fmt, Args&&... args, const std::source_location& loc = std::source_location::current()) \
+        {                                                                                                                                                               \
+            internal::sampleImpl(spdlog::level::log_level, key.value, 1000, loc, fmt, std::forward<Args>(args)...);                                                     \
+        }                                                                                                                                                               \
+                                                                                                                                                                        \
+        explicit log_func(const SampleKey key, const int time, spdlog::format_string_t<Args...> fmt, Args&&... args,                                                    \
+            const std::source_location& loc = std::source_location::current())                                                                                          \
+        {                                                                                                                                                               \
+            internal::sampleImpl(spdlog::level::log_level, key.value, time, loc, fmt, std::forward<Args>(args)...);                                                     \
+        }                                                                                                                                                               \
+    };                                                                                                                                                                  \
+                                                                                                                                                                        \
+    template <class... Args>                                                                                                                                            \
+    log_func(spdlog::format_string_t<Args...>, Args&&...) -> log_func<Args...>;                                                                                         \
+                                                                                                                                                                        \
+    template <class... Args>                                                                                                                                            \
+    log_func(int, spdlog::format_string_t<Args...>, Args&&...) -> log_func<Args...>;                                                                                    \
+                                                                                                                                                                        \
+    template <class... Args>                                                                                                                                            \
+    log_func(SampleKey, spdlog::format_string_t<Args...>, Args&&...) -> log_func<Args...>;                                                                              \
+                                                                                                                                                                        \
+    template <class... Args>                                                                                                                                            \
+    log_func(SampleKey, int, spdlog::format_string_t<Args...>, Args&&...) -> log_func<Args...>;
 
 namespace f4cf::logger::internal
 {
@@ -54,37 +101,101 @@ namespace f4cf::logger::internal
     inline std::string _logPattern = "%H:%M:%S.%e %l [%-20!k] %v";
 
     /**
-     * Holds the last time of a log message per key, under _sampleMutex: the game thread, a loading screen's thread and
-     * a config load's thread all log sampled messages.
+     * What a sampled message is known by: its format's text, and the caller's key, empty when it gave none. A View of
+     * one is what a lookup takes, so finding a message makes no string.
      */
-    inline std::unordered_map<std::string_view, std::chrono::steady_clock::time_point> _sampleMessagesTtl;
+    struct SampleId
+    {
+        std::string format;
+        std::string key;
+
+        struct View
+        {
+            std::string_view format;
+            std::string_view key;
+        };
+
+        operator View() const
+        {
+            return { format, key };
+        }
+    };
+
+    struct SampleIdHash
+    {
+        using is_transparent = void;
+
+        std::size_t operator()(const SampleId::View id) const noexcept
+        {
+            const auto format = std::hash<std::string_view>{}(id.format);
+            return format ^ (std::hash<std::string_view>{}(id.key) + 0x9e3779b97f4a7c15ull + (format << 6) + (format >> 2));
+        }
+    };
+
+    struct SampleIdEqual
+    {
+        using is_transparent = void;
+
+        bool operator()(const SampleId::View a, const SampleId::View b) const noexcept
+        {
+            return a.format == b.format && a.key == b.key;
+        }
+    };
+
+    /**
+     * When a sampled message was last logged, and how many were dropped since.
+     */
+    struct SampleState
+    {
+        std::chrono::steady_clock::time_point last;
+        std::uint64_t dropped = 0;
+    };
+
+    /**
+     * The sampled messages, under _sampleMutex: the game thread, a loading screen's thread and a config load's thread
+     * all log them. An id is copied in on its first message, as a format made at runtime (`fmt::runtime(text)`) is gone
+     * once its call returns, and stays for the life of the DLL.
+     */
+    inline std::unordered_map<SampleId, SampleState, SampleIdHash, SampleIdEqual> _sampleMessages;
     inline std::mutex _sampleMutex;
 
     /**
-     * Log at most one message of a format every `time` milliseconds, keyed by the format string; the others are dropped.
-     * Any thread: the map is locked only for the check, and the message is formatted and written outside it.
+     * Log at most one message of a format and key every `time` milliseconds at `level`, with how many were dropped
+     * since the last; the others are dropped, and so is every one the log level leaves out. Any thread: the map is
+     * locked only for the check, and the message is formatted and written outside it.
      */
     template <class... Args>
-    void sampleImpl(const int time, const std::source_location& loc, spdlog::format_string_t<Args...> fmt, Args&&... args)
+    void sampleImpl(const spdlog::level::level_enum level, const std::string_view key, const int time, const std::source_location& loc, spdlog::format_string_t<Args...> fmt,
+        Args&&... args)
     {
+        if (!_logger->should_log(level)) {
+            return;
+        }
         const fmt::basic_string_view<char> fmtView = fmt;
-        const std::string_view key(fmtView.data(), fmtView.size());
+        const SampleId::View id{ std::string_view(fmtView.data(), fmtView.size()), key };
 
         const auto now = std::chrono::steady_clock::now();
+        std::uint64_t dropped = 0;
         {
             std::scoped_lock lock(_sampleMutex);
-            const auto [it, inserted] = _sampleMessagesTtl.try_emplace(key, now);
-            if (!inserted) {
-                if (now - it->second <= std::chrono::milliseconds(time)) {
+            if (const auto it = _sampleMessages.find(id); it != _sampleMessages.end()) {
+                if (now - it->second.last <= std::chrono::milliseconds(time)) {
+                    ++it->second.dropped;
                     return;
                 }
-                it->second = now;
+                dropped = std::exchange(it->second.dropped, 0);
+                it->second.last = now;
+            } else {
+                _sampleMessages.emplace(SampleId{ std::string(id.format), std::string(id.key) }, SampleState{ now, 0 });
             }
         }
 
-        std::string formatted = fmt::format(fmt, std::forward<Args>(args)...);
         const spdlog::source_loc sourceLoc{ loc.file_name(), static_cast<int>(loc.line()), loc.function_name() };
-        _logger->log(sourceLoc, spdlog::level::info, "[SAMPLE] {}", formatted);
+        if (dropped == 0) {
+            _logger->log(sourceLoc, level, fmt, std::forward<Args>(args)...);
+        } else {
+            _logger->log(sourceLoc, level, "{} (+{} more since the last)", fmt::format(fmt, std::forward<Args>(args)...), dropped);
+        }
     }
 
     /**
@@ -210,64 +321,33 @@ namespace f4cf::logger
     }
 
     /**
-     * Same as calling info() but only one message log per "time" in milliseconds, other logs are dropped.
-     * Use the message format as a key to identify the log messages that should be sampled.
-     * Defaults to one message per second, pass "time" as the first argument to override it.
-     *
-     * A struct with deduction guides rather than a function, for the same reason as the level loggers
-     * above: the source location has to be a defaulted parameter after the variadic arguments, which
-     * only works once the pack is fixed by class template argument deduction.
+     * What tells apart the sampled messages of one format, as a client's name: `logger::sampleWarn(SampleKey(client), ...)`
+     * logs each client's at its own rate. Explicit, so a string is never taken for one. It is copied when its message is
+     * first logged.
      */
-    template <class... Args>
-    struct [[maybe_unused]] sample
+    struct SampleKey
     {
-        sample() = delete;
+        explicit SampleKey(const std::string_view value)
+            : value(value)
+        {}
 
-        explicit sample(spdlog::format_string_t<Args...> fmt, Args&&... args, const std::source_location& loc = std::source_location::current())
-        {
-            internal::sampleImpl(1000, loc, fmt, std::forward<Args>(args)...);
-        }
-
-        explicit sample(const int time, spdlog::format_string_t<Args...> fmt, Args&&... args, const std::source_location& loc = std::source_location::current())
-        {
-            internal::sampleImpl(time, loc, fmt, std::forward<Args>(args)...);
-        }
+        std::string_view value;
     };
-
-    template <class... Args>
-    sample(spdlog::format_string_t<Args...>, Args&&...) -> sample<Args...>;
-
-    template <class... Args>
-    sample(int, spdlog::format_string_t<Args...>, Args&&...) -> sample<Args...>;
 
     /**
-     * Same as sample() but only logs when the debug log level is enabled.
+     * The level loggers, but only one message of a format per "time" milliseconds, a second when it is not given; the
+     * others are dropped, and the next one logged says how many were. The format's text is the key, with a SampleKey's
+     * when one is given: `logger::sampleWarn(5000, "... {}", x)`, `logger::sampleInfo(SampleKey(name), "... {}", x)`.
+     * Each format and key is kept for the life of the DLL, so a format made at runtime (`fmt::runtime`) must not hold a
+     * changing value: that goes in the arguments, or in a SampleKey from a small set. A struct with deduction guides
+     * rather than a function, as the level loggers above: the source location has to be a defaulted parameter after the
+     * variadic arguments.
      */
-    template <class... Args>
-    struct [[maybe_unused]] sampleDebug
-    {
-        sampleDebug() = delete;
-
-        explicit sampleDebug(spdlog::format_string_t<Args...> fmt, Args&&... args, const std::source_location& loc = std::source_location::current())
-        {
-            if (isDebugEnabled()) {
-                internal::sampleImpl(1000, loc, fmt, std::forward<Args>(args)...);
-            }
-        }
-
-        explicit sampleDebug(const int time, spdlog::format_string_t<Args...> fmt, Args&&... args, const std::source_location& loc = std::source_location::current())
-        {
-            if (isDebugEnabled()) {
-                internal::sampleImpl(time, loc, fmt, std::forward<Args>(args)...);
-            }
-        }
-    };
-
-    template <class... Args>
-    sampleDebug(spdlog::format_string_t<Args...>, Args&&...) -> sampleDebug<Args...>;
-
-    template <class... Args>
-    sampleDebug(int, spdlog::format_string_t<Args...>, Args&&...) -> sampleDebug<Args...>;
+    MAKE_SAMPLE_LOGGER(sampleTrace, trace);
+    MAKE_SAMPLE_LOGGER(sampleDebug, debug);
+    MAKE_SAMPLE_LOGGER(sampleInfo, info);
+    MAKE_SAMPLE_LOGGER(sampleWarn, warn);
+    MAKE_SAMPLE_LOGGER(sampleError, err);
 
     template <class... Args>
     void infoRaw(spdlog::format_string_t<Args...> fmt, Args&&... args)
@@ -303,10 +383,15 @@ namespace f4cf::logger
     }
 
     /**
-     * Update the global logger log level based on the config setting.
+     * Update the global logger log level based on the config setting: 0 (trace) to 6 (off). Any other value is taken
+     * as 2 (info), with a warning, as spdlog would log nothing at all for it.
      */
     inline void setLogLevelAndPattern(int logLevel, const std::string& logPattern)
     {
+        if (logLevel < spdlog::level::trace || logLevel > spdlog::level::off) {
+            warn("iLogLevel {} is not one of 0 (trace) to 6 (off); using 2 (info)", logLevel);
+            logLevel = spdlog::level::info;
+        }
         if (internal::_logLevel != logLevel) {
             info("Set log level = {}", logLevel);
             internal::_logLevel = logLevel;
@@ -325,3 +410,4 @@ namespace f4cf::logger
 }
 
 #undef MAKE_SOURCE_LOGGER
+#undef MAKE_SAMPLE_LOGGER

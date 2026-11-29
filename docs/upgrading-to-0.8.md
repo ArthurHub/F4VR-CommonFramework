@@ -29,6 +29,7 @@ script makes the change.
   `vr/debug/`, namespace `f4cf::debug`. `PCH.h` stays at `src/PCH.h`.
 - **The flow flags' helpers**: `common::getPointFromDebugFlowFlags()` and `getMatrixFromDebugFlowFlags()` are the
   `[Debug]` section's `flowFlagsAsPoint()` and `flowFlagsAsRotation()`: `config.debug.flowFlagsAsPoint()`.
+- **`logger::sample`** is `logger::sampleInfo`, beside a sampled logger for each level (`sampleWarn`, ...).
 - **`fs`**: `Logger.h` no longer declares `namespace fs = std::filesystem;` for every file that includes it.
 - **`ModBase`'s constructor**: it takes the mod's name, version and config, then `Settings`, a struct of the rest
   given with designated initializers: `ModBase(Version::PROJECT, Version::NAME, &g_config, { .trampolineAllocationSize =
