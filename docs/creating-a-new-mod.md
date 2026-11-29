@@ -200,7 +200,7 @@ sGreeting = "Hello from HelloVR!"
 Rebuild, start the game, and edit the live config while it runs:
 `Documents\My Games\Fallout4VR\Mods_Config\HelloVR\HelloVR.toml`, created from the embedded default on
 the first run. Save it, pull the trigger, and the new text shows. `loadConfigInternal()` runs again on
-each save, on the file watcher's thread, so it only reads values. Every way to read a value, and what
+each save, at the start of the next frame, and only reads values. Every way to read a value, and what
 runs after a load: [config README](../src/core/config/README.md).
 
 **Show it in the menu**, for players with Mods Config FO4 VR: add a row to the General page's `content` in

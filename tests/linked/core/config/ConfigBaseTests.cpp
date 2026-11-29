@@ -578,3 +578,35 @@ TEST_CASE("ConfigBase: load brings the file up to date, and a change of it on di
 
     config.unsubscribeFromConfigChangedEvent("tests");
 }
+
+TEST_CASE("ConfigBase: with applyFileChangesOnFrame a change on disk is applied by the frame, not by the file watcher")
+{
+    using namespace std::chrono_literals;
+
+    const TempFolder folder;
+    const auto path = configPath(folder);
+    writeFile(path, USER_FILE);
+
+    // Never destroyed, as in the test of load
+    auto& config = *new TestConfig(path);
+    config.applyFileChangesOnFrame();
+    config.load();
+    REQUIRE(config.mode == 0);
+
+    // the watch may start after a change, which it then misses: change the file until a frame applies one
+    constexpr auto FIRST_MODE = 100;
+    bool unchangedBeforeFrame = true;
+    for (auto mode = FIRST_MODE; mode < FIRST_MODE + 10 && config.mode < FIRST_MODE; mode++) {
+        std::this_thread::sleep_for(100ms);
+        writeBySomeoneElse(path, "iMode", mode);
+        // past the watcher's wait for the write to end, so it has read the change by now
+        std::this_thread::sleep_for(500ms);
+        unchangedBeforeFrame = unchangedBeforeFrame && config.mode < FIRST_MODE;
+
+        // as a mod's frame does
+        config.notifySubscribersOfReload();
+    }
+
+    REQUIRE(unchangedBeforeFrame);
+    REQUIRE(config.mode >= FIRST_MODE);
+}

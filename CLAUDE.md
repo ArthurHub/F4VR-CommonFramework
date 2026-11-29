@@ -110,9 +110,10 @@ Most bugs here come from running code on the wrong **thread** or from a **lifeti
   nodes, forms or config, never calls OpenVR, and
   restores anything it binds beyond `ScopedPipelineState`. A producer fills a `render::PrimitiveDraw`
   on the game thread and `publish()`es it.
-- **Config load thread**: `loadConfigInternal()` runs on the file watcher's thread or the override
-  setter's, so it only reads values. Engine work after a load goes in a
-  `subscribeForConfigChangedEvent` callback, which runs on the game thread.
+- **Config load thread**: with the frame hook (`setupMainGameLoop`), a change of the file is applied on the game
+  thread at the start of a frame (`applyFileChangesOnFrame`); without it, `loadConfigInternal()` runs on the file
+  watcher's thread. An override loads on its setter's thread. Either way `loadConfigInternal()` only reads values, and
+  engine work after a load goes in a `subscribeForConfigChangedEvent` callback, which runs on the game thread.
 - **OpenVR thread**: the input suppression hook runs there and reads one atomic mask.
   `input::suppressor()` `suppress`/`release`/`reset` are game thread calls, and nothing on that hook
   calls F4SE or CommonLibF4.

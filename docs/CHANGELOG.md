@@ -9,6 +9,11 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## 0.8.0 — unreleased
 
+- **A change of the config file is applied on the game thread**: with the frame hook (`setupMainGameLoop`), the file
+  watcher reads and parses a change, and the next frame applies it, right before the config's subscribers, so a mod's
+  config members never change while the game thread reads them. A mod without the frame hook has it applied on the
+  watcher's thread, as before; an override still loads on its setter's thread
+  ([config README](../src/core/config/README.md#loads-and-their-threads)).
 - **Smaller cleanups**: `DebugAdjuster` is in `vr/debug/`, namespace `f4cf::debug`. The flow flags' point and
   rotation are the `[Debug]` section's own, `config.debug.flowFlagsAsPoint()` and `flowFlagsAsRotation()`, in place
   of `common::getPointFromDebugFlowFlags()` and `getMatrixFromDebugFlowFlags()`. `Logger.h` no longer declares

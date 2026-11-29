@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <atomic>
 #include <expected>
 #include <map>
 #include <mutex>
@@ -108,6 +109,9 @@ namespace f4cf
         void unsubscribeFromConfigChangedEvent(const std::string& key);
         void notifySubscribersOfReload();
 
+        // Internal: ModBase calls it.
+        void applyFileChangesOnFrame();
+
         bool checkDebugDumpDataOnceFor(const char* name);
 
         toml::array consumeDebugAddItemsOnce();
@@ -158,7 +162,10 @@ namespace f4cf
         std::string fileName() const;
         toml::table loadEmbeddedDefault() const;
         void loadDebugSection(const toml::table& config);
+        std::optional<toml::table> readConfigValues(config::ConfigFile::Source source, bool& fileLoaded);
         void applyConfig(const toml::table& config);
+        void loadChangedFile();
+        void applyPendingFileChange();
         std::shared_ptr<const toml::table> keptConfig() const;
         std::vector<config::ConfigKey> resolvedKeys(const std::vector<config::ConfigKey>& keys) const;
         void updateConfigToLatestVersion(int currentVersion, int latestVersion);
@@ -191,7 +198,17 @@ namespace f4cf
 
         // Held by a load from the read of the file to the last value set, so two loads never run at once and
         // the load that read the file last is the one whose values stay. A change on disk loads on the
-        // file-watch thread, and an override on the thread of whoever sets it.
+        // file-watch thread, or the game thread with applyFileChangesOnFrame, and an override on the thread of
+        // whoever sets it.
         std::mutex _loadMutex;
+
+        // Whether a change on disk is applied on the game thread, see applyFileChangesOnFrame: set before the watch
+        // starts, and read on its thread.
+        bool _applyFileChangesOnFrame = false;
+
+        // The change on disk the watcher read and the game thread has not applied yet, under _loadMutex, and the flag
+        // the game thread checks for it each frame.
+        std::optional<toml::table> _pendingFileChange;
+        std::atomic<bool> _fileChangePending{ false };
     };
 }

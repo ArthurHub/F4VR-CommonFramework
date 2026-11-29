@@ -87,9 +87,12 @@ requests, debug draw, scene depth) are in [`docs/debug-config.md`](../../../docs
 
 ## Loads and their threads
 
-- A change on disk is loaded on the watcher's thread, and a session override on the caller's, one at
-  a time: `_loadMutex` is held from the read of the file to the end of `loadConfigInternal()`. That is
-  not the game thread, so `loadConfigInternal()` only reads values.
+- A change on disk is read and parsed on the watcher's thread. With the frame hook (`setupMainGameLoop`),
+  `ModBase` calls `applyFileChangesOnFrame()` before the first load, and the change is applied on the game thread
+  at the start of the next frame, in `notifySubscribersOfReload()`, so the members never change while the game
+  thread reads them. Without the frame hook the watcher's thread applies it. A session override loads on the
+  caller's thread. Loads run one at a time: `_loadMutex` is held from the read of the file to the end of
+  `loadConfigInternal()`. A load can run off the game thread, so `loadConfigInternal()` only reads values.
 - To react to a load, a mod subscribes (`subscribeForConfigChangedEvent`). A load only marks that it
   ran, and `ModBase` calls the subscribers on the game thread at the start of the next frame, once
   for all the loads since the frame before: a change on disk, an override, `reload()`, and the load

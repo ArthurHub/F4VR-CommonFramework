@@ -44,8 +44,9 @@ void Config::loadConfigInternal(const toml::table& config)
 
 - **The file:** `Documents\My Games\Fallout4VR\Mods_Config\<ModName>\<ModName>.toml` (`Fallout4` on flat), written
   from the embedded default on the first run. A broken file is logged with its line, and the values stay.
-- **Hot reload:** `loadConfigInternal` runs again on each change of the file, on the file watcher's
-  thread (or an override setter's), so it **only reads values**.
+- **Hot reload:** `loadConfigInternal` runs again on each change of the file: on the game thread at the start of a
+  frame when the mod has the frame hook (`setupMainGameLoop`), on the file watcher's thread without it, and on an
+  override setter's thread for an override. It **only reads values**.
 - **Engine work after a load** goes in a subscriber, which runs on the game thread before the next
   `onFrameUpdate()`. It can name keys, and is then called only when one of them changed:
 

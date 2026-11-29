@@ -127,6 +127,10 @@ namespace f4cf
             F4SE::Init(f4se, false);
 
             logger::info("Init config...");
+            if (_settings.setupMainGameLoop) {
+                // the frame applies a change of the file, so the config's members change only on the game thread
+                _config->applyFileChangesOnFrame();
+            }
             _config->load();
 
             // before any hook can open a zone; nothing unless the build links Tracy (F4CF_WITH_TRACY)

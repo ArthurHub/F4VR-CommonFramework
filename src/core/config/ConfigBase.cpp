@@ -114,12 +114,14 @@ namespace f4cf
     }
 
     /**
-     * Call the subscribers if the config values were loaded again since the last call.
-     * A load runs on another thread at any point of a frame, and only marks that it ran. ModBase calls this at
+     * Apply a change of the file the watcher read, when it waits for the game thread (applyFileChangesOnFrame), then
+     * call the subscribers if the config values were loaded again since the last call.
+     * A load can run on another thread at any point of a frame, and only marks that it ran. ModBase calls this at
      * the start of every frame on the game thread, and a mod with a frame update of its own calls it there.
      */
     void ConfigBase::notifySubscribersOfReload()
     {
+        applyPendingFileChange();
         _subscribers.notify([](const std::string& key) {
             logger::debug("Notify config change subscriber '{}'", key);
         });
@@ -218,12 +220,30 @@ namespace f4cf
         F4CF_PERF_FUNCTION();
         std::lock_guard lock(_loadMutex);
 
+        bool fileLoaded = false;
+        auto config = readConfigValues(source, fileLoaded);
+        if (config) {
+            // a change the watcher read before is no newer than what this applies, and would put back an older file
+            _pendingFileChange.reset();
+            _overrides.applyTo(*config);
+            applyConfig(*config);
+        }
+        return fileLoaded;
+    }
+
+    /**
+     * The values a load from `source` applies, before the session overrides, see loadConfigValues: the file's, or the
+     * embedded default's while no values were loaded yet. None when the values loaded before stay. `fileLoaded` is
+     * whether the file was loaded. Under _loadMutex.
+     */
+    std::optional<toml::table> ConfigBase::readConfigValues(const config::ConfigFile::Source source, bool& fileLoaded)
+    {
         toml::table config;
         std::string error;
         const auto result = _configFile.load(_configFilePath, config, error, source);
         switch (result) {
         case config::ConfigFile::LoadResult::Unchanged:
-            return false;
+            return std::nullopt;
         case config::ConfigFile::LoadResult::Failed:
             logger::error("Config: failed to read '{}'", _configFilePath);
             break;
@@ -243,16 +263,79 @@ namespace f4cf
         if (result != config::ConfigFile::LoadResult::Loaded) {
             if (_valuesLoaded) {
                 logger::warn("Config: keeping the values loaded before");
-                return false;
+                return std::nullopt;
             }
             logger::warn("Config: using the default values until {} is fixed", fileName());
             config = loadEmbeddedDefault();
         }
 
-        _overrides.applyTo(config);
-        applyConfig(config);
         _valuesLoaded = true;
-        return result == config::ConfigFile::LoadResult::Loaded;
+        fileLoaded = result == config::ConfigFile::LoadResult::Loaded;
+        return config;
+    }
+
+    /**
+     * Apply a change of the file on disk on the game thread, at the start of a frame, where it otherwise applies on the
+     * file watcher's thread: the members then never change while the game thread reads them. ModBase calls it before
+     * the first load when it runs the mod's frame, which applies the change, see notifySubscribersOfReload.
+     */
+    void ConfigBase::applyFileChangesOnFrame()
+    {
+        _applyFileChangesOnFrame = true;
+    }
+
+    /**
+     * Apply the change of the file the watcher read since the last frame, see applyFileChangesOnFrame. One relaxed load
+     * when there is none. Game thread.
+     */
+    void ConfigBase::applyPendingFileChange()
+    {
+        if (!_fileChangePending.load(std::memory_order_relaxed) || !_fileChangePending.exchange(false, std::memory_order_acquire)) {
+            return;
+        }
+        {
+            std::lock_guard lock(_loadMutex);
+            if (!_pendingFileChange) {
+                return;
+            }
+            auto config = std::move(*_pendingFileChange);
+            _pendingFileChange.reset();
+            _overrides.applyTo(config);
+            applyConfig(config);
+        }
+        devbench::emit("config.reloaded", [&] {
+            return nlohmann::json{ { "file", fileName() }, { "trigger", "file" } };
+        });
+    }
+
+    /**
+     * Load the file the watcher saw change: applied here, or read here and kept for the game thread to apply when the
+     * mod has a frame, see applyFileChangesOnFrame. File-watch thread.
+     */
+    void ConfigBase::loadChangedFile()
+    {
+        if (!_applyFileChangesOnFrame) {
+            if (!loadConfigValues(config::ConfigFile::Source::ChangedFile)) {
+                logger::debug("Config file event: nothing new loaded");
+                return;
+            }
+            // the values are loaded, and the subscribers are called at the start of the next frame
+            devbench::emit("config.reloaded", [&] {
+                return nlohmann::json{ { "file", fileName() }, { "trigger", "file" } };
+            });
+            return;
+        }
+
+        // read and parsed here, so the game thread only applies the values; a later change replaces one not applied yet
+        std::lock_guard lock(_loadMutex);
+        bool fileLoaded = false;
+        auto config = readConfigValues(config::ConfigFile::Source::ChangedFile, fileLoaded);
+        if (!config) {
+            logger::debug("Config file event: nothing new loaded");
+            return;
+        }
+        _pendingFileChange = std::move(config);
+        _fileChangePending.store(true, std::memory_order_release);
     }
 
     /**
@@ -766,16 +849,7 @@ namespace f4cf
                     }
 
                     waitForConfigFileWriteToEnd();
-
-                    if (!loadConfigValues(config::ConfigFile::Source::ChangedFile)) {
-                        logger::debug("Config file event: nothing new loaded");
-                        return;
-                    }
-
-                    // the values are loaded, and the subscribers are called at the start of the next frame
-                    devbench::emit("config.reloaded", [&] {
-                        return nlohmann::json{ { "file", fileName() }, { "trigger", "file" } };
-                    });
+                    loadChangedFile();
                 });
             } catch (const std::exception& e) {
                 logger::error("Config: failed to watch '{}', a change of it is not loaded: {}", path, e.what());
