@@ -29,7 +29,6 @@ activation-sphere icons. Read it to write a layer of your own, or to know why so
 | [`ScreenSize.h`](../../flat/render/ScreenSize.h) | Flat only. `screenSize()`, the size of the screen the UI pass draws. |
 | [`TextFont.h`](TextFont.h) | The font as a distance-field atlas, and text measuring (`measureText`, `fitText`, `textDescent`, `measureTextRun`). |
 | [`Texture.h`](Texture.h) | Images through the engine's own loader, shared per path (loose and BA2), and images from pixels. |
-| [`CallSiteHook.h`](../../vr/render/CallSiteHook.h) | Whether a call site the hooks patch still calls its function, or another plugin's hook they chain onto, and whose. |
 | [`SceneDepthCapture.h`](../../vr/render/SceneDepthCapture.h) | Takes the engine's scene depth for the frame, read-only, for occlusion. |
 | [`SceneDepthResample.h`](../../vr/render/SceneDepthResample.h) | The copy made under an upscaler (DLSS, FSR). |
 | [`SceneDepthShared.h`](../../vr/render/SceneDepthShared.h) | The one copy every framework mod in the process shares, and its frame count. |

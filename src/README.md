@@ -82,6 +82,7 @@ namespace my_mod
         void onModLoaded(const F4SE::LoadInterface* f4se) override; // F4SE load: Papyrus, hooks
         void onGameLoaded() override;                               // once, when the world is ready
         void onGameSessionLoaded() override;                        // each new game and save load
+        void onGameSessionUnloading() override;                     // optional: before each, to drop the old world's pointers
         void onFrameUpdate() override;                              // every frame
     };
 
@@ -97,6 +98,16 @@ F4CF_PLUGIN_EXPORTS() // F4SE's entry points: logging and config, then onModLoad
 plugin by in place of the query, constant-initialized from the mod's `Version.h`, as F4SE reads it before any of the
 DLL's code runs. `onF4SEPluginLoad` then sets up the logging that the query would have. A flat build runs on 1.10.163 and 1.10.984, a
 VR build on 1.2.72.
+
+`onGameSessionUnloading` runs at F4SE's pre-load of a save and before a new game, while the old world, if any, is still
+there: the place to drop pointers into it, as the engine can hand back the same addresses in the new session. The
+controllers' input starts over then. F4SE reports nothing on quitting to the main menu.
+
+**An exception from the mod** in `onGameLoaded`, `onGameSessionUnloading`, `onGameSessionLoaded` or the frame is logged
+with its stack trace and stops the mod's frame, and the game runs on without it: after `onGameLoaded`, for the rest of
+the game, which skips the session hooks too; after the others, until the next save load or new game. The input it held
+is reset, so a suppressed button reaches the game again, and devbench's `health` says why, in `frameStopped`. An access
+violation is not an exception, and still crashes the game.
 
 `ModBase` takes the mod's name, its version and its config, then its [`Settings`](core/ModBase.h), given with
 designated initializers in the order of the fields:

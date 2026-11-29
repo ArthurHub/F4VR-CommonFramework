@@ -115,6 +115,7 @@ Your mod class derives from `ModBase` and overrides the lifecycle hooks:
 void onModLoaded();          // F4SE load phase — register Papyrus functions, install hooks
 void onGameLoaded();         // once, when the game world finishes loading
 void onGameSessionLoaded();  // on new game + each save load
+void onGameSessionUnloading(); // optional: before each new game + save load
 void onFrameUpdate();        // every frame while the player is initialized
 ```
 

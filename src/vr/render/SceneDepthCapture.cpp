@@ -14,9 +14,9 @@
 #include <windows.h>
 #include <wrl/client.h>
 
-#include "CallSiteHook.h"
 #include "SceneDepthDiagnostics.h"
 #include "SceneDepthResample.h"
+#include "core/common/CallSiteHook.h"
 #include "core/perf/Perf.h"
 #include "core/render/RenderUtils.h"
 
@@ -31,8 +31,6 @@ namespace f4cf::render::sceneDepth
         // (ROCK's RPS UI Framework does), so the hook chains onto one already there rather than
         // refusing it - see inspectCallSite in CallSiteHook.cpp.
         const auto& CAPTURE_SITE = RE::VRHookSites::SceneDepthCommitGraphicsState;
-
-        constexpr std::size_t CALL_REL32_LENGTH = 5;
 
         // First instructions of CommitGraphicsState. Checked before patching so a shifted or wrong
         // address declines to install rather than corrupting the instruction stream - which is the
@@ -796,44 +794,18 @@ namespace f4cf::render::sceneDepth
             return false;
         }
 
-        const auto callsite = CAPTURE_SITE.address();
-        const auto commitGraphicsState = CAPTURE_SITE.callee();
-        // the function's own first instructions prove the build and the function address
-        if (std::memcmp(reinterpret_cast<const void*>(commitGraphicsState), COMMIT_PROLOGUE.data(), COMMIT_PROLOGUE.size()) != 0) {
-            logger::warn("scene depth hook not installed: the target function does not start with the expected instructions");
-            return false;
-        }
-        const auto callSite = render::internal::inspectCallSite(callsite, commitGraphicsState, "scene depth hook");
-        if (callSite.state == render::internal::CallSiteState::Invalid) {
-            return false;
-        }
-
-        // the jump the call lands on: jmp qword ptr [rip+0] and the address. A write to a trampoline without room for it
-        // is fatal in F4SE, so a mod that allocated too little has no depth, and its occluded layers draw on top
-        constexpr std::size_t TRAMPOLINE_JUMP_SIZE = 14;
-        auto& trampoline = F4SE::GetTrampoline();
-        if (trampoline.free_size() < TRAMPOLINE_JUMP_SIZE) {
-            logger::error("scene depth hook not installed: {} bytes of trampoline are free, it needs {}; allocate more in ModBase::Settings",
-                trampoline.free_size(),
-                TRAMPOLINE_JUMP_SIZE);
-            return false;
-        }
-
-        // write_call hands back whatever the call pointed at: CommitGraphicsState itself, or the hook
-        // already there, which calls through to it in turn - so calling it as the original keeps both
-        s_original = reinterpret_cast<CommitGraphicsStateFn>(trampoline.write_call<CALL_REL32_LENGTH>(callsite, reinterpret_cast<std::uintptr_t>(&hookedCommitGraphicsState)));
+        // the capture's original: CommitGraphicsState, or the hook another plugin put on this call before, which calls on to it
+        s_original = reinterpret_cast<CommitGraphicsStateFn>(common::writeCallHook(CAPTURE_SITE.address(),
+            CAPTURE_SITE.callee(),
+            reinterpret_cast<std::uintptr_t>(&hookedCommitGraphicsState),
+            "Scene depth capture hook",
+            COMMIT_PROLOGUE));
         if (!s_original) {
-            logger::warn("scene depth hook not installed: the trampoline write returned no original");
             return false;
         }
 
         s_installed.store(true, std::memory_order_release);
         s_installFailed.store(false, std::memory_order_release);
-        if (callSite.state == render::internal::CallSiteState::AlreadyHooked) {
-            logger::info("scene depth capture hook installed, chained after an existing hook of the same call in {}", render::internal::describeHookOwner(callSite.target));
-        } else {
-            logger::info("scene depth capture hook installed");
-        }
         return true;
     }
 

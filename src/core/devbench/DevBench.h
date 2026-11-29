@@ -131,6 +131,11 @@ namespace f4cf::devbench
         void onFrameEnd();
 
         /**
+         * Why the mod's frame is stopped, which health reports; empty while it runs. Any thread.
+         */
+        void setFrameStopped(std::string reason);
+
+        /**
          * The type-erased form of a mod's state provider; see devbench::setStateProvider.
          */
         struct StateProvider

@@ -23,13 +23,21 @@ namespace f4cf
             return instance;
         }
 
+        // The call in the game's main loop that the frame hook redirects, and the function it calls; 0 in a runtime
+        // without one.
+        struct FrameCall
+        {
+            std::uintptr_t site = 0;
+            std::uintptr_t callee = 0;
+        };
+
         // Internal: ModBase calls these.
 
         bool supports(const REL::Version& runtime) const;
-        std::uintptr_t frameCallSite() const;
+        FrameCall frameCall() const;
         void onPluginLoaded(bool preloadRendering);
         void onGameLoaded(bool preloadRendering);
-        void onGameSessionLoaded();
+        void resetInput();
         void onFrameStart();
         void beforeModUpdate();
         void afterModUpdate(ConfigBase& config);

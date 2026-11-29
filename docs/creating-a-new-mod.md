@@ -172,7 +172,9 @@ The trigger also fires your weapon, which is fine for a test. To take a button f
 [suppressing the game input](input-binding.md#suppressing-the-game-input).
 
 The other hooks: `onModLoaded` runs at F4SE load (Papyrus functions, hooks), `onGameLoaded` once, and
-`onGameSessionLoaded` on each new game and save load.
+`onGameSessionLoaded` on each new game and save load. `onGameSessionUnloading`, before each new game and save load, is
+optional. An exception from any of them, or from `onFrameUpdate`, stops the mod's frame until the next session and is in
+the log with its stack trace; the game runs on.
 
 ## 7. Add a config value
 

@@ -5,12 +5,14 @@
 
 #include <windows.h>
 
-namespace f4cf::render::internal
+namespace f4cf::common
 {
     namespace
     {
         constexpr std::uint8_t CALL_REL32_OPCODE = 0xE8;
         constexpr std::size_t CALL_REL32_LENGTH = 5;
+        // the jump a call lands on in the trampoline: jmp qword ptr [rip+0] and the address
+        constexpr std::size_t TRAMPOLINE_JUMP_SIZE = 14;
 
         /**
          * Whether the game executable's image contains the address. REL::Module exposes the base but
@@ -42,7 +44,7 @@ namespace f4cf::render::internal
 
     /**
      * Say whether a 5-byte call site still calls the function, or has been hooked by another plugin,
-     * before a hook patches it. The caller proves the function itself, by its prologue.
+     * before a hook patches it. The caller proves the function itself, by its prologue (writeCallHook does both).
      *
      * The call has to land either on the function, untouched, or on executable code outside the game's
      * image - which can only be another plugin's hook of this call, and is chained onto rather than
@@ -93,5 +95,50 @@ namespace f4cf::render::internal
         const std::string_view fullPath(path.data(), length);
         const auto separator = fullPath.find_last_of("\\/");
         return std::string(separator == std::string_view::npos ? fullPath : fullPath.substr(separator + 1));
+    }
+
+    /**
+     * Redirect a 5-byte call to the hook through the mod's trampoline, chained onto another plugin's hook of the same
+     * call, and return what the hook calls on to: the function, or that other hook, which calls on to it in turn. Returns
+     * 0 and writes nothing when the function doesn't start with functionPrologue (empty skips the check), the call is
+     * neither the function's nor another plugin's hook (inspectCallSite), or the trampoline has no room: F4SE's write to a
+     * full trampoline is fatal. Each outcome is logged under hookName, a chained hook with the module it chains onto.
+     */
+    std::uintptr_t writeCallHook(const std::uintptr_t callsite, const std::uintptr_t function, const std::uintptr_t hook, const std::string_view hookName,
+        const std::span<const std::uint8_t> functionPrologue)
+    {
+        if (!callsite || !function) {
+            logger::warn("{} not installed: the game has no such call in this runtime", hookName);
+            return 0;
+        }
+        if (!functionPrologue.empty() && std::memcmp(reinterpret_cast<const void*>(function), functionPrologue.data(), functionPrologue.size()) != 0) {
+            logger::warn("{} not installed: the called function does not start with the expected instructions", hookName);
+            return 0;
+        }
+        const auto callSite = inspectCallSite(callsite, function, hookName);
+        if (callSite.state == CallSiteState::Invalid) {
+            return 0;
+        }
+        auto& trampoline = F4SE::GetTrampoline();
+        if (trampoline.free_size() < TRAMPOLINE_JUMP_SIZE) {
+            logger::error("{} not installed: {} bytes of trampoline are free, it needs {}; allocate more in ModBase::Settings",
+                hookName,
+                trampoline.free_size(),
+                TRAMPOLINE_JUMP_SIZE);
+            return 0;
+        }
+
+        // write_call hands back where the call pointed: the function, or the hook already there
+        const auto original = trampoline.write_call<CALL_REL32_LENGTH>(callsite, hook);
+        if (!original) {
+            logger::warn("{} not installed: the trampoline write returned no original", hookName);
+            return 0;
+        }
+        if (callSite.state == CallSiteState::AlreadyHooked) {
+            logger::info("{} installed, chained onto an existing hook of the same call in {}", hookName, describeHookOwner(callSite.target));
+        } else {
+            logger::info("{} installed", hookName);
+        }
+        return original;
     }
 }

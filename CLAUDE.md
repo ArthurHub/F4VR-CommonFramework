@@ -85,8 +85,8 @@ Each area is in `src/core/`, and its runtime-specific files in the same area und
 includes a header by its path under `src/` (`core/imgui/ImGuiCanvas.h`). `PCH.h` does `using namespace f4cf;`. A
 mod derives from `ModBase` (its one instance `ModBase::get()`) and
 overrides `onModLoaded` (F4SE load: Papyrus, hooks), `onGameLoaded` (once), `onGameSessionLoaded`
-(each new game and save load) and `onFrameUpdate` (every frame, the main menu's and a load's too, so it checks
-`game::isPlayerLoaded()`). It writes its F4SE exports with `F4CF_PLUGIN_EXPORTS()`, and its config derives from
+(each new game and save load), optionally `onGameSessionUnloading` (before each), and `onFrameUpdate` (every frame, the
+main menu's and a load's too, so it checks `game::isPlayerLoaded()`). It writes its F4SE exports with `F4CF_PLUGIN_EXPORTS()`, and its config derives from
 `ConfigBase(name, resourceId)`, the file `<name>\<name>.toml` in `config::modsConfigPath()`.
 
 | Folder | Namespace | What it is | Read |
@@ -101,7 +101,7 @@ overrides `onModLoaded` (F4SE load: Papyrus, hooks), `onGameLoaded` (once), `onG
 | `src/core/imgui/controls/` | `f4cf::imgui::controls` | A panel's small controls in one look: text, marks and icons, frames, in the `imgui::Theme`; their targets for devbench | [src/core/imgui/controls/README.md](src/core/imgui/controls/README.md) |
 | `src/vr/debug/` | `f4cf::debug` | Immediate-mode in-world debug draw (`debug::dd()`), the debug adjuster | [src/vr/debug/README.md](src/vr/debug/README.md), [docs/debug-config.md](docs/debug-config.md) |
 | `src/core/game/` | `f4cf::game` | Game state: nodes, menus, Scaleform, the console, Papyrus through CommonLibF4VR; VR's skeleton, player rotation, wands and activation spheres; flat's game input queue and hidden menu. No addresses of its own, those are CommonLibF4VR's | [src/core/game/README.md](src/core/game/README.md), [docs/activation-spheres.md](docs/activation-spheres.md) |
-| `src/core/common/` | `f4cf::common` | Math (quaternions, matrices), utilities, `TomlEditor` | [src/core/common/README.md](src/core/common/README.md) |
+| `src/core/common/` | `f4cf::common` | Math (quaternions, matrices), utilities, `TomlEditor`, hooking a game call (`writeCallHook`) | [src/core/common/README.md](src/core/common/README.md) |
 | `src/core/devbench/` | `f4cf::devbench` | The mod's devbench tool: actions an agent calls in the running game | [src/core/devbench/README.md](src/core/devbench/README.md) |
 | `src/core/modsconfig/` | `mods_config::api` | The mod's Mods Config FO4 VR client and its config previews | [src/core/modsconfig/README.md](src/core/modsconfig/README.md) |
 | `src/core/perf/` | `f4cf::perf` | Hot-path timing (`F4CF_PERF_SCOPE`), GPU timers, Tracy | [src/core/perf/README.md](src/core/perf/README.md) |
@@ -148,6 +148,11 @@ Most bugs here come from running code on the wrong **thread** or from a **lifeti
   `logger::sampleWarn(5000, ...)`, with a `SampleKey` where callers must not share one budget (a client's name).
   Every format and key stays in a map for the life of the DLL, so a format made at runtime never holds a changing
   value. A log filtered out still evaluates its arguments: one that builds a string is under `logger::isDebugEnabled()`.
+- **An exception from the mod** in a lifecycle hook or the frame is logged with its stack trace and stops the mod's frame
+  (`ModBase::stopFrame`): for the rest of the game after `onGameLoaded`, else until the next session. Nothing is thrown
+  into the game, the held input is reset, and devbench `health` says why (`frameStopped`).
+- **A call hook** goes through `common::writeCallHook`, which checks the call, chains onto another plugin's hook of it
+  and logs whose; a hand-written `write_call` overwrites what it doesn't recognize.
 - **Trampoline**: each framework hook takes a 14-byte jump of the reserve `ModBase` allocates beside the mod's
   `trampolineAllocationSize` (`FRAMEWORK_TRAMPOLINE_SIZE`, `ModBase.cpp`, 4 hooks today). A new framework hook raises
   the reserve, never the mod's setting.

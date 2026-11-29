@@ -15,6 +15,7 @@ utilities, and time helpers. Everything here is usable from any other subsystem.
 | [`MatrixUtils.h`](MatrixUtils.h) | `MatrixUtils` — vector math (`vec3Norm`/`vec3Dot`/`vec3Cross`), Euler↔matrix conversion, `NiTransform` builders, relocation/delta/target transforms. |
 | [`CommonUtils.h`](CommonUtils.h) | Free functions: float compare, string trim/lower, embedded-resource extraction, filesystem helpers, time (`nowMillis`/`nowNanosec`), and the `Documents\My Games` path resolver. |
 | [`TomlEditor.h`](TomlEditor.h) | `TomlEditor` — sets and removes values in the text of a TOML file and keeps every other byte: comments, blank lines, key order, how the other values are written. Plain std and toml++, unit tested. |
+| [`CallSiteHook.h`](CallSiteHook.h) | `writeCallHook` — redirects a game call to a hook, chained onto another plugin's hook of the same call; `inspectCallSite` and `describeHookOwner`, what it checks with. |
 
 ## Quick reference
 
@@ -96,6 +97,43 @@ writeFile(path, editor.text());
   changed. Otherwise `set` returns false, the text stays, and `error()` says why: a path that is a
   section set to a value that is not a table, or that goes through a value, an array of tables
   (`[[name]]`), a value TOML can't hold.
+
+## Hooking a game call
+
+`writeCallHook` redirects a 5-byte `call` to the hook through the mod's trampoline and returns what the hook calls on
+to, or 0 when it wrote nothing. Every framework hook goes through it: the main loop, the overlays' player-space pass, the
+scene depth capture, the console capture.
+
+```cpp
+#include "core/common/CallSiteHook.h"
+
+using UpdateFn = void (*)(void*);
+UpdateFn s_original = nullptr;
+// the called function's first bytes in this runtime, which prove the build and the address
+constexpr std::array<std::uint8_t, 8> UPDATE_PROLOGUE{ /* ... */ };
+
+void hookedUpdate(void* self)
+{
+    // ... the mod's work, which never throws into the game
+    s_original(self);
+}
+
+// in onModLoaded; the site's function and call from CommonLibF4VR's VRHookSites or FlatHookSites
+const auto& site = RE::VRHookSites::MainUpdateSwap;
+s_original = reinterpret_cast<UpdateFn>(common::writeCallHook(site.address(), site.callee(),
+    reinterpret_cast<std::uintptr_t>(&hookedUpdate), "Swap hook", UPDATE_PROLOGUE));
+if (!s_original) {
+    // not installed, and logged why: the feature stays off, the game runs on
+}
+```
+
+- **Checked first:** the function starts with the given prologue (an empty span skips it), and the call lands on the
+  function or on executable code outside the game's image, which can only be another plugin's hook of this call. Anything
+  else is not the call expected, as in another runtime, and nothing is written.
+- **Chained:** a call another plugin hooked already is written over, and the hook calls on to that plugin's hook, which
+  calls the function in turn. The log names that plugin's DLL.
+- **Room:** each hook takes 14 bytes of the trampoline, the mod's `trampolineAllocationSize`; with too little it is not
+  written, as F4SE's write to a full trampoline is fatal.
 
 ## Notes
 

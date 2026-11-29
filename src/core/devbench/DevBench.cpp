@@ -378,6 +378,12 @@ namespace f4cf::devbench
                 }
             }
 
+            void setFrameStopped(std::string reason)
+            {
+                std::lock_guard lock(_lock);
+                _frameStopped = std::move(reason);
+            }
+
             void registerTool(const internal::ToolSettings& settings)
             {
                 if (_registered.load(std::memory_order_acquire)) {
@@ -631,6 +637,8 @@ namespace f4cf::devbench
                     { "tracy", json{ { "built", perf::TRACY_BUILT }, { "connected", perf::isTracyConnected() } } },
                     { "hasSnapshot", snapshot != nullptr },
                     { "liveness", liveness },
+                    // why the mod's frame is stopped after it threw, or null while it runs
+                    { "frameStopped", _frameStopped.empty() ? json(nullptr) : json(_frameStopped) },
                     { "actions", actions },
                 };
             }
@@ -1023,9 +1031,10 @@ namespace f4cf::devbench
                 return future.get();
             }
 
-            // guards the actions and the text of the descriptor, which the listener thread reads
+            // guards the actions, the text of the descriptor and the frame's stop, which the listener thread reads
             mutable std::mutex _lock;
             std::vector<Entry> _actions;
+            std::string _frameStopped;
             std::string _description;
             std::string _defaultSection;
 
@@ -1165,6 +1174,11 @@ namespace f4cf::devbench
         void onFrameEnd()
         {
             tool().publishState();
+        }
+
+        void setFrameStopped(std::string reason)
+        {
+            tool().setFrameStopped(std::move(reason));
         }
 
         void setStateProvider(std::string description, StateProvider provider)

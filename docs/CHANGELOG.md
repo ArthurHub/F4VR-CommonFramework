@@ -9,6 +9,17 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## 0.8.0 — unreleased
 
+- **The game runs on when the mod throws**: an exception from a lifecycle hook (`onGameLoaded`, `onGameSessionLoaded`, ...) or the frame is
+  logged with its stack trace and stops the mod's frame, where it was thrown into the game, which crashed: after
+  `onGameLoaded` for the rest of the game, after the others until the next save load or new game. The input it held is
+  reset, and devbench's `health` says why, in `frameStopped`.
+- **`onGameSessionUnloading`**, optional: before each save load (F4SE's pre-load) and new game, while the old world is
+  still there, to drop pointers into it. The controllers' input starts over then, where it did after the load.
+- **`common::writeCallHook`** hooks a game call, chained onto another plugin's hook of it, after checking the function's
+  prologue and the call, and logs whose hook it chained onto. Every framework hook goes through it; the main loop hook
+  now checks its call on VR too. `inspectCallSite` and `describeHookOwner` move from `render::internal` to `common`.
+- **The plugin version F4SE is told** in the query is packed as `F4SEPlugin_Version` packs it, where its digits were
+  joined, which made 1.10.0 and 11.0.0 the same number.
 - **A change of the config file is applied on the game thread**: with the frame hook (`setupMainGameLoop`), the file
   watcher reads and parses a change, and the next frame applies it, right before the config's subscribers, so a mod's
   config members never change while the game thread reads them. A mod without the frame hook has it applied on the

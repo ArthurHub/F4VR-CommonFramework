@@ -15,11 +15,11 @@
 #include <wrl/client.h>
 
 #include "../../../external/openvr/openvr.h"
-#include "CallSiteHook.h"
 #include "SceneDepthCapture.h"
 #include "SceneDepthDiagnostics.h"
 #include "SceneDepthShared.h"
 #include "core/ModBase.h"
+#include "core/common/CallSiteHook.h"
 #include "core/perf/GpuTimer.h"
 #include "core/perf/Perf.h"
 #include "core/render/DrawCallbacks.h"
@@ -349,40 +349,18 @@ namespace f4cf::render
          */
         bool installPlayerPassHook()
         {
-            const auto callsite = PLAYER_PASS_DRAW_SITE.address();
-            const auto draw = PLAYER_PASS_DRAW_SITE.callee();
-            if (std::memcmp(reinterpret_cast<const void*>(draw), PLAYER_PASS_DRAW_PROLOGUE.data(), PLAYER_PASS_DRAW_PROLOGUE.size()) != 0) {
-                logger::warn("Player-space pass hook not installed: the draw function does not start with the expected instructions");
-                return false;
-            }
-            const auto callSite = internal::inspectCallSite(callsite, draw, "Player-space pass hook");
-            if (callSite.state == internal::CallSiteState::Invalid) {
-                return false;
-            }
-            // the jump the call lands on: jmp qword ptr [rip+0] and the address. A mod that allocated too little
-            // trampoline would fail its write, so it draws at Submit instead.
-            constexpr std::size_t TRAMPOLINE_JUMP_SIZE = 14;
-            auto& trampoline = F4SE::GetTrampoline();
-            if (trampoline.free_size() < TRAMPOLINE_JUMP_SIZE) {
-                logger::warn("Player-space pass hook not installed: {} bytes of trampoline are free, it needs {}; allocate more in ModBase::Settings",
-                    trampoline.free_size(),
-                    TRAMPOLINE_JUMP_SIZE);
-                return false;
-            }
-            s_originalPlayerPassDraw = reinterpret_cast<PlayerPassDraw_t>(trampoline.write_call<5>(callsite, reinterpret_cast<std::uintptr_t>(&hookedPlayerPassDraw)));
+            // the pass's original: its draw, or the hook another framework mod put on this call before, which calls on to it
+            s_originalPlayerPassDraw = reinterpret_cast<PlayerPassDraw_t>(common::writeCallHook(PLAYER_PASS_DRAW_SITE.address(),
+                PLAYER_PASS_DRAW_SITE.callee(),
+                reinterpret_cast<std::uintptr_t>(&hookedPlayerPassDraw),
+                "Player-space pass hook",
+                PLAYER_PASS_DRAW_PROLOGUE));
             if (!s_originalPlayerPassDraw) {
-                logger::warn("Player-space pass hook not installed: the trampoline write returned no original");
+                // a mod that allocated too little trampoline, or another runtime: its overlays draw at Submit instead
                 return false;
             }
             s_inFrameInstalled.store(true, std::memory_order_release);
-            if (callSite.state == internal::CallSiteState::AlreadyHooked) {
-                logger::info(
-                    "Player-space pass hook installed, chained after an existing hook of the same call in {}: the overlays draw under the "
-                    "game's menus",
-                    internal::describeHookOwner(callSite.target));
-            } else {
-                logger::info("Player-space pass hook installed: the overlays draw under the game's menus");
-            }
+            logger::info("Player-space pass: the overlays draw under the game's menus");
             return true;
         }
 

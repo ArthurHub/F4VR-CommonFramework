@@ -56,9 +56,10 @@ namespace f4cf
     /**
      * Main::OnIdle's call of a small lock helper, once a frame on the main thread.
      */
-    std::uintptr_t GameRuntime::frameCallSite() const
+    GameRuntime::FrameCall GameRuntime::frameCall() const
     {
-        return RE::VRHookSites::MainUpdateFrameTick.address();
+        const auto& site = RE::VRHookSites::MainUpdateFrameTick;
+        return { site.address(), site.callee() };
     }
 
     /**
@@ -94,9 +95,10 @@ namespace f4cf
     }
 
     /**
-     * The controllers' state, suppressions and haptics start over in a new game or a loaded save.
+     * The controllers' state, suppressions and haptics start over: before a new game or a loaded save, and when the mod's
+     * frame stops, so nothing it held stays suppressed or buzzing.
      */
-    void GameRuntime::onGameSessionLoaded()
+    void GameRuntime::resetInput()
     {
         input::controllers().reset();
         input::suppressor().reset();

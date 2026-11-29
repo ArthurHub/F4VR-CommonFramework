@@ -1,5 +1,7 @@
 #include "ModBase.h"
 
+#include <charconv>
+
 #include <cpptrace/from_current.hpp>
 
 #include "GameRuntime.h"
@@ -73,6 +75,28 @@ namespace f4cf
         return _config;
     }
 
+    namespace
+    {
+        /**
+         * The mod's version packed as F4SE packs a plugin's (REL::Version::pack), as F4SEPlugin_Version gives it, so
+         * 1.10.0 and 11.0.0 stay apart. A part that isn't a number is 0, and parts past the fourth are left out.
+         */
+        std::uint32_t packedVersion(std::string_view version)
+        {
+            std::array<REL::Version::value_type, 4> parts{};
+            for (auto& part : parts) {
+                const auto dot = version.find('.');
+                const auto text = version.substr(0, dot);
+                std::from_chars(text.data(), text.data() + text.size(), part);
+                if (dot == std::string_view::npos) {
+                    break;
+                }
+                version.remove_prefix(dot + 1);
+            }
+            return REL::Version(parts).pack();
+        }
+    }
+
     /**
      * Run F4SE plugin query to check compatibility and fill out plugin info.
      */
@@ -86,9 +110,7 @@ namespace f4cf
 
             info->infoVersion = F4SE::PluginInfo::kVersion;
             info->name = _settings.f4seName.c_str();
-            std::string tmp = _version;
-            std::erase(tmp, '.');
-            info->version = std::stoi(tmp);
+            info->version = packedVersion(_version);
 
             if (skse->IsEditor()) {
                 logger::critical("Loaded in editor, marking as incompatible");
@@ -191,10 +213,15 @@ namespace f4cf
 
     /**
      * Runs on every game frame: the framework's frame work around the mod's onFrameUpdate. An exception is logged with
-     * its stack trace and thrown on, so a bug stops the game at its cause rather than running on in a broken state.
+     * its stack trace and stops the mod's frame until the next session, so the game runs on without the mod rather than
+     * crash; nothing is thrown into the game's frame.
      */
     void ModBase::onFrameUpdateSafe()
     {
+        if (_frameStop != FrameStop::None) {
+            return;
+        }
+
         if constexpr (perf::TRACY_BUILT) {
             // one Tracy frame from each of the mod's updates to the next, like the frame interval
             perf::tracyFrameMark();
@@ -259,7 +286,7 @@ namespace f4cf
         {
             const auto stacktrace = cpptrace::from_current_exception().to_string();
             logger::critical("Error in onFrameUpdate: {}\n{}", ex.what(), stacktrace);
-            throw;
+            stopFrame(FrameStop::Session, "onFrameUpdate");
         }
     }
 
@@ -340,6 +367,12 @@ namespace f4cf
             ModBase::get().onGameLoadedInner();
         }
 
+        if (msg->type == F4SE::MessagingInterface::kPreLoadGame || msg->type == F4SE::MessagingInterface::kNewGame) {
+            // a save is about to load, or a new game to start: the old session, if any, ends
+            logger::info("F4SE pre load game or new game message...");
+            ModBase::get().onGameSessionUnloadingInner();
+        }
+
         if (msg->type == F4SE::MessagingInterface::kPostLoadGame || msg->type == F4SE::MessagingInterface::kNewGame) {
             // If a game is loaded or a new game started re-initialize mod for clean slate
             logger::info("F4SE new game or save loaded message...");
@@ -361,18 +394,62 @@ namespace f4cf
             }
 
             onGameLoaded();
-
-            // after the mod's onGameLoaded, so the actions it adds there are in the tool's first descriptor
-            if (_settings.devbenchTool) {
-                devbench::internal::registerTool({ _name, _version, _config, _settings.setupMainGameLoop });
-            }
         }
         CPPTRACE_CATCH(const std::exception& ex)
         {
             const auto stacktrace = cpptrace::from_current_exception().to_string();
             logger::critical("Error in onGameLoaded: {}\n{}", ex.what(), stacktrace);
-            throw;
+            stopFrame(FrameStop::Game, "onGameLoaded");
         }
+
+        // after the mod's onGameLoaded, so the actions it adds there are in the tool's first descriptor; registered also
+        // when it threw, so health says why the mod stopped
+        if (_settings.devbenchTool) {
+            try {
+                devbench::internal::registerTool({ _name, _version, _config, _settings.setupMainGameLoop });
+            } catch (const std::exception& ex) {
+                logger::error("devbench tool not registered: {}", ex.what());
+            }
+        }
+    }
+
+    /**
+     * Before each new session, a save's load or a new game: the controllers' input starts over, and the mod drops what
+     * points into the old session's world. A mod stopped since its onGameLoaded threw is not called.
+     */
+    void ModBase::onGameSessionUnloadingInner()
+    {
+        GameRuntime::get().resetInput();
+        if (_frameStop == FrameStop::Game) {
+            return;
+        }
+        CPPTRACE_TRY
+        {
+            onGameSessionUnloading();
+        }
+        CPPTRACE_CATCH(const std::exception& ex)
+        {
+            const auto stacktrace = cpptrace::from_current_exception().to_string();
+            logger::critical("Error in onGameSessionUnloading: {}\n{}", ex.what(), stacktrace);
+            stopFrame(FrameStop::Session, "onGameSessionUnloading");
+        }
+    }
+
+    /**
+     * Stop the mod's frame after the mod threw, for the session or for the rest of the game, and let go of the input it
+     * held, so a button it suppressed reaches the game again. The game runs on without the mod.
+     */
+    void ModBase::stopFrame(const FrameStop stop, const std::string_view where)
+    {
+        if (_frameStop == FrameStop::Game) {
+            return;
+        }
+        _frameStop = stop;
+        GameRuntime::get().resetInput();
+        const auto reason =
+            std::format("{} threw: the mod's frame is stopped {}", where, stop == FrameStop::Game ? "for the rest of the game" : "until the next save load or new game");
+        logger::critical("{}", reason);
+        devbench::internal::setFrameStopped(reason);
     }
 
     /**
@@ -381,13 +458,20 @@ namespace f4cf
      */
     void ModBase::onGameSessionLoadedInner()
     {
+        if (_frameStop == FrameStop::Game) {
+            return;
+        }
+        if (_frameStop == FrameStop::Session) {
+            logger::info("The mod's frame runs again in the new session");
+            _frameStop = FrameStop::None;
+            devbench::internal::setFrameStopped({});
+        }
+
         CPPTRACE_TRY
         {
             if (_settings.setupMainGameLoop) {
                 main_hook::checkFrameRan();
             }
-
-            GameRuntime::get().onGameSessionLoaded();
 
             logger::info("Reload config...");
             _config->load();
@@ -401,7 +485,7 @@ namespace f4cf
         {
             const auto stacktrace = cpptrace::from_current_exception().to_string();
             logger::critical("Error in onGameSessionLoaded: {}\n{}", ex.what(), stacktrace);
-            throw;
+            stopFrame(FrameStop::Session, "onGameSessionLoaded");
         }
     }
 

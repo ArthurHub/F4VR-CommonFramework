@@ -1,10 +1,11 @@
 #pragma once
 
 #include <cstdint>
+#include <span>
 #include <string>
 #include <string_view>
 
-namespace f4cf::render::internal
+namespace f4cf::common
 {
     /**
      * What a game call site holds before a hook patches it.
@@ -29,4 +30,7 @@ namespace f4cf::render::internal
     CallSite inspectCallSite(std::uintptr_t callsite, std::uintptr_t function, std::string_view hookName);
 
     std::string describeHookOwner(std::uintptr_t target);
+
+    std::uintptr_t writeCallHook(std::uintptr_t callsite, std::uintptr_t function, std::uintptr_t hook, std::string_view hookName,
+        std::span<const std::uint8_t> functionPrologue = {});
 }

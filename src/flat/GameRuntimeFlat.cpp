@@ -15,29 +15,12 @@ namespace f4cf
     }
 
     /**
-     * Main::OnIdle's call of DemoteQueuedActors, VR's place in the frame, when it is still the game's call, or another
-     * mod's frame hook there already: a call out of the game's code, which calls on what it replaced, as this hook does.
-     * Anything else is no site, so a runtime whose code differs is left alone.
+     * Main::OnIdle's call of DemoteQueuedActors, VR's place in the frame. The hook checks the call before writing it.
      */
-    std::uintptr_t GameRuntime::frameCallSite() const
+    GameRuntime::FrameCall GameRuntime::frameCall() const
     {
         const auto& site = RE::FlatHookSites::MainUpdateFrameTick;
-        if (site.Verify()) {
-            return site.address();
-        }
-        const auto at = site.address();
-        if (!at || *reinterpret_cast<const std::uint8_t*>(at) != 0xE8) { // NOLINT(performance-no-int-to-ptr)
-            return 0;
-        }
-        std::int32_t rel = 0;
-        std::memcpy(&rel, reinterpret_cast<const void*>(at + 1), sizeof(rel)); // NOLINT(performance-no-int-to-ptr)
-        const auto target = at + 5 + rel;
-        const auto text = REL::Module::get().segment(REL::Segment::text);
-        if (target >= text.address() && target < text.address() + text.size()) {
-            return 0;
-        }
-        logger::info("Main loop hook: another mod's frame hook is at the game's call, so this one calls on to it");
-        return at;
+        return { site.address(), site.callee() };
     }
 
     /**
@@ -54,7 +37,7 @@ namespace f4cf
         game::GameInput::get().install();
     }
 
-    void GameRuntime::onGameSessionLoaded()
+    void GameRuntime::resetInput()
     {}
 
     /**

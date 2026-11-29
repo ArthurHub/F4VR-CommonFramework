@@ -114,7 +114,20 @@ namespace f4cf
         static void connectToModsConfigFO4(const std::string& name, std::uint32_t minVersion);
         void setupModsConfigClient();
         void onGameLoadedInner();
+        void onGameSessionUnloadingInner();
         void onGameSessionLoadedInner();
+
+        // how long the mod's frame stays stopped after the mod threw
+        enum class FrameStop : std::uint8_t
+        {
+            // it runs
+            None,
+            // until the next save load or new game
+            Session,
+            // for the rest of the game, as the mod's onGameLoaded threw and the mod never started
+            Game,
+        };
+        void stopFrame(FrameStop stop, std::string_view where);
 
     protected:
         // Run F4SE plugin load and initialize the plugin given the init handle.
@@ -122,6 +135,11 @@ namespace f4cf
 
         // On game fully loaded initialize things that should be initialized only once.
         virtual void onGameLoaded() = 0;
+
+        // Before each new session, a save's load or a new game, while the old session's world, if any, is still there:
+        // drop what points into it. Not called on quitting to the main menu, which F4SE doesn't report.
+        virtual void onGameSessionUnloading()
+        {}
 
         // Game session can be initialized multiple times as it is fired on new game and save loaded events.
         virtual void onGameSessionLoaded() = 0;
@@ -150,5 +168,8 @@ namespace f4cf
 
         // Mods Config FO4 VR's live preview of the mod's config, while the mod is its client and has a config
         std::optional<modsconfig::ConfigPreviews> _configPreviews;
+
+        // whether the mod's frame is stopped since the mod threw; game thread only
+        FrameStop _frameStop = FrameStop::None;
     };
 }
