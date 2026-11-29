@@ -9,6 +9,9 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## 0.8.0 — unreleased
 
+- **Shared structs keep one layout**: `ModsConfigFO4Api.h` and the scene depth copy every framework mod shares
+  (`SharedSceneDepthV1`) pin x64's default packing with `#pragma pack(push, 8)`, so a mod that includes them under
+  another `#pragma pack` reads the layout the other DLLs write. The layout is unchanged, and a test holds it.
 - **Per-save data in F4SE's co-save**: with `ModBase::Settings::coSaveId` set (`game::coSaveTag("MYMD")`), the mod
   writes records in `onCoSaveWrite` and reads them back in `onCoSaveRead`, between `onGameSessionUnloading` and
   `onGameSessionLoaded` of a save's load ([co-save](../src/core/game/README.md#co-save)). A frame stopped after the mod

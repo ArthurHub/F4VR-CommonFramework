@@ -36,6 +36,7 @@ add_executable(${PROJECT_NAME}_tests
   core/perf/PerfReportTests.cpp
   core/perf/PerfSiteTests.cpp
   core/render/DdsHeaderTests.cpp
+  vr/render/SceneDepthLayoutTests.cpp
   vr/render/SceneDepthSharedTests.cpp
   vr/input/AxisRepeatTests.cpp
   core/input/InputBindingParserTests.cpp

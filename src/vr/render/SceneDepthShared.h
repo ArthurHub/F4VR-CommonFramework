@@ -8,6 +8,8 @@
 
 namespace f4cf::render::sceneDepth::internal
 {
+#pragma pack(push, 8)
+
     /**
      * The scene depth copy that every framework mod in the process shares, so an upscaled frame is copied once
      * however many mods draw an occluded layer. Each mod carries its own copy of the framework, so this is found by
@@ -19,7 +21,7 @@ namespace f4cf::render::sceneDepth::internal
      *
      * Only the copy is shared. Each mod still captures the engine's depth, elects the world's viewport and plans the
      * pass to copy at by itself, under its own config; the first to reach its pass in a frame copies, the others use
-     * that copy.
+     * that copy. Its packing is x64's default whatever packing the includer has on, so every mod reads one layout.
      */
     struct SharedSceneDepthV1
     {
@@ -52,6 +54,8 @@ namespace f4cf::render::sceneDepth::internal
         D3D11_VIEWPORT copiedViewport;
         HMODULE copiedBy;
     };
+
+#pragma pack(pop)
 
     /**
      * Frames the copy is kept with no mod writing it, after which it is freed: well past the two frames a mod

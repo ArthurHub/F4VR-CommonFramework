@@ -53,6 +53,10 @@
 //     const int err = modsConfig.connect("MyMod");
 // }
 
+// The structs that pass between the DLLs have the layout of x64's default packing in every DLL, also in one that
+// includes this file under another #pragma pack or /Zp.
+#pragma pack(push, 8)
+
 namespace mods_config::api
 {
 #define MODS_CONFIG_FO4_CALL __cdecl
@@ -1260,5 +1264,7 @@ namespace mods_config::api
         std::vector<std::string> _pointed;
     };
 }
+
+#pragma pack(pop)
 
 #endif
