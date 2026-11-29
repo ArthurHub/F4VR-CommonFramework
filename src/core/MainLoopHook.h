@@ -12,7 +12,8 @@ namespace f4cf::main_hook
         using HookFunc = void (*)(uint64_t rcx);
         inline std::uintptr_t _hookFuncCallSite = 0;
         inline HookFunc _hookFuncOriginal = nullptr;
-        inline uintptr_t _hookFuncThisHook = 0;
+        // set by the mod's first frame through the hook; game thread only
+        inline bool _frameRan = false;
 
         /**
          * Read the destination of a CALL at address
@@ -28,6 +29,7 @@ namespace f4cf::main_hook
          */
         inline void onGameFrameUpdateHook(const std::uint64_t rcx)
         {
+            _frameRan = true;
             ModBase::get().onFrameUpdateSafe();
             _hookFuncOriginal(rcx);
         }
@@ -48,24 +50,23 @@ namespace f4cf::main_hook
         auto& trampoline = F4SE::GetTrampoline();
         const auto hookFuncOriginal = trampoline.write_call<5>(internal::_hookFuncCallSite, &internal::onGameFrameUpdateHook);
 
-        internal::_hookFuncThisHook = internal::getCallTarget(internal::_hookFuncCallSite);
-        logger::info("Hook into main loop successful, original: (0x{:X}), new: (0x{:X})", hookFuncOriginal, internal::_hookFuncThisHook);
+        logger::info("Hook into main loop successful, original: (0x{:X}), new: (0x{:X})", hookFuncOriginal, internal::getCallTarget(internal::_hookFuncCallSite));
         internal::_hookFuncOriginal = reinterpret_cast<internal::HookFunc>(hookFuncOriginal); // NOLINT(performance-no-int-to-ptr)
     }
 
     /**
-     * Validate that the hook was NOT overridden by another mod.
-     * It is possible that another mod will override the hook but also respect the latest set address like this code dose.
-     * In that case both mods will run on every frame. The warning is to help debugging if the other mods is not written well.
+     * Log an error when the mod's frame has not run once since the hook was installed: another mod wrote the same call
+     * after this one without calling on to it, so onFrameUpdate never runs. Another mod's hook there that calls on, as
+     * every framework mod's does, runs it and logs nothing. Called at a session load, which frames at the main menu
+     * come before.
      */
-    inline void validate()
+    inline void checkFrameRan()
     {
-        if (!internal::_hookFuncCallSite) {
-            return;
-        }
-        const auto current = internal::getCallTarget(internal::_hookFuncCallSite);
-        if (current != internal::_hookFuncThisHook) {
-            logger::warn("Main Loop Hook validation failed! Expected: (0x{:X}), Current: (0x{:X})", internal::_hookFuncThisHook, current);
+        if (internal::_hookFuncCallSite && !internal::_frameRan) {
+            logger::error(
+                "Main loop hook: the mod's frame never ran, so another mod's hook of the call at 0x{:X} replaced this one "
+                "without calling on to it: onFrameUpdate does not run",
+                internal::_hookFuncCallSite);
         }
     }
 }

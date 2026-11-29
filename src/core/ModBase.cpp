@@ -384,7 +384,7 @@ namespace f4cf
         CPPTRACE_TRY
         {
             if (_settings.setupMainGameLoop) {
-                main_hook::validate();
+                main_hook::checkFrameRan();
             }
 
             GameRuntime::get().onGameSessionLoaded();

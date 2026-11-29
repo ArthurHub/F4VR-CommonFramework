@@ -20,6 +20,9 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   place of `MY_GAMES_PATH` and `BASE_PATH`, which were made as the DLL loaded, before a mod's statics could read them.
   **Upgrading:** `tools/upgrade_to_0_8.py` renames `MY_GAMES_PATH`; `BASE_PATH` is renamed by hand. The template's
   `MyMod.cpp` and `Config.h` use the macro and the constructor; the old exports and constructor keep working.
+- **The main loop hook's check**: a session load logs an error only when the mod's frame never ran, as when another
+  mod's hook replaced this one without calling on to it, in place of a warning whenever another mod hooked the call
+  after this one, which every framework mod's chained hook does.
 - **Small API fixes**: `game::isPlayerLoaded()` is whether the player's 3D is loaded, which a mod's `onFrameUpdate`
   checks, as it runs at the main menu and while a game loads too; the template's docs said otherwise.
   `vrui::uiManager().detachElement` releases safely by default, as every call passed. `getEmbededResourceAsString` is

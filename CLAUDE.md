@@ -85,7 +85,9 @@ Each area is in `src/core/`, and its runtime-specific files in the same area und
 includes a header by its path under `src/` (`core/imgui/ImGuiCanvas.h`). `PCH.h` does `using namespace f4cf;`. A
 mod derives from `ModBase` (its one instance `ModBase::get()`) and
 overrides `onModLoaded` (F4SE load: Papyrus, hooks), `onGameLoaded` (once), `onGameSessionLoaded`
-(each new game and save load) and `onFrameUpdate` (every frame).
+(each new game and save load) and `onFrameUpdate` (every frame, the main menu's and a load's too, so it checks
+`game::isPlayerLoaded()`). It writes its F4SE exports with `F4CF_PLUGIN_EXPORTS()`, and its config derives from
+`ConfigBase(name, resourceId)`, the file `<name>\<name>.toml` in `config::modsConfigPath()`.
 
 | Folder | Namespace | What it is | Read |
 |--------|-----------|------------|------|
@@ -134,8 +136,17 @@ Most bugs here come from running code on the wrong **thread** or from a **lifeti
   which is how a write is known as the mod's own; any other write is loaded back as someone else's
   change. An override's owner clears only its own overrides.
 - **devbench tool names** are one flat namespace in which a duplicate silently replaces the earlier
-  tool, so the name comes from `Settings::name`. A devbench C-ABI slot newer than the first version
-  needs a `GetBuildNumber()` check.
+  tool, so the name comes from the mod's name, `ModBase::getName()`. A devbench C-ABI slot newer than the first
+  version needs a `GetBuildNumber()` check.
+- **The mod's `Version.h`** defines `Version::` for the whole DLL, and the framework has none: framework code never
+  reads `Version::`, which is the mod's. It finds the mod's DLL by `common::ownModule()`, and its own version is
+  `F4CF_VERSION`.
+- **Paths and statics**: a value a mod's static may read, as the `My Games` paths, is a function over a function-local
+  static (`config::myGamesPath()`), never a global made as the DLL loads, whose order against the mod's statics is
+  unknown.
+- **Trampoline**: each framework hook takes a 14-byte jump of the reserve `ModBase` allocates beside the mod's
+  `trampolineAllocationSize` (`FRAMEWORK_TRAMPOLINE_SIZE`, `ModBase.cpp`, 4 hooks today). A new framework hook raises
+  the reserve, never the mod's setting.
 
 ## Reverse engineering
 
