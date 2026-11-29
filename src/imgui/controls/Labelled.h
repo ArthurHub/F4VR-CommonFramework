@@ -9,6 +9,7 @@
 
 #include <imgui.h>
 
+#include "Choices.h"
 #include "Controls.h"
 #include "Icons.h"
 #include "Marks.h"
@@ -83,7 +84,8 @@ namespace f4cf::imgui::controls
     bool labelledSwitcher(std::string_view label, bool& on, const Labelled& row = {}, const char* offLabel = "Off", const char* onLabel = "On");
     bool labelledSlider(std::string_view label, float& value, const SliderRange& range, const SliderText& text = {}, const Labelled& row = {});
     bool labelledStepper(std::string_view label, std::size_t& chosen, std::span<const std::string_view> options, const Labelled& row = {});
-    bool labelledDropdown(std::string_view label, std::size_t& chosen, std::span<const std::string_view> options, const Labelled& row = {});
+    bool labelledDropdown(std::string_view label, std::size_t& chosen, std::span<const std::string_view> options, const Labelled& row = {}, const ListExtras& extras = {},
+        std::optional<std::size_t>* pointed = nullptr);
     bool labelledText(std::string_view label, std::string& text, const TextOptions& options = {}, const Labelled& row = {});
     ActionPressed labelledAction(std::string_view label, std::size_t& stop, const ActionAmount& amount, const Labelled& row = {});
     bool labelledButton(std::string_view label, std::string_view buttonText, const Labelled& row = {}, Icon icon = Icon::None);

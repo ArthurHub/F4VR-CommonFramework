@@ -238,11 +238,14 @@ namespace f4cf::imgui::controls
     }
 
     /**
-     * A row of a dropdown at the cursor, filling the column at its right: a press on the row opens its list, with its
-     * pulse, and a press on an option picks it, with its pulse where it is another. The list is drawn while it is open,
-     * also with the row scrolled out. Returns whether it changed, which it has written.
+     * A row of a dropdown at the cursor, filling the column at its right: a press on the row opens the list of the
+     * options, and picking one writes it, with its pulse. The list has the `extras` given, as each option's count in
+     * its `details` and its `leads`; the closed box shows the chosen option's detail at its right, and its text without
+     * the leading spaces that indent it in the list. `pointed`, where given, is the option the ray is on in the open
+     * list, for a help line. Returns whether it changed, which it has written.
      */
-    bool labelledDropdown(const std::string_view label, std::size_t& chosen, const std::span<const std::string_view> options, const Labelled& row)
+    bool labelledDropdown(const std::string_view label, std::size_t& chosen, const std::span<const std::string_view> options, const Labelled& row, const ListExtras& extras,
+        std::optional<std::size_t>* pointed)
     {
         const LabelledRow labelled(label, row, true);
         const auto box = columnBox(labelled);
@@ -252,7 +255,10 @@ namespace f4cf::imgui::controls
             get().pulse();
         }
         const auto current = optionAt(chosen, options.size());
-        const auto drawn = drawList(id, box, options, current);
+        const auto drawn = drawList(id, box, options, current, {}, extras);
+        if (pointed) {
+            *pointed = drawn.pointed;
+        }
         const bool changed = drawn.picked && drawn.picked != current;
         if (changed) {
             chosen = *drawn.picked;
@@ -260,7 +266,10 @@ namespace f4cf::imgui::controls
         }
         if (labelled.row.shown) {
             const auto now = optionAt(chosen, options.size());
-            drawDropdown(box, now ? options[*now] : std::string_view(), {}, row.tone, ImGui::IsPopupOpen(id, ImGuiPopupFlags_None));
+            auto text = now ? options[*now] : std::string_view();
+            text.remove_prefix((std::min)(text.find_first_not_of(' '), text.size()));
+            const auto detail = now && *now < extras.details.size() ? extras.details[*now] : std::string_view();
+            drawDropdown(box, text, {}, row.tone, ImGui::IsPopupOpen(id, ImGuiPopupFlags_None), detail);
             labelled.drawLabel(box.Min.x);
         }
         return changed;

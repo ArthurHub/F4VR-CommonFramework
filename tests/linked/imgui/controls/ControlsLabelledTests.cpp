@@ -4,6 +4,7 @@
 #include <cmath>
 #include <format>
 #include <functional>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -377,4 +378,35 @@ TEST_CASE("Controls labelled: a long press on an action's button types an exact 
     CHECK(runs == 0);
     CHECK(typing);
     CHECK(get().endTextEdit());
+}
+
+TEST_CASE("Controls labelled: a dropdown's list has its extras, and tells the option the ray is on")
+{
+    TestContext context;
+    constexpr std::array<std::string_view, 3> OPTIONS{ "All", "  Weapons", "  Armor" };
+    constexpr std::array<std::string_view, 3> COUNTS{ "20", "12", "8" };
+    std::size_t chosen = 1;
+    std::optional<std::size_t> pointed;
+    const auto rows = [&] {
+        labelledDropdown("Type", chosen, OPTIONS, { .key = "items.type" }, { .details = COUNTS, .ruleAfter = 0 }, &pointed);
+    };
+    context.frame(rows);
+    context.press(rows, onLabel("items.type"));
+    REQUIRE(get().isListOpen());
+
+    ImRect armor;
+    context.frame(rows);
+    for (const auto& kept : targets().targets()) {
+        if (kept.kind == target::OPTION && kept.key == "  Armor") {
+            armor = kept.rect;
+        }
+    }
+    REQUIRE(armor.GetWidth() > 0.0f);
+    context.frame(rows, armor.GetCenter());
+    context.frame(rows, armor.GetCenter());
+    CHECK(pointed == std::optional<std::size_t>(2));
+
+    context.frame(rows, armor.GetCenter(), true);
+    context.frame(rows, armor.GetCenter());
+    CHECK(chosen == 2);
 }
