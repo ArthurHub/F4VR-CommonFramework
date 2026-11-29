@@ -19,18 +19,20 @@ namespace f4cf::imgui
         // mod at all. Once a canvas exists the framework pumps it, with nothing for the mod to
         // remember to call. The layer's devbench actions come with it.
         static const bool pumpRegistered = [] {
-            registerFrameEndCallback(&internal::onFrameEnd);
+            registerFrameEndCallback([] {
+                internal::Layer::get().onFrameEnd();
+            });
             internal::addDevbenchActions();
             return true;
         }();
         static_cast<void>(pumpRegistered);
 
-        internal::registerCanvas(this);
+        internal::Layer::get().registerCanvas(this);
     }
 
     Canvas::~Canvas()
     {
-        internal::unregisterCanvas(this);
+        internal::Layer::get().unregisterCanvas(this);
     }
 
     void Canvas::setContent(ContentCallback content)

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <chrono>
 #include <cstdint>
 #include <memory>
 #include <vector>
@@ -118,15 +119,81 @@ namespace f4cf::imgui::internal
         }
     };
 
-    // Canvas registration, called from Canvas's constructor/destructor (game thread).
-    void registerCanvas(Canvas* canvas);
-    void unregisterCanvas(Canvas* canvas);
-
     /**
-     * The per-frame pump, run after the mod's onFrameUpdate: build one ImGui frame containing every
-     * visible canvas, or the dedicated canvas alone while one is shown, and a frame of the own context's
-     * canvas beside it, clone them, and publish them with the quads to the render thread. A no-op while
-     * no canvas is visible.
+     * The canvases and the ImGui contexts they are drawn in, on the game thread: each frame it builds the ImGui frames
+     * of the canvases that are shown and hands them to the renderer. Made by the first canvas, which registers it as a
+     * frame-end callback.
      */
-    void onFrameEnd();
+    class Layer
+    {
+    public:
+        static Layer& get();
+
+        // Internal: Canvas's constructor and destructor, and the frame-end callback
+        void registerCanvas(Canvas* canvas);
+        void unregisterCanvas(Canvas* canvas);
+        void onFrameEnd();
+
+    private:
+        /**
+         * What a frame is laid out in and rasterized into: ImGui's display, in layout pixels, and the
+         * texture behind it, which is larger by the atlas scale.
+         */
+        struct FrameDisplay
+        {
+            int width = 0;
+            int height = 0;
+            int textureWidth = 0;
+            int textureHeight = 0;
+
+            // the atlas, or one canvas whose texture is that canvas's own
+            PassTarget target = PassTarget::Atlas;
+        };
+
+        /**
+         * A canvas placed in a frame's display: its window's corner there, its placement, and its quad.
+         */
+        struct PackedCanvas
+        {
+            Canvas* canvas;
+            int x;
+            int y;
+            CanvasPlacement placement;
+            CanvasQuad quad;
+        };
+
+        Layer() = default;
+
+        void latchAtlasScale();
+        FrameDisplay atlasDisplay() const;
+        FrameDisplay canvasDisplay(const Canvas& canvas, PassTarget target) const;
+        bool ensureContext();
+        bool ensureOwnContext();
+        float frameDeltaSeconds();
+        CanvasQuad buildQuad(const CanvasPlacement& placement, const FrameDisplay& display, int x, int y, int width, int height, const RE::NiPoint3& viewer, bool occluded) const;
+        PackedCanvas packCanvas(Canvas* canvas, const CanvasPlacement& placement, const FrameDisplay& display, int x, int y, const RE::NiPoint3& viewer) const;
+        static void drawCanvasWindow(const PackedCanvas& entry);
+        FramePass buildPass(const std::vector<PackedCanvas>& packed, const FrameDisplay& display, float deltaSeconds, bool mainContext, const RE::NiPoint3& viewer,
+            std::vector<TextureWrite>& textureWrites) const;
+
+        // the canvases that exist, in the order they were made
+        std::vector<Canvas*> _canvases;
+
+        // The atlas texture's side and the scale from layout to texture pixels, fixed on the first
+        // frame a canvas draws: the texture is built from them and ImGui rasterizes at the scale, so
+        // they cannot follow a later setSupersample. The scale is taken from the whole-pixel texture
+        // size rather than the requested factor, so the scaled frame lands exactly on what the quads'
+        // UVs address.
+        // A dedicated canvas, and the own context's canvas, are rasterized at the same scale, each into a texture
+        // of its own.
+        int _atlasTextureSize = 0;
+        float _atlasScale = 1.0f;
+
+        bool _contextReady = false;
+        bool _loggedContextFailed = false;
+        std::chrono::steady_clock::time_point _lastFrameTime;
+
+        // the context of the canvas drawn beside the mod's canvases (Canvas::setOwnContext), made when first needed
+        ImGuiContext* _ownContext = nullptr;
+    };
 }

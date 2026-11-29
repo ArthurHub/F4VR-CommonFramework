@@ -95,14 +95,14 @@ TEST_CASE("ImGui textures: the font texture is created when ImGui asks, and the 
     REQUIRE(fontTexture()->Status == ImTextureStatus_WantCreate);
 
     // created with all its pixels, so there is nothing to write
-    REQUIRE(imgui::internal::updateTextures(device.Get()).empty());
+    REQUIRE(imgui::internal::Textures::get().update(device.Get()).empty());
     REQUIRE(fontTexture()->Status == ImTextureStatus_OK);
     const ImTextureID id = fontTexture()->TexID;
     REQUIRE(id != ImTextureID_Invalid);
 
     // the frame holds the view, which is the texture's id
     std::vector<render::TextureView> views;
-    imgui::internal::addTextureViews(views);
+    imgui::internal::Textures::get().addViews(views);
     REQUIRE(std::ranges::any_of(views, [id](const render::TextureView& view) {
         return reinterpret_cast<std::uintptr_t>(view.Get()) == id;
     }));
@@ -110,7 +110,7 @@ TEST_CASE("ImGui textures: the font texture is created when ImGui asks, and the 
     // and the clone names the texture by its id alone, which outlives what ImGui does next. A new window
     // is drawn from its second frame.
     drawLetter(24.0f);
-    REQUIRE(imgui::internal::updateTextures(device.Get()).empty());
+    REQUIRE(imgui::internal::Textures::get().update(device.Get()).empty());
     imgui::internal::ClonedDrawData clone;
     clone.copyFrom(*ImGui::GetDrawData());
     REQUIRE(!clone.drawData.CmdLists.empty());
@@ -130,11 +130,11 @@ TEST_CASE("ImGui textures: the glyphs of a new size are copied, and written into
     }
     const TestContext context;
     drawLetter(24.0f);
-    (void)imgui::internal::updateTextures(device.Get());
+    (void)imgui::internal::Textures::get().update(device.Get());
 
     drawLetter(40.0f);
     REQUIRE(fontTexture()->Status == ImTextureStatus_WantUpdates);
-    const auto writes = imgui::internal::updateTextures(device.Get());
+    const auto writes = imgui::internal::Textures::get().update(device.Get());
     REQUIRE(fontTexture()->Status == ImTextureStatus_OK);
     REQUIRE(!writes.empty());
     for (const auto& write : writes) {
@@ -144,7 +144,7 @@ TEST_CASE("ImGui textures: the glyphs of a new size are copied, and written into
     // the render thread's part, read back from the GPU
     ComPtr<ID3D11DeviceContext> immediate;
     device->GetImmediateContext(immediate.GetAddressOf());
-    imgui::internal::writeTextures(immediate.Get(), writes);
+    imgui::internal::Textures::write(immediate.Get(), writes);
 
     D3D11_TEXTURE2D_DESC desc{};
     writes.front().texture->GetDesc(&desc);

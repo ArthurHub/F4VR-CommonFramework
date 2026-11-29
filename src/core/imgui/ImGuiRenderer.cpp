@@ -501,7 +501,7 @@ float4 main(PS_INPUT input) : SV_Target {
                 textureWrites = std::exchange(s_frame.textureWrites, {});
             }
             auto* context = submitFrame.context;
-            writeTextures(context, textureWrites);
+            Textures::write(context, textureWrites);
             readCapture(context);
 
             // step 1: each frame into its texture. ImGui_ImplDX11_RenderDrawData sets its own viewport
