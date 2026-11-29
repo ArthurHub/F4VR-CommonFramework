@@ -27,6 +27,7 @@ namespace f4cf
 
         bool supports(const REL::Version& runtime) const;
         std::uintptr_t frameCallSite() const;
+        void onPluginLoaded(bool preloadRendering);
         void onGameLoaded(bool preloadRendering);
         void onGameSessionLoaded();
         void onFrameStart();

@@ -15,7 +15,6 @@
 #include "core/perf/Tracy.h"
 
 #include "core/game/PlayerNodes.h"
-#include "core/render/TextFont.h"
 
 namespace f4cf
 {
@@ -123,6 +122,10 @@ namespace f4cf
                 logger::init(_settings.logFileName);
                 logPluginGameStart();
             }
+            if (!_config) {
+                // every frame, load and save reads it; thrown, as CPPTRACE_TRY's block can't return: logged, and not loaded
+                throw std::invalid_argument(std::format("'{}' was given no config: ModBase needs the mod's ConfigBase", _name));
+            }
             logger::info("Init CommonLibF4 F4SE...");
             F4SE::Init(f4se, false);
 
@@ -136,10 +139,7 @@ namespace f4cf
             // before any hook can open a zone; nothing unless the build links Tracy (F4CF_WITH_TRACY)
             perf::startTracy(_name.c_str());
 
-            if (_settings.preloadRendering) {
-                // CPU only, so it can start now and be done long before the main menu
-                render::preloadTextFont();
-            }
+            GameRuntime::get().onPluginLoaded(_settings.preloadRendering);
 
             logger::info("Register F4SE messages...");
             _messaging = F4SE::GetMessagingInterface();
@@ -306,16 +306,14 @@ namespace f4cf
         client.addState("modVersion", [version = _version] {
             return std::optional<mods_config::api::Value>(version);
         });
-        if (_config) {
-            // the config's path is in the code page of Windows, and the API's texts are UTF-8
-            client.addState("configFile", [config = _config] {
-                const auto path = std::filesystem::path(config->getConfigFilePath()).u8string();
-                return std::optional<mods_config::api::Value>(std::string(path.begin(), path.end()));
-            });
-            GameRuntime::get().addModsConfigFunctions(client);
-            _configPreviews.emplace(*_config);
-            _configPreviews->subscribe(client);
-        }
+        // the config's path is in the code page of Windows, and the API's texts are UTF-8
+        client.addState("configFile", [config = _config] {
+            const auto path = std::filesystem::path(config->getConfigFilePath()).u8string();
+            return std::optional<mods_config::api::Value>(std::string(path.begin(), path.end()));
+        });
+        GameRuntime::get().addModsConfigFunctions(client);
+        _configPreviews.emplace(*_config);
+        _configPreviews->subscribe(client);
         connectToModsConfigFO4(_name, _settings.modsConfigMinVersion);
     }
 

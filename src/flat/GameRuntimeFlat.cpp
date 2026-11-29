@@ -41,6 +41,12 @@ namespace f4cf
     }
 
     /**
+     * Nothing to build ahead: the font atlas is for VR's overlays, and the ImGui canvases read the font file themselves.
+     */
+    void GameRuntime::onPluginLoaded(bool)
+    {}
+
+    /**
      * The game's input queue is read from now on.
      */
     void GameRuntime::onGameLoaded(bool)

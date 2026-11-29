@@ -543,12 +543,18 @@ float4 main(PS_INPUT input) : SV_Target {
 
     /**
      * Hand this frame's ImGui pixels and quads to the render thread (game thread). An empty
-     * frame goes dormant, and its texture writes wait for the next frame that is drawn. The
+     * frame goes dormant, and its texture writes wait for the next frame that is drawn; the empty
+     * frames after it, with no texture writes, are not published again. The
      * texture the frame names is created when its first frame is drawn.
      */
     void Renderer::publish(RenderFrame&& frame)
     {
         const bool hasContent = !frame.empty();
+        // the layer publishes every frame while no canvas is shown: after the first empty frame, nothing changes
+        if (!hasContent && _publishedEmpty && frame.textureWrites.empty()) {
+            return;
+        }
+        _publishedEmpty = !hasContent;
         // a frame of canvases that are all drawn on top needs no scene depth
         const bool readsSceneDepth = std::ranges::any_of(frame.passes, [](const FramePass& pass) {
             return std::ranges::any_of(pass.quads, &CanvasQuad::occluded);

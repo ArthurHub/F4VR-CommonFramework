@@ -98,6 +98,8 @@ namespace f4cf::imgui::internal
         // --- game thread only -------------------------------------------------------------------
         bool _installed = false;
         bool _loggedInitFailed = false;
+        // the last frame published was empty, and the draw callback is dormant
+        bool _publishedEmpty = false;
         render::DrawCallbackId _drawCallback = render::INVALID_DRAW_CALLBACK;
 
         // --- render thread only -----------------------------------------------------------------

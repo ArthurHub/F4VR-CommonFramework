@@ -489,7 +489,8 @@ namespace f4cf::imgui::internal
     void Layer::onFrameEnd()
     {
         F4CF_PERF_SCOPE("imguiCanvases");
-        // The zero-cost path: no canvas has ever been created, or none is visible right now.
+        // The idle path, while no canvas is visible: the input source lets go, and the renderer keeps the empty frame it
+        // has, so no frame is built or handed over.
         std::vector<Canvas*> active;
         for (Canvas* canvas : _canvases) {
             if (canvas->isVisible() && canvas->content()) {

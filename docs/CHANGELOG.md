@@ -14,6 +14,8 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   config members never change while the game thread reads them. A mod without the frame hook has it applied on the
   watcher's thread, as before; an override still loads on its setter's thread
   ([config README](../src/core/config/README.md#loads-and-their-threads)).
+- **`ModBase` needs a config**: a mod that gives it none is logged and not loaded, where it crashed on its first load.
+  `preloadRendering` builds nothing on flat, whose canvases read the font file themselves.
 - **Smaller cleanups**: `DebugAdjuster` is in `vr/debug/`, namespace `f4cf::debug`. The flow flags' point and
   rotation are the `[Debug]` section's own, `config.debug.flowFlagsAsPoint()` and `flowFlagsAsRotation()`, in place
   of `common::getPointFromDebugFlowFlags()` and `getMatrixFromDebugFlowFlags()`. `Logger.h` no longer declares
