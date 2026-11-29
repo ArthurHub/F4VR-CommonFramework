@@ -11,7 +11,7 @@
 #include "vr/input/VRControllersManager.h"
 #include "vr/input/VRControllersSuppressor.h"
 
-namespace f4cf
+namespace f4cf::debug
 {
     namespace
     {

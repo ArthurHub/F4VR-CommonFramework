@@ -9,10 +9,6 @@
 #include <spdlog/sinks/rotating_file_sink.h>
 #include <unordered_map>
 
-namespace fs = std::filesystem;
-
-#pragma once
-
 #define MAKE_SOURCE_LOGGER(log_func, log_level)                                                                                                    \
                                                                                                                                                    \
     template <class... Args>                                                                                                                       \

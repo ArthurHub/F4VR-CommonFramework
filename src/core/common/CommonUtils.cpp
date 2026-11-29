@@ -5,9 +5,7 @@
 #include <fstream>
 #include <shlobj_core.h>
 
-#include "MatrixUtils.h"
 #include "Version.h"
-#include "core/ModBase.h"
 
 namespace
 {
@@ -421,19 +419,5 @@ namespace f4cf::common
     {
         const auto hModule = GetModuleHandleA(dllName.c_str());
         return hModule != nullptr;
-    }
-
-    RE::NiPoint3 getPointFromDebugFlowFlags()
-    {
-        const auto config = g_mod->getConfig();
-        return RE::NiPoint3(config->debug.flowFlag1, config->debug.flowFlag2, config->debug.flowFlag3);
-    }
-
-    RE::NiMatrix3 getMatrixFromDebugFlowFlags()
-    {
-        const auto config = g_mod->getConfig();
-        return MatrixUtils::getMatrixFromEulerAngles(MatrixUtils::degreesToRads(config->debug.flowFlag1),
-            MatrixUtils::degreesToRads(config->debug.flowFlag2),
-            MatrixUtils::degreesToRads(config->debug.flowFlag3));
     }
 }

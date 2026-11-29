@@ -2,7 +2,7 @@
 
 #include "core/config/ConfigBase.h"
 
-namespace f4cf
+namespace f4cf::debug
 {
     /**
      * In-game adjuster for the ConfigBase debug fields. When the active config's
@@ -35,7 +35,7 @@ namespace f4cf
      * is pushed into the running config in-memory each frame, and Primary-A save/reload write to /
      * re-seed from that key.
      *
-     * Owned and driven by ModBase; ModBase calls `onFrameUpdate` each frame with its own config.
+     * The framework calls `onFrameUpdate` each frame with the mod's config, after the mod's update (GameRuntimeVR.cpp).
      */
     class DebugAdjuster
     {

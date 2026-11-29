@@ -9,6 +9,11 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## 0.8.0 — unreleased
 
+- **Smaller cleanups**: `DebugAdjuster` is in `vr/debug/`, namespace `f4cf::debug`. The flow flags' point and
+  rotation are the `[Debug]` section's own, `config.debug.flowFlagsAsPoint()` and `flowFlagsAsRotation()`, in place
+  of `common::getPointFromDebugFlowFlags()` and `getMatrixFromDebugFlowFlags()`. `Logger.h` no longer declares
+  `namespace fs = std::filesystem;` for every file that includes it. **Upgrading:** `tools/upgrade_to_0_8.py` makes
+  these changes ([upgrading to 0.8](upgrading-to-0.8.md)).
 - **The source layout**: `src/core/` runs in both games, `src/vr/` in Fallout 4 VR only and `src/flat/` in flat
   Fallout 4 only, and a build leaves out the other game's folder. `f4vr/` is `game/` (`f4cf::game`) and `vrcf/` is
   `input/` (`f4cf::input`), and `F4VRUtils`, `F4VRSkelly` and `F4VRThumbstickControls` are `GameUtils`, `Skelly` and

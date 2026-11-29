@@ -64,7 +64,7 @@ namespace f4cf
      */
     std::string ConfigBase::fileName() const
     {
-        return fs::path(_configFilePath).filename().string();
+        return std::filesystem::path(_configFilePath).filename().string();
     }
 
     /**
@@ -692,10 +692,10 @@ namespace f4cf
         updateConfigToLatestVersionCustom(currentVersion, latestVersion, *old, latest);
 
         // backup the old file before overwriting
-        const fs::path path(_configFilePath);
+        const std::filesystem::path path(_configFilePath);
         const auto backup = config::backupPathOf(path, currentVersion);
         std::error_code renameError;
-        fs::rename(path, backup, renameError);
+        std::filesystem::rename(path, backup, renameError);
         if (renameError) {
             logger::warn("Failed to backup old config file to '{}'. Error: {}", backup.string(), renameError.message());
         }
@@ -718,10 +718,10 @@ namespace f4cf
      */
     void ConfigBase::importIniConfig()
     {
-        const fs::path path(_configFilePath);
-        const auto iniPath = fs::path(path).replace_extension(".ini");
+        const std::filesystem::path path(_configFilePath);
+        const auto iniPath = std::filesystem::path(path).replace_extension(".ini");
         std::error_code ec;
-        if (iniPath == path || fs::exists(path, ec) || !fs::exists(iniPath, ec)) {
+        if (iniPath == path || std::filesystem::exists(path, ec) || !std::filesystem::exists(iniPath, ec)) {
             return;
         }
 
@@ -799,7 +799,7 @@ namespace f4cf
         constexpr auto delay = std::chrono::milliseconds(200);
         while (true) {
             std::error_code ec;
-            const auto sinceWrite = fs::file_time_type::clock::now() - fs::last_write_time(_configFilePath, ec);
+            const auto sinceWrite = std::filesystem::file_time_type::clock::now() - std::filesystem::last_write_time(_configFilePath, ec);
             // a write time in the future is a clock that was set back, not a write to wait for
             if (ec || sinceWrite >= delay || sinceWrite < std::chrono::milliseconds(0)) {
                 return;

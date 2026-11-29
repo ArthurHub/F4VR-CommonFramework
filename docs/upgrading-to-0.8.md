@@ -25,7 +25,10 @@ change. A script makes the change.
   - `theme.panelStyle()` is `imgui::panelStyle(theme)`, and `theme.keyboardStyle(base)`
     `imgui::keyboardStyle(theme, base)`, in `vr/imgui/ImGuiThemeVR.h`
 - **The top of `src/`**: `ModBase.h`, `Logger.h` and `MainLoopHook.h` are in `core/`, `DebugAdjuster.h` in
-  `vr/`. `PCH.h` stays at `src/PCH.h`.
+  `vr/debug/`, namespace `f4cf::debug`. `PCH.h` stays at `src/PCH.h`.
+- **The flow flags' helpers**: `common::getPointFromDebugFlowFlags()` and `getMatrixFromDebugFlowFlags()` are the
+  `[Debug]` section's `flowFlagsAsPoint()` and `flowFlagsAsRotation()`: `config.debug.flowFlagsAsPoint()`.
+- **`fs`**: `Logger.h` no longer declares `namespace fs = std::filesystem;` for every file that includes it.
 - **Finding the framework**: a mod's `CMakeLists.txt` checks for `src/core/ModBase.h` where it checked for
   `src/ModBase.h`.
 
@@ -51,8 +54,8 @@ From the mod's folder, with the framework's submodule at 0.8.0 and a clean worki
 python external/F4VR-CommonFramework/tools/upgrade_to_0_8.py .
 ```
 
-It rewrites the includes of the framework's headers, the two namespaces, `F4VRThumbstickControls` and the calls
-of what moved in the
+It rewrites the includes of the framework's headers, the two namespaces, `F4VRThumbstickControls`, the calls
+of what moved (the flow flags' helpers through `g_mod->getConfig()`) and `fs::` as `std::filesystem::` in the
 `.h`, `.cpp`, `.inl`, `.rc` and `.template` files under `src/` and `tests/`, in code and comments, and the check
 in `CMakeLists.txt`, and includes the header a moved function is in where it is called. It lists what it changed. Running it again changes nothing. Format the changed files after it
 (`pre-commit run --files ...`): the includes' new paths sort into a new order.

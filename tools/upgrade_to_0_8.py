@@ -6,6 +6,8 @@ Upgrades a mod's sources to F4VR-CommonFramework 0.8.0's layout (docs/upgrading-
   ThumbstickControls, in code and comments, not in string literals
 - what moved out of a VR class is called by its new name: getHapticPattern, DISABLED_BINDING, imgui::panelStyle(theme)
   and imgui::keyboardStyle(theme, base), and a header a moved function is in is included where it is called
+- the flow flags' point and rotation are the config's debug section's flowFlagsAsPoint() and flowFlagsAsRotation()
+- the alias fs, which Logger.h no longer declares, is written out as std::filesystem
 - the mod's CMakeLists.txt finds the framework by src/core/ModBase.h
 
     python external/F4VR-CommonFramework/tools/upgrade_to_0_8.py <mod root>
@@ -21,7 +23,8 @@ import sys
 
 # the framework's headers that moved, from their old path under src/ to their new one
 HEADERS = {
-    "DebugAdjuster.h": "vr/DebugAdjuster.h",
+    "DebugAdjuster.h": "vr/debug/DebugAdjuster.h",
+    "vr/DebugAdjuster.h": "vr/debug/DebugAdjuster.h",
     "GameRuntime.h": "core/GameRuntime.h",
     "Logger.h": "core/Logger.h",
     "MainLoopHook.h": "core/MainLoopHook.h",
@@ -161,6 +164,11 @@ NAMESPACES = [
     # the theme's look of VR's own parts, which are free functions of vr/imgui/ImGuiThemeVR.h
     (re.compile(r"([A-Za-z_][\w:]*(?:\(\))?(?:(?:\.|->)[A-Za-z_]\w*(?:\(\))?)*)\.panelStyle\(\)"), r"imgui::panelStyle(\1)"),
     (re.compile(r"([A-Za-z_][\w:]*(?:\(\))?(?:(?:\.|->)[A-Za-z_]\w*(?:\(\))?)*)\.keyboardStyle\("), r"imgui::keyboardStyle(\1, "),
+    # the flow flags as a point or a rotation, which are the [Debug] section's own
+    (re.compile(r"\b(?:(?:f4cf::)?common::)?getPointFromDebugFlowFlags\(\)"), "g_mod->getConfig()->debug.flowFlagsAsPoint()"),
+    (re.compile(r"\b(?:(?:f4cf::)?common::)?getMatrixFromDebugFlowFlags\(\)"), "g_mod->getConfig()->debug.flowFlagsAsRotation()"),
+    # the alias Logger.h no longer declares for every file that includes it
+    (re.compile(r"(?<![\w:])fs::"), "std::filesystem::"),
 ]
 
 # a header a function or a value moved into, added where one of them is used and the header is not included
@@ -172,6 +180,7 @@ SYMBOL_HEADERS = {
     "vr/render/StereoCamera.h": ["getStereoCameraConstants", "StereoCameraConstants"],
     "flat/render/ScreenSize.h": ["screenSize"],
     "vr/imgui/ImGuiThemeVR.h": ["panelStyle", "keyboardStyle"],
+    "core/ModBase.h": ["flowFlagsAsPoint", "flowFlagsAsRotation"],
 }
 INCLUDE = re.compile(r'^(\s*#\s*include\s*")([^"]+)(")', re.M)
 STRING = re.compile(r'"(?:[^"\\\n]|\\.)*"')

@@ -2,8 +2,6 @@
 
 #include <numbers>
 
-#include "core/ModBase.h"
-
 namespace f4cf::common
 {
     float MatrixUtils::vec3Len(const RE::NiPoint3& v1)

@@ -1,10 +1,10 @@
 #include "core/GameRuntime.h"
 
-#include "DebugAdjuster.h"
 #include "core/config/ConfigBase.h"
 #include "core/game/DebugDump.h"
 #include "core/game/PlayerNodes.h"
 #include "core/modsconfig/ModsConfigFO4Api.h"
+#include "vr/debug/DebugAdjuster.h"
 #include "vr/debug/DebugDraw.h"
 #include "vr/game/VRPlayerNodes.h"
 #include "vr/game/WandMovement.h"
@@ -120,7 +120,7 @@ namespace f4cf
         if (vrui::g_uiManager) {
             vrui::g_uiManager->onFrameUpdate();
         }
-        DebugAdjuster::onFrameUpdate(config);
+        debug::DebugAdjuster::onFrameUpdate(config);
     }
 
     void GameRuntime::onFrameEnd()

@@ -81,4 +81,22 @@ namespace f4cf::config
         vruiShowFingerTip = debug["bVRUIShowFingerTip"].value_or(false);
         vruiDevLayout = debug["bVRUIDevLayout"].value_or(false);
     }
+
+    /**
+     * The three flow flags as a point (x, y, z), for nudging a position live while tuning it.
+     */
+    RE::NiPoint3 DebugSection::flowFlagsAsPoint() const
+    {
+        return { flowFlag1, flowFlag2, flowFlag3 };
+    }
+
+    /**
+     * The three flow flags as Euler angles in degrees, in getMatrixFromEulerAngles' order, made a rotation, for
+     * turning a node live while tuning it.
+     */
+    RE::NiMatrix3 DebugSection::flowFlagsAsRotation() const
+    {
+        using common::MatrixUtils;
+        return MatrixUtils::getMatrixFromEulerAngles(MatrixUtils::degreesToRads(flowFlag1), MatrixUtils::degreesToRads(flowFlag2), MatrixUtils::degreesToRads(flowFlag3));
+    }
 }

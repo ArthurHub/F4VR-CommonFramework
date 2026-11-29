@@ -58,9 +58,9 @@ namespace f4cf::vrui
      * The dev layout's file: `<config file name>_DevLayout.ini`, beside the config file the mod loaded. It
      * exists only while the mode is on and a root has been attached since.
      */
-    fs::path UIDevLayout::filePath()
+    std::filesystem::path UIDevLayout::filePath()
     {
-        fs::path path(g_mod->getConfig()->getConfigFilePath());
+        std::filesystem::path path(g_mod->getConfig()->getConfigFilePath());
         path.replace_filename(path.stem().string() + FILE_NAME_SUFFIX);
         return path;
     }
@@ -77,7 +77,7 @@ namespace f4cf::vrui
         _lines.clear();
         _fileWriteTime = {};
         std::error_code error;
-        fs::remove(_filePath, error);
+        std::filesystem::remove(_filePath, error);
         logger::info("VRUI dev layout is on, its file is '{}'", _filePath);
     }
 
@@ -89,7 +89,7 @@ namespace f4cf::vrui
         _active = false;
         _lines.clear();
         std::error_code error;
-        fs::remove(_filePath, error);
+        std::filesystem::remove(_filePath, error);
         logger::info("VRUI dev layout is off");
     }
 
@@ -106,11 +106,11 @@ namespace f4cf::vrui
         _lastPollTime = now;
 
         std::error_code error;
-        const auto writeTime = fs::last_write_time(_filePath, error);
+        const auto writeTime = std::filesystem::last_write_time(_filePath, error);
         if (error) {
             return true;
         }
-        return writeTime != _fileWriteTime && fs::file_time_type::clock::now() - writeTime >= SETTLE_TIME;
+        return writeTime != _fileWriteTime && std::filesystem::file_time_type::clock::now() - writeTime >= SETTLE_TIME;
     }
 
     /**
@@ -135,6 +135,6 @@ namespace f4cf::vrui
         }
         _lines = std::move(*lines);
         std::error_code error;
-        _fileWriteTime = fs::last_write_time(_filePath, error);
+        _fileWriteTime = std::filesystem::last_write_time(_filePath, error);
     }
 }

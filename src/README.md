@@ -153,13 +153,12 @@ VR-only files of the game utilities, beside `core/game/`. A header is included b
 | [`core/imgui/`](core/imgui/README.md) | `f4cf::imgui` | Dear ImGui on world-space quads: a `Canvas`, and `UIImGuiPanel` for a vrui layout; the theme and the VR keyboard. |
 | [`core/imgui/controls/`](core/imgui/controls/README.md) | `f4cf::imgui::controls` | A panel's controls in the theme's look, and their targets for devbench. |
 | [`core/render/`](core/render/README.md) | `f4cf::render` | Overlay drawing: lines, fills, images and text over the VR view, the Submit hook, occlusion. |
-| [`vr/debug/`](vr/debug/README.md) | `f4cf::debug` | Immediate-mode in-world debug draw, labels, a watch table. |
+| [`vr/debug/`](vr/debug/README.md) | `f4cf::debug` | Immediate-mode in-world debug draw, labels, a watch table; the debug adjuster of `[Debug] sAdjustTarget`. |
 | [`core/game/`](core/game/README.md) | `f4cf::game` | Game state: nodes, skeleton, player nodes, menus, Scaleform, activation spheres, Papyrus. |
 | [`core/devbench/`](core/devbench/README.md) | `f4cf::devbench` | The mod's devbench tool: actions an agent or script calls in the running game. |
 | [`core/modsconfig/`](core/modsconfig/README.md) | `mods_config::api` | The mod's Mods Config FO4 VR client: functions, states, quick launch, live preview. |
 | [`core/perf/`](core/perf/README.md) | `f4cf::perf` | Hot-path timing that nests into a tree, read on demand. |
 | [`MainLoopHook.h`](core/MainLoopHook.h) | `f4cf` | The hook into the game's main loop that drives `onFrameUpdate`. |
-| [`DebugAdjuster.h`](vr/DebugAdjuster.h) | `f4cf` | `[Debug] sAdjustTarget`: tune a transform, hand pose or number with the controllers. |
 | [`PCH.h`](PCH.h) | | The precompiled header. |
 
 ```

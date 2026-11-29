@@ -241,8 +241,9 @@ sAdjustTarget = "haptictest"
 
 `fFlowFlag1`, `fFlowFlag2`, `fFlowFlag3` (numbers) and `sFlowText1`, `sFlowText2` (text) mean nothing to
 the framework: the mod's code reads them as `config->debug.flowFlag1` and so on, to switch experiments on
-without a rebuild. An empty value reads as `0` or `""`. The one built-in use is `sFlowText1` for
-[`haptictest`](#haptic-test).
+without a rebuild. An empty value reads as `0` or `""`. `config->debug.flowFlagsAsPoint()` reads the three flags as
+a point, and `flowFlagsAsRotation()` as Euler angles in degrees, for nudging a position or a node's rotation live.
+The one built-in use is `sFlowText1` for [`haptictest`](#haptic-test).
 
 ### `sLogPattern`
 

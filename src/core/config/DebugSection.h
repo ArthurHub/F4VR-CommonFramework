@@ -87,5 +87,7 @@ namespace f4cf::config
         toml::array addItemsOnce;
 
         void load(const toml::table& config);
+        RE::NiPoint3 flowFlagsAsPoint() const;
+        RE::NiMatrix3 flowFlagsAsRotation() const;
     };
 }
