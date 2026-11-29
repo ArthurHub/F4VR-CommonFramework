@@ -7,6 +7,7 @@
 #include <vector>
 
 #include <d3d11.h>
+#include <wrl/client.h>
 
 #include "ImGuiLayer.h"
 #include "core/render/DrawHost.h"
@@ -60,9 +61,9 @@ namespace f4cf::imgui::internal
          */
         struct RenderTarget
         {
-            ID3D11Texture2D* texture = nullptr;
-            ID3D11RenderTargetView* rtv = nullptr;
-            ID3D11ShaderResourceView* srv = nullptr;
+            Microsoft::WRL::ComPtr<ID3D11Texture2D> texture;
+            Microsoft::WRL::ComPtr<ID3D11RenderTargetView> rtv;
+            Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> srv;
 
             // the size asked for last, also when the texture could not be created at it
             int width = 0;
@@ -76,13 +77,12 @@ namespace f4cf::imgui::internal
         struct CaptureRequest
         {
             std::promise<Capture> promise;
-            ID3D11Texture2D* staging = nullptr;
+            Microsoft::WRL::ComPtr<ID3D11Texture2D> staging;
             Capture capture;
         };
 
         Renderer() = default;
 
-        static void releaseTarget(RenderTarget& target);
         static bool ensureTarget(ID3D11Device* device, RenderTarget& target, int width, int height);
         bool createDeviceObjects(ID3D11Device* device);
         RenderTarget& targetOf(PassTarget target);
@@ -97,7 +97,8 @@ namespace f4cf::imgui::internal
 
         // --- game thread only -------------------------------------------------------------------
         bool _installed = false;
-        bool _loggedInitFailed = false;
+        // the pipeline could not be created, which is not tried again: the same device and shaders fail the same way
+        bool _initFailed = false;
         // the last frame published was empty, and the draw callback is dormant
         bool _publishedEmpty = false;
         render::DrawCallbackId _drawCallback = render::INVALID_DRAW_CALLBACK;
@@ -121,14 +122,14 @@ namespace f4cf::imgui::internal
 
         // --- D3D objects, created once on the game thread before the draw callback is registered, then read on the
         // render thread ------------------------------------------------------------------------------------------------
-        ID3D11VertexShader* _quadVertexShader = nullptr;
-        ID3D11PixelShader* _quadPixelShader = nullptr;
-        ID3D11PixelShader* _srgbImagePixelShader = nullptr;
-        ID3D11InputLayout* _quadInputLayout = nullptr;
-        ID3D11Buffer* _quadVertexBuffer = nullptr;
-        ID3D11SamplerState* _atlasSampler = nullptr;
-        ID3D11RasterizerState* _quadRasterizer = nullptr;
-        ID3D11DepthStencilState* _quadDepthStencil = nullptr;
-        ID3D11BlendState* _quadBlend = nullptr;
+        Microsoft::WRL::ComPtr<ID3D11VertexShader> _quadVertexShader;
+        Microsoft::WRL::ComPtr<ID3D11PixelShader> _quadPixelShader;
+        Microsoft::WRL::ComPtr<ID3D11PixelShader> _srgbImagePixelShader;
+        Microsoft::WRL::ComPtr<ID3D11InputLayout> _quadInputLayout;
+        Microsoft::WRL::ComPtr<ID3D11Buffer> _quadVertexBuffer;
+        Microsoft::WRL::ComPtr<ID3D11SamplerState> _atlasSampler;
+        Microsoft::WRL::ComPtr<ID3D11RasterizerState> _quadRasterizer;
+        Microsoft::WRL::ComPtr<ID3D11DepthStencilState> _quadDepthStencil;
+        Microsoft::WRL::ComPtr<ID3D11BlendState> _quadBlend;
     };
 }

@@ -12,6 +12,7 @@
 
 #include <d3d11.h>
 #include <d3dcompiler.h>
+#include <wrl/client.h>
 
 #include <imgui_impl_dx11.h>
 
@@ -80,9 +81,11 @@ float4 main(PS_INPUT input) : SV_Target {
 }
 )";
 
-        bool compileShader(const char* source, const char* name, const char* target, ID3DBlob** outBlob)
+        using Microsoft::WRL::ComPtr;
+
+        bool compileShader(const char* source, const char* name, const char* target, ComPtr<ID3DBlob>& outBlob)
         {
-            ID3DBlob* errorBlob = nullptr;
+            ComPtr<ID3DBlob> errorBlob;
             const HRESULT hr = D3DCompile(source,
                 std::strlen(source),
                 name,
@@ -92,12 +95,11 @@ float4 main(PS_INPUT input) : SV_Target {
                 target,
                 D3DCOMPILE_ENABLE_STRICTNESS | D3DCOMPILE_PACK_MATRIX_COLUMN_MAJOR,
                 0,
-                outBlob,
-                &errorBlob);
+                outBlob.ReleaseAndGetAddressOf(),
+                errorBlob.GetAddressOf());
             if (FAILED(hr)) {
                 if (errorBlob) {
                     logger::error("{} compile failed: {}", name, static_cast<const char*>(errorBlob->GetBufferPointer()));
-                    errorBlob->Release();
                 }
                 return false;
             }
@@ -140,20 +142,6 @@ float4 main(PS_INPUT input) : SV_Target {
         return instance;
     }
 
-    void Renderer::releaseTarget(RenderTarget& target)
-    {
-        if (target.srv) {
-            target.srv->Release();
-        }
-        if (target.rtv) {
-            target.rtv->Release();
-        }
-        if (target.texture) {
-            target.texture->Release();
-        }
-        target = {};
-    }
-
     /**
          * Have the target at the given size, in texture pixels: created the first time, and created again
          * when the size changes, which it does for the dedicated canvas when the canvas changes its size.
@@ -165,9 +153,7 @@ float4 main(PS_INPUT input) : SV_Target {
         if (target.width == width && target.height == height) {
             return target.srv != nullptr;
         }
-        releaseTarget(target);
-        target.width = width;
-        target.height = height;
+        target = { .width = width, .height = height };
 
         D3D11_TEXTURE2D_DESC desc{};
         desc.Width = static_cast<UINT>(width);
@@ -178,12 +164,11 @@ float4 main(PS_INPUT input) : SV_Target {
         desc.SampleDesc.Count = 1;
         desc.Usage = D3D11_USAGE_DEFAULT;
         desc.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
-        if (FAILED(device->CreateTexture2D(&desc, nullptr, &target.texture)) || FAILED(device->CreateRenderTargetView(target.texture, nullptr, &target.rtv)) ||
-            FAILED(device->CreateShaderResourceView(target.texture, nullptr, &target.srv))) {
+        if (FAILED(device->CreateTexture2D(&desc, nullptr, target.texture.GetAddressOf())) ||
+            FAILED(device->CreateRenderTargetView(target.texture.Get(), nullptr, target.rtv.GetAddressOf())) ||
+            FAILED(device->CreateShaderResourceView(target.texture.Get(), nullptr, target.srv.GetAddressOf()))) {
             logger::error("ImGui canvas texture of {}x{} could not be created; its canvases are not drawn", width, height);
-            releaseTarget(target);
-            target.width = width;
-            target.height = height;
+            target = { .width = width, .height = height };
             return false;
         }
         logger::info("ImGui canvas texture created ({}x{})", width, height);
@@ -209,41 +194,36 @@ float4 main(PS_INPUT input) : SV_Target {
          */
     bool Renderer::createDeviceObjects(ID3D11Device* device)
     {
-        ID3DBlob* vsBlob = nullptr;
-        if (!compileShader(quadVertexShader(), "F4CFImGuiQuadVS", "vs_5_0", &vsBlob)) {
+        ComPtr<ID3DBlob> vsBlob;
+        if (!compileShader(quadVertexShader(), "F4CFImGuiQuadVS", "vs_5_0", vsBlob)) {
             return false;
         }
-        HRESULT hr = device->CreateVertexShader(vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(), nullptr, &_quadVertexShader);
+        HRESULT hr = device->CreateVertexShader(vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(), nullptr, _quadVertexShader.GetAddressOf());
         if (FAILED(hr)) {
-            vsBlob->Release();
             return false;
         }
         const D3D11_INPUT_ELEMENT_DESC layoutDesc[] = {
             { "POS", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D11_INPUT_PER_VERTEX_DATA, 0 },
             { "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, 12, D3D11_INPUT_PER_VERTEX_DATA, 0 },
         };
-        hr = device->CreateInputLayout(layoutDesc, 2, vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(), &_quadInputLayout);
-        vsBlob->Release();
+        hr = device->CreateInputLayout(layoutDesc, 2, vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(), _quadInputLayout.GetAddressOf());
         if (FAILED(hr)) {
             return false;
         }
 
-        ID3DBlob* psBlob = nullptr;
-        if (!compileShader(K_QUAD_PIXEL_SHADER, "F4CFImGuiQuadPS", "ps_5_0", &psBlob)) {
+        ComPtr<ID3DBlob> psBlob;
+        if (!compileShader(K_QUAD_PIXEL_SHADER, "F4CFImGuiQuadPS", "ps_5_0", psBlob)) {
             return false;
         }
-        hr = device->CreatePixelShader(psBlob->GetBufferPointer(), psBlob->GetBufferSize(), nullptr, &_quadPixelShader);
-        psBlob->Release();
+        hr = device->CreatePixelShader(psBlob->GetBufferPointer(), psBlob->GetBufferSize(), nullptr, _quadPixelShader.GetAddressOf());
         if (FAILED(hr)) {
             return false;
         }
 
-        psBlob = nullptr;
-        if (!compileShader(K_SRGB_IMAGE_PIXEL_SHADER, "F4CFImGuiSrgbImagePS", "ps_5_0", &psBlob)) {
+        if (!compileShader(K_SRGB_IMAGE_PIXEL_SHADER, "F4CFImGuiSrgbImagePS", "ps_5_0", psBlob)) {
             return false;
         }
-        hr = device->CreatePixelShader(psBlob->GetBufferPointer(), psBlob->GetBufferSize(), nullptr, &_srgbImagePixelShader);
-        psBlob->Release();
+        hr = device->CreatePixelShader(psBlob->GetBufferPointer(), psBlob->GetBufferSize(), nullptr, _srgbImagePixelShader.GetAddressOf());
         if (FAILED(hr)) {
             return false;
         }
@@ -253,7 +233,7 @@ float4 main(PS_INPUT input) : SV_Target {
         vertexDesc.ByteWidth = sizeof(QuadVertex) * MAX_QUAD_VERTICES;
         vertexDesc.BindFlags = D3D11_BIND_VERTEX_BUFFER;
         vertexDesc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
-        if (FAILED(device->CreateBuffer(&vertexDesc, nullptr, &_quadVertexBuffer))) {
+        if (FAILED(device->CreateBuffer(&vertexDesc, nullptr, _quadVertexBuffer.GetAddressOf()))) {
             return false;
         }
 
@@ -263,7 +243,7 @@ float4 main(PS_INPUT input) : SV_Target {
         samplerDesc.AddressV = D3D11_TEXTURE_ADDRESS_CLAMP;
         samplerDesc.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
         samplerDesc.ComparisonFunc = D3D11_COMPARISON_ALWAYS;
-        if (FAILED(device->CreateSamplerState(&samplerDesc, &_atlasSampler))) {
+        if (FAILED(device->CreateSamplerState(&samplerDesc, _atlasSampler.GetAddressOf()))) {
             return false;
         }
 
@@ -273,7 +253,7 @@ float4 main(PS_INPUT input) : SV_Target {
         rasterDesc.CullMode = D3D11_CULL_NONE;
         rasterDesc.FrontCounterClockwise = TRUE;
         rasterDesc.DepthClipEnable = TRUE;
-        if (FAILED(device->CreateRasterizerState(&rasterDesc, &_quadRasterizer))) {
+        if (FAILED(device->CreateRasterizerState(&rasterDesc, _quadRasterizer.GetAddressOf()))) {
             return false;
         }
 
@@ -282,7 +262,7 @@ float4 main(PS_INPUT input) : SV_Target {
         depthDesc.DepthEnable = FALSE;
         depthDesc.DepthWriteMask = D3D11_DEPTH_WRITE_MASK_ZERO;
         depthDesc.DepthFunc = D3D11_COMPARISON_ALWAYS;
-        if (FAILED(device->CreateDepthStencilState(&depthDesc, &_quadDepthStencil))) {
+        if (FAILED(device->CreateDepthStencilState(&depthDesc, _quadDepthStencil.GetAddressOf()))) {
             return false;
         }
 
@@ -299,7 +279,7 @@ float4 main(PS_INPUT input) : SV_Target {
         blendDesc.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_INV_SRC_ALPHA;
         blendDesc.RenderTarget[0].BlendOpAlpha = D3D11_BLEND_OP_ADD;
         blendDesc.RenderTarget[0].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
-        if (FAILED(device->CreateBlendState(&blendDesc, &_quadBlend))) {
+        if (FAILED(device->CreateBlendState(&blendDesc, _quadBlend.GetAddressOf()))) {
             return false;
         }
 
@@ -333,28 +313,28 @@ float4 main(PS_INPUT input) : SV_Target {
 
         auto* context = submitFrame.context;
         D3D11_MAPPED_SUBRESOURCE mapped{};
-        if (FAILED(context->Map(_quadVertexBuffer, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped))) {
+        if (FAILED(context->Map(_quadVertexBuffer.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped))) {
             return;
         }
         std::memcpy(mapped.pData, vertices.data(), vertices.size() * sizeof(QuadVertex));
-        context->Unmap(_quadVertexBuffer, 0);
+        context->Unmap(_quadVertexBuffer.Get(), 0);
 
-        context->IASetInputLayout(_quadInputLayout);
+        context->IASetInputLayout(_quadInputLayout.Get());
         context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
         constexpr UINT stride = sizeof(QuadVertex);
         constexpr UINT offset = 0;
-        ID3D11Buffer* vertexBuffer = _quadVertexBuffer;
+        ID3D11Buffer* vertexBuffer = _quadVertexBuffer.Get();
         context->IASetVertexBuffers(0, 1, &vertexBuffer, &stride, &offset);
         context->IASetIndexBuffer(nullptr, DXGI_FORMAT_UNKNOWN, 0);
-        context->VSSetShader(_quadVertexShader, nullptr, 0);
-        context->PSSetShader(_quadPixelShader, nullptr, 0);
+        context->VSSetShader(_quadVertexShader.Get(), nullptr, 0);
+        context->PSSetShader(_quadPixelShader.Get(), nullptr, 0);
         context->PSSetShaderResources(0, 1, &texture);
-        context->PSSetSamplers(0, 1, &_atlasSampler);
-        context->RSSetState(_quadRasterizer);
+        context->PSSetSamplers(0, 1, _atlasSampler.GetAddressOf());
+        context->RSSetState(_quadRasterizer.Get());
         FLOAT blendFactor[4] = {};
-        context->OMSetBlendState(_quadBlend, blendFactor, 0xFFFFFFFF);
+        context->OMSetBlendState(_quadBlend.Get(), blendFactor, 0xFFFFFFFF);
 
-        drawQuadVertices(submitFrame, _quadDepthStencil, occludedVertices, vertices.size());
+        drawQuadVertices(submitFrame, _quadDepthStencil.Get(), occludedVertices, vertices.size());
     }
 
     /**
@@ -372,9 +352,6 @@ float4 main(PS_INPUT input) : SV_Target {
         if (!request) {
             return;
         }
-        if (_captureCopied && _captureCopied->staging) {
-            _captureCopied->staging->Release();
-        }
         _captureCopied.reset();
 
         D3D11_TEXTURE2D_DESC desc{};
@@ -383,11 +360,11 @@ float4 main(PS_INPUT input) : SV_Target {
         desc.BindFlags = 0;
         desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
         desc.MiscFlags = 0;
-        if (FAILED(device->CreateTexture2D(&desc, nullptr, &request->staging))) {
+        if (FAILED(device->CreateTexture2D(&desc, nullptr, request->staging.GetAddressOf()))) {
             request->promise.set_exception(std::make_exception_ptr(std::runtime_error("the texture to read the canvases back could not be created")));
             return;
         }
-        context->CopyResource(request->staging, target.texture);
+        context->CopyResource(request->staging.Get(), target.texture.Get());
         request->capture = { .width = target.width, .height = target.height, .dedicated = dedicated, .rgba = {} };
         _captureCopied = std::move(request);
     }
@@ -403,7 +380,7 @@ float4 main(PS_INPUT input) : SV_Target {
         }
         auto& request = *_captureCopied;
         D3D11_MAPPED_SUBRESOURCE mapped{};
-        const HRESULT hr = context->Map(request.staging, 0, D3D11_MAP_READ, D3D11_MAP_FLAG_DO_NOT_WAIT, &mapped);
+        const HRESULT hr = context->Map(request.staging.Get(), 0, D3D11_MAP_READ, D3D11_MAP_FLAG_DO_NOT_WAIT, &mapped);
         if (hr == DXGI_ERROR_WAS_STILL_DRAWING) {
             return;
         }
@@ -414,12 +391,11 @@ float4 main(PS_INPUT input) : SV_Target {
             for (int row = 0; row < capture.height; ++row) {
                 std::memcpy(capture.rgba.data() + rowBytes * row, static_cast<const std::uint8_t*>(mapped.pData) + static_cast<std::size_t>(mapped.RowPitch) * row, rowBytes);
             }
-            context->Unmap(request.staging, 0);
+            context->Unmap(request.staging.Get(), 0);
             request.promise.set_value(std::move(capture));
         } else {
             request.promise.set_exception(std::make_exception_ptr(std::runtime_error(std::format("the canvases could not be read back (0x{:08X})", static_cast<unsigned>(hr)))));
         }
-        request.staging->Release();
         _captureCopied.reset();
     }
 
@@ -459,15 +435,15 @@ float4 main(PS_INPUT input) : SV_Target {
                 continue;
             }
             constexpr FLOAT transparent[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
-            context->OMSetRenderTargets(1, &target.rtv, nullptr);
-            context->ClearRenderTargetView(target.rtv, transparent);
+            context->OMSetRenderTargets(1, target.rtv.GetAddressOf(), nullptr);
+            context->ClearRenderTargetView(target.rtv.Get(), transparent);
             _drawContext = context;
             ImGui_ImplDX11_RenderDrawData(&pass.drawData->drawData);
             _drawContext = nullptr;
             if (&pass == &passes.front()) {
                 copyForCapture(submitFrame.device, context, target, pass.target == PassTarget::Dedicated);
             }
-            drawn.emplace_back(&pass, target.srv);
+            drawn.emplace_back(&pass, target.srv.Get());
         }
         if (drawn.empty()) {
             return;
@@ -507,26 +483,28 @@ float4 main(PS_INPUT input) : SV_Target {
     {
         const auto& renderer = get();
         if (renderer._drawContext) {
-            renderer._drawContext->PSSetShader(renderer._srgbImagePixelShader, nullptr, 0);
+            renderer._drawContext->PSSetShader(renderer._srgbImagePixelShader.Get(), nullptr, 0);
         }
     }
 
     /**
      * Create the quad pipeline and register the draw callback on the draw host (idempotent). False while the D3D
-     * device, or in VR the OpenVR compositor, is unavailable - safe to retry every frame from the game thread.
+     * device, or in VR the OpenVR compositor, is unavailable - safe to retry every frame from the game thread. A
+     * pipeline that could not be created is not tried again.
      */
     bool Renderer::ensureInstalled()
     {
+        if (_initFailed) {
+            return false;
+        }
         if (!_installed) {
             auto* device = render::getDevice();
             if (!device) {
                 return false;
             }
             if (!createDeviceObjects(device)) {
-                if (!_loggedInitFailed) {
-                    _loggedInitFailed = true;
-                    logger::error("D3D initialization failed; ImGui canvases disabled");
-                }
+                _initFailed = true;
+                logger::error("D3D initialization failed; ImGui canvases disabled for this session");
                 return false;
             }
             _installed = true;
