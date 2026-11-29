@@ -44,7 +44,7 @@ namespace f4cf::vrui
      */
     void UIUtils::triggerInteractionHeptic(const bool primaryHand)
     {
-        input::VRHaptics.trigger(primaryHand ? input::Hand::Primary : input::Hand::Offhand, input::HapticPattern::Click);
+        input::haptics().trigger(primaryHand ? input::Hand::Primary : input::Hand::Offhand, input::HapticPattern::Click);
     }
 
     /**

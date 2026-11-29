@@ -267,14 +267,14 @@ namespace f4cf::game
         // Suppress bindings that just entered the zone.
         for (const auto& binding : desired) {
             if (!containsSuppression(_suppressedBindings, binding)) {
-                input::VRControllersSuppress.suppress(_sphereKey, binding);
+                input::suppressor().suppress(_sphereKey, binding);
             }
         }
 
         // Release bindings that left the zone (no longer desired).
         for (const auto& binding : _suppressedBindings) {
             if (!containsSuppression(desired, binding)) {
-                input::VRControllersSuppress.release(_sphereKey, binding);
+                input::suppressor().release(_sphereKey, binding);
             }
         }
 
@@ -287,7 +287,7 @@ namespace f4cf::game
      */
     void WandActivationSphere::resetInteraction()
     {
-        input::VRControllersSuppress.release(_sphereKey);
+        input::suppressor().release(_sphereKey);
         _suppressedBindings.clear();
         _hapticFired = false;
     }
@@ -302,7 +302,7 @@ namespace f4cf::game
         if (!_hapticFired) {
             _hapticFired = true;
             if (pattern) {
-                input::VRHaptics.trigger(hand, *pattern);
+                input::haptics().trigger(hand, *pattern);
             }
         }
     }
@@ -314,7 +314,7 @@ namespace f4cf::game
     void WandActivationSphere::triggerActivation(const input::Hand hand, const std::optional<input::HapticPattern> pattern)
     {
         if (pattern) {
-            input::VRHaptics.trigger(hand, *pattern);
+            input::haptics().trigger(hand, *pattern);
         }
         _lastActivationTime = common::nowMillis();
     }

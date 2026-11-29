@@ -136,7 +136,7 @@ namespace f4cf::imgui::internal
                     return false;
                 }
                 _registered = true;
-                _name = std::format("F4CF_{}_Input", g_mod ? g_mod->getName() : std::string("F4CF"));
+                _name = std::format("F4CF_{}_Input", ModBase::tryGet() ? ModBase::tryGet()->getName() : std::string("F4CF"));
                 _usable = game::registerHiddenMenu(_name, &InputMenu::create);
                 if (!_usable) {
                     logger::error("The canvases take no input on flat: menu {} is not ours", _name);

@@ -24,7 +24,7 @@ namespace f4cf::input
      * StartHaptics/UpdateHaptics). Pulses are scaled to the measured frame delta so a given
      * intensity holds the same duty cycle - and therefore the same feel - at any frame rate.
      *
-     * Driven by the framework (GameRuntimeVR.cpp): update() is called every frame alongside VRControllers.update(), advancing
+     * Driven by the framework (GameRuntimeVR.cpp): update() is called every frame alongside controllers().update(), advancing
      * each hand's active pattern and firing that frame's pulse. trigger() also fires the first pulse
      * immediately so one-frame feedback (e.g. a Tick) never gets lost. A new trigger on a hand
      * replaces whatever was playing on it. Main thread only.
@@ -32,6 +32,8 @@ namespace f4cf::input
     class VRControllersHaptic
     {
     public:
+        static VRControllersHaptic& get();
+
         // Driven each frame by the framework; advances active patterns and fires the frame's pulses.
         void update(bool isLeftHanded);
 
@@ -59,6 +61,8 @@ namespace f4cf::input
         bool isPlaying(vr::ETrackedControllerRole hand) const;
 
     private:
+        VRControllersHaptic() = default;
+
         // Active pattern playback state for one physical controller.
         struct Playback
         {
@@ -88,6 +92,11 @@ namespace f4cf::input
         float _lastUpdateTime = 0.0f;
     };
 
-    // Global singleton instance, matching the VRControllers convention.
-    inline VRControllersHaptic VRHaptics; // NOLINT(clang-diagnostic-unique-object-duplication)
+    /**
+     * The controllers' haptics player, as VRControllersHaptic::get().
+     */
+    inline VRControllersHaptic& haptics()
+    {
+        return VRControllersHaptic::get();
+    }
 }

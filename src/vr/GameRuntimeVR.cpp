@@ -61,12 +61,11 @@ namespace f4cf
     }
 
     /**
-     * The VR UI's manager, the controller input's devbench action, and the overlay's D3D resources when the mod asked for
+     * The controller input's devbench action, and the overlay's D3D resources when the mod asked for
      * them early: the game's device is up by the main menu.
      */
     void GameRuntime::onGameLoaded(const bool preloadRendering)
     {
-        vrui::initUIManager();
         devbench::internal::addFrameworkAction({ "input",
             "the controller input suppressed or inverted now, so the game and other mods do not see it as it is: each owner (a "
             "part of this mod that suppresses input, as ImGuiPointer) with its buttons, axes and invertedAxes per physical hand, "
@@ -75,7 +74,7 @@ namespace f4cf
             nlohmann::json::object(),
             [](const nlohmann::json&) {
                 // game thread: only the game thread changes what is suppressed
-                return input::VRControllersSuppress.toJson();
+                return input::suppressor().toJson();
             } });
         if (preloadRendering) {
             render::PrimitiveDrawRenderer::preload();
@@ -87,9 +86,9 @@ namespace f4cf
      */
     void GameRuntime::onGameSessionLoaded()
     {
-        input::VRControllers.reset();
-        input::VRControllersSuppress.reset();
-        input::VRHaptics.reset();
+        input::controllers().reset();
+        input::suppressor().reset();
+        input::haptics().reset();
     }
 
     /**
@@ -105,9 +104,9 @@ namespace f4cf
         }
 
         const bool leftHanded = RE::VRSettings::IsLeftHandedMode();
-        input::VRControllers.update(leftHanded);
-        input::VRControllersSuppress.update(leftHanded);
-        input::VRHaptics.update(leftHanded);
+        input::controllers().update(leftHanded);
+        input::suppressor().update(leftHanded);
+        input::haptics().update(leftHanded);
         game::WandMovement::onFrameStart();
         debug::DebugDraw::onFrameStart();
     }
@@ -117,9 +116,7 @@ namespace f4cf
      */
     void GameRuntime::beforeModUpdate()
     {
-        if (vrui::g_uiManager) {
-            vrui::g_uiManager->onFrameStart();
-        }
+        vrui::uiManager().onFrameStart();
     }
 
     /**
@@ -128,9 +125,7 @@ namespace f4cf
      */
     void GameRuntime::afterModUpdate(ConfigBase& config)
     {
-        if (vrui::g_uiManager) {
-            vrui::g_uiManager->onFrameUpdate();
-        }
+        vrui::uiManager().onFrameUpdate();
         debug::DebugAdjuster::onFrameUpdate(config);
     }
 

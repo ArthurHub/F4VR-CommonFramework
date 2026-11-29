@@ -62,6 +62,8 @@ namespace f4cf::input
     class VRControllersManager
     {
     public:
+        static VRControllersManager& get();
+
         /**
          * Adjusts a physical controller's freshly polled state before press/hold/tap tracking sees it.
          * Called on the main thread from update(), once per controller per frame.
@@ -125,13 +127,15 @@ namespace f4cf::input
         float getControllerRelativeHeading(Hand primaryHand) const;
         float getControllerRelativeHeading(vr::ETrackedControllerRole hand) const;
 
-        // Convenience forwarders to VRHaptics (see VRControllersHaptic.h); prefer VRHaptics directly
+        // Convenience forwarders to haptics() (see VRControllersHaptic.h); prefer haptics() directly
         // for the pattern library (HapticPattern) and playback control.
         static void triggerHaptic(Hand primaryHand, float durationSeconds = 0.1f, float intensity = 0.3f);
         static void triggerHaptic(vr::ETrackedControllerRole hand, float durationSeconds = 0.2f, float intensity = 0.3f);
         static float getHMDHeading();
 
     private:
+        VRControllersManager() = default;
+
         // Internal state for one controller (left or right)
         struct ControllerState
         {
@@ -177,6 +181,11 @@ namespace f4cf::input
         float _debounceCooldown = 0.1f; // default 100 ms
     };
 
-    // Global singleton instance for convenient access
-    inline VRControllersManager VRControllers; // NOLINT(clang-diagnostic-unique-object-duplication)
+    /**
+     * The controllers' input, as VRControllersManager::get().
+     */
+    inline VRControllersManager& controllers()
+    {
+        return VRControllersManager::get();
+    }
 }

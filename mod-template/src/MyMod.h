@@ -28,6 +28,6 @@ namespace my_mod
         std::uint32_t _headHolds = 0;
     };
 
-    // The mod's one instance: constructing it sets f4cf::g_mod, which the F4SE exports call
+    // The mod's one instance: constructing it makes it ModBase::get(), which the F4SE exports call
     inline MyMod g_myMod;
 }

@@ -28,7 +28,7 @@ namespace f4cf::game
             const auto& rotation = wand->world.rotate;
             invert = rotation.entry[1][0] * worldForward.x + rotation.entry[1][1] * worldForward.y < 0.0f;
         }
-        input::VRControllersSuppress.setAxisInverted(key, input::Hand::Offhand, input::Axis::Thumbstick, invert);
+        input::suppressor().setAxisInverted(key, input::Hand::Offhand, input::Axis::Thumbstick, invert);
     }
 
     /**
@@ -40,7 +40,7 @@ namespace f4cf::game
         ++_frame;
         for (auto it = _lastCallFrame.begin(); it != _lastCallFrame.end();) {
             if (it->second + 1 < _frame) {
-                input::VRControllersSuppress.setAxisInverted(it->first, input::Hand::Offhand, input::Axis::Thumbstick, false);
+                input::suppressor().setAxisInverted(it->first, input::Hand::Offhand, input::Axis::Thumbstick, false);
                 it = _lastCallFrame.erase(it);
             } else {
                 ++it;

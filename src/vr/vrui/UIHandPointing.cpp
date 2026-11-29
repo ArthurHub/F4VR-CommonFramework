@@ -79,7 +79,7 @@ namespace f4cf::vrui
         FRIKHandPoseApi findFRIKHandPoseApi()
         {
             FRIKHandPoseApi frik;
-            frik.tag = g_mod->getName() + "_UI";
+            frik.tag = ModBase::get().getName() + "_UI";
 
             const auto frikDll = GetModuleHandleA("FRIK.dll");
             if (!frikDll) {

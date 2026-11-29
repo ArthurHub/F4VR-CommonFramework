@@ -25,7 +25,7 @@ namespace
                  path,
                  "Data\\" + relPath,
                  "Data\\Meshes\\" + relPath,
-                 "Data\\Meshes\\" + g_mod->getName() + "\\" + relPath,
+                 "Data\\Meshes\\" + ModBase::get().getName() + "\\" + relPath,
              }) {
             if (std::filesystem::exists(candidate)) {
                 return candidate;
@@ -397,7 +397,7 @@ namespace f4cf::game
         const auto firstReal = given.find_first_not_of("/\\");
         const std::string relative = firstReal == std::string::npos ? given : given.substr(firstReal);
 
-        for (const auto& candidate : { given, "Data\\" + relative, "Data\\Textures\\" + relative, "Data\\Textures\\" + g_mod->getName() + "\\" + relative }) {
+        for (const auto& candidate : { given, "Data\\" + relative, "Data\\Textures\\" + relative, "Data\\Textures\\" + ModBase::get().getName() + "\\" + relative }) {
             std::error_code error;
             if (std::filesystem::exists(candidate, error)) {
                 return candidate;

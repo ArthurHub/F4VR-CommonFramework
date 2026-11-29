@@ -79,6 +79,9 @@ namespace f4cf
         ModBase(std::string_view name, std::string_view version, ConfigBase* config, Settings settings = {});
         virtual ~ModBase() = default;
 
+        static ModBase& get();
+        static ModBase* tryGet();
+
         const std::string& getName() const;
         const std::string& getVersion() const;
         ConfigBase* getConfig() const;
@@ -119,6 +122,9 @@ namespace f4cf
         const F4SE::MessagingInterface* _messaging = nullptr;
 
     private:
+        // the mod of the DLL, which its constructor registers
+        inline static ModBase* _instance = nullptr;
+
         // the mod's name (its log, its devbench tool, its Mods Config FO4 VR client and its folders), the version reported
         // to F4SE, and its config, one object for the mod's life
         std::string _name;
@@ -128,7 +134,4 @@ namespace f4cf
         // Mods Config FO4 VR's live preview of the mod's config, while the mod is its client and has a config
         std::optional<modsconfig::ConfigPreviews> _configPreviews;
     };
-
-    // The ONE global to rule them ALL
-    inline ModBase* g_mod;
 }

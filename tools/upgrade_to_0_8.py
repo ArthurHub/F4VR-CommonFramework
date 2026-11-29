@@ -12,6 +12,9 @@ Upgrades a mod's sources to F4VR-CommonFramework 0.8.0's layout (docs/upgrading-
   arguments the Settings struct's designated initializers
 - vrui::F4VR_PANEL_STYLE and F4VR_BUTTON_STYLE are F4CF_PANEL_STYLE and F4CF_BUTTON_STYLE, and render::SubmitFrame and
   SubmitDrawCallback are DrawFrame and DrawCallback
+- the global singletons are their facades: input::VRControllers, VRHaptics and VRControllersSuppress are
+  input::controllers(), haptics() and suppressor(), vrui::g_uiManager-> is vrui::uiManager()., g_mod-> is
+  ModBase::get().
 - the mod's CMakeLists.txt finds the framework by src/core/ModBase.h, and its CMake files link the F4CF:: targets
 
     python external/F4VR-CommonFramework/tools/upgrade_to_0_8.py <mod root>
@@ -178,6 +181,12 @@ NAMESPACES = [
     (re.compile(r"\bF4VR_BUTTON_STYLE\b"), "F4CF_BUTTON_STYLE"),
     (re.compile(r"\bSubmitFrame\b"), "DrawFrame"),
     (re.compile(r"\bSubmitDrawCallback\b"), "DrawCallback"),
+    # the global singletons, each a class of one instance with a short facade, qualified as written or by its namespace
+    (re.compile(r"\b((?:f4cf::)?input::)?VRControllersSuppress\b"), lambda m: (m.group(1) or "input::") + "suppressor()"),
+    (re.compile(r"\b((?:f4cf::)?input::)?VRControllers\b"), lambda m: (m.group(1) or "input::") + "controllers()"),
+    (re.compile(r"\b((?:f4cf::)?input::)?VRHaptics\b"), lambda m: (m.group(1) or "input::") + "haptics()"),
+    (re.compile(r"\b((?:f4cf::)?vrui::)?g_uiManager\b(->)?"), lambda m: (m.group(1) or "vrui::") + "uiManager()" + ("." if m.group(2) else "")),
+    (re.compile(r"\b(?:f4cf::)?g_mod\b(->)?"), lambda m: "ModBase::get()" + ("." if m.group(1) else "")),
 ]
 
 # the CMake targets a mod links, in its CMakeLists.txt files and cmake/*.cmake

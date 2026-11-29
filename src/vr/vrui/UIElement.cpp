@@ -265,7 +265,7 @@ namespace f4cf::vrui
      */
     UIInteractionFinger UIElement::getInteractionFingerTip(const RE::NiPoint3& worldPosition, const std::optional<bool> keepPrimaryHand) const
     {
-        return g_uiManager->getInteractionFingerTip(_attachNode.get(), worldPosition, keepPrimaryHand);
+        return uiManager().getInteractionFingerTip(_attachNode.get(), worldPosition, keepPrimaryHand);
     }
 
     /**
@@ -286,9 +286,9 @@ namespace f4cf::vrui
             // what the other finger was to the pressable says nothing about this one
             state = { .primaryHand = finger.primaryHand };
         }
-        const auto proximity = g_uiManager->isGameMenuTakingInput()
+        const auto proximity = uiManager().isGameMenuTakingInput()
                                    ? UIFingerProximity::Away
-                                   : getFingerProximity(state, g_uiManager->isHandFromBehind(finger.primaryHand), finger.position, worldPosition, worldForward);
+                                   : getFingerProximity(state, uiManager().isHandFromBehind(finger.primaryHand), finger.position, worldPosition, worldForward);
         state.interacting = proximity == UIFingerProximity::Interacting;
         context->markFingerProximity(finger.primaryHand, proximity);
         return finger.position;

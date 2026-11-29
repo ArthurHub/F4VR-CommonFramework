@@ -79,7 +79,7 @@ Each subsystem's README is canonical for its API and behavior. Update it with th
 
 Each area is in `src/core/`, and its runtime-specific files in the same area under `src/vr/` or `src/flat/`; a mod
 includes a header by its path under `src/` (`core/imgui/ImGuiCanvas.h`). `PCH.h` does `using namespace f4cf;`. A
-mod derives from `ModBase` (global `f4cf::g_mod`) and
+mod derives from `ModBase` (its one instance `ModBase::get()`) and
 overrides `onModLoaded` (F4SE load: Papyrus, hooks), `onGameLoaded` (once), `onGameSessionLoaded`
 (each new game and save load) and `onFrameUpdate` (every frame).
 
@@ -88,8 +88,8 @@ overrides `onModLoaded` (F4SE load: Papyrus, hooks), `onGameLoaded` (once), `onG
 | `src/core/ModBase.*`, `core/Logger.h` | `f4cf`, `f4cf::logger` | Lifecycle, `ModBase::Settings`, spdlog logging | [src/README.md](src/README.md) |
 | `src/core/GameRuntime.h`, `core/MainLoopHook.h` | `f4cf` | What `ModBase` does per game (`vr/GameRuntimeVR.cpp`, `flat/GameRuntimeFlat.cpp`), the frame hook at the site it gives | [src/README.md](src/README.md) |
 | `src/core/config/` | `f4cf`, `f4cf::config` | `ConfigBase`: TOML load/save, hot-reload, overrides, migration | [src/core/config/README.md](src/core/config/README.md), [docs/debug-config.md](docs/debug-config.md) |
-| `src/vr/input/`, `core/input/` | `f4cf::input` | VR: controller input (`VRControllers`), suppression (`VRControllersSuppress`), haptics (`VRHaptics`); both: the bindings and haptic patterns as values | [src/vr/input/README.md](src/vr/input/README.md), [docs/input-binding.md](docs/input-binding.md) |
-| `src/vr/vrui/` | `f4cf::vrui` | VR UI: drawn panels and buttons, layout, `g_uiManager`, binding prompts | [src/vr/vrui/README.md](src/vr/vrui/README.md) |
+| `src/vr/input/`, `core/input/` | `f4cf::input` | VR: controller input (`input::controllers()`), suppression (`input::suppressor()`), haptics (`input::haptics()`); both: the bindings and haptic patterns as values | [src/vr/input/README.md](src/vr/input/README.md), [docs/input-binding.md](docs/input-binding.md) |
+| `src/vr/vrui/` | `f4cf::vrui` | VR UI: drawn panels and buttons, layout, `vrui::uiManager()`, binding prompts | [src/vr/vrui/README.md](src/vr/vrui/README.md) |
 | `src/core/render/` | `f4cf::render` | Overlay drawing: the draw callbacks, the text font, textures; VR's shared Submit hook, primitives and scene-depth occlusion; flat's host in the UI pass | [src/core/render/README.md](src/core/render/README.md), [docs/tech/scene-depth-occlusion.md](docs/tech/scene-depth-occlusion.md) |
 | `src/core/imgui/` | `f4cf::imgui` | Dear ImGui canvases on world-space quads, the wand pointer, the VR keyboard; on flat, canvases on the screen with the game's cursor | [src/core/imgui/README.md](src/core/imgui/README.md), [docs/tech/vr-keyboard.md](docs/tech/vr-keyboard.md) |
 | `src/core/imgui/controls/` | `f4cf::imgui::controls` | A panel's small controls in one look: text, marks and icons, frames, in the `imgui::Theme`; their targets for devbench | [src/core/imgui/controls/README.md](src/core/imgui/controls/README.md) |
@@ -114,7 +114,7 @@ Most bugs here come from running code on the wrong **thread** or from a **lifeti
   setter's, so it only reads values. Engine work after a load goes in a
   `subscribeForConfigChangedEvent` callback, which runs on the game thread.
 - **OpenVR thread**: the input suppression hook runs there and reads one atomic mask.
-  `VRControllersSuppress` `suppress`/`release`/`reset` are game thread calls, and nothing on that hook
+  `input::suppressor()` `suppress`/`release`/`reset` are game thread calls, and nothing on that hook
   calls F4SE or CommonLibF4.
 - **devbench listener thread**: actions run on the game thread by default. `RunOn::Listener`
   actions and the state provider touch no game or mod state, and the state struct holds plain values,

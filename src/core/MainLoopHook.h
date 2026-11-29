@@ -28,7 +28,7 @@ namespace f4cf::main_hook
          */
         inline void onGameFrameUpdateHook(const std::uint64_t rcx)
         {
-            g_mod->onFrameUpdateSafe();
+            ModBase::get().onFrameUpdateSafe();
             _hookFuncOriginal(rcx);
         }
     }

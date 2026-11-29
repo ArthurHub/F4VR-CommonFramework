@@ -20,7 +20,7 @@
 namespace f4cf
 {
     /**
-     * The one mod of the DLL, which g_mod points to from here on: its name, the version reported to F4SE, its config and
+     * The one mod of the DLL, which ModBase::get() answers from here on: its name, the version reported to F4SE, its config and
      * how the framework runs it. An empty f4seName or logFileName is the mod's name.
      */
     ModBase::ModBase(const std::string_view name, const std::string_view version, ConfigBase* config, Settings settings)
@@ -29,8 +29,8 @@ namespace f4cf
           _version(version),
           _config(config)
     {
-        if (g_mod) {
-            throw std::runtime_error("mod already initialized for " + g_mod->_name);
+        if (_instance) {
+            throw std::runtime_error("mod already initialized for " + _instance->_name);
         }
         if (_settings.f4seName.empty()) {
             _settings.f4seName = _name;
@@ -38,7 +38,25 @@ namespace f4cf
         if (_settings.logFileName.empty()) {
             _settings.logFileName = _name;
         }
-        g_mod = this;
+        _instance = this;
+    }
+
+    /**
+     * The mod of the DLL, the subclass of ModBase its constructor made. Called before the mod is constructed, as from
+     * another static's constructor, it has no mod to answer.
+     */
+    ModBase& ModBase::get()
+    {
+        return *_instance;
+    }
+
+    /**
+     * The mod of the DLL, or null before its constructor ran and in a test without one: for the framework's code that
+     * can run then.
+     */
+    ModBase* ModBase::tryGet()
+    {
+        return _instance;
     }
 
     const std::string& ModBase::getName() const
@@ -307,21 +325,21 @@ namespace f4cf
             return;
         }
 
-        if (msg->type == F4SE::MessagingInterface::kPostLoad && g_mod->_settings.modsConfigClient) {
+        if (msg->type == F4SE::MessagingInterface::kPostLoad && ModBase::get()._settings.modsConfigClient) {
             // every plugin's DLL is loaded by now, Mods Config FO4 VR's too
-            g_mod->setupModsConfigClient();
+            ModBase::get().setupModsConfigClient();
         }
 
         if (msg->type == F4SE::MessagingInterface::kGameLoaded) {
             // One time event fired after all plugins are loaded and game is full in main menu
             logger::info("F4SE game loaded message...");
-            g_mod->onGameLoadedInner();
+            ModBase::get().onGameLoadedInner();
         }
 
         if (msg->type == F4SE::MessagingInterface::kPostLoadGame || msg->type == F4SE::MessagingInterface::kNewGame) {
             // If a game is loaded or a new game started re-initialize mod for clean slate
             logger::info("F4SE new game or save loaded message...");
-            g_mod->onGameSessionLoadedInner();
+            ModBase::get().onGameSessionLoadedInner();
         }
     }
 

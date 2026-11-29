@@ -89,7 +89,7 @@ Two further notes on reaching into these structures:
 
 ```cpp
 // Once per frame, from wherever the turn should be available:
-const auto thumbstick = input::VRControllers.getThumbstickValue(input::Hand::Primary);
+const auto thumbstick = input::controllers().getThumbstickValue(input::Hand::Primary);
 game::PlayerRotation::turnByThumbstick(thumbstick.x);
 ```
 

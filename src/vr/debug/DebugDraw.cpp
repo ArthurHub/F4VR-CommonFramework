@@ -522,7 +522,7 @@ namespace f4cf::debug
      */
     void DebugDraw::handleToggleHotkey(const input::InputBinding& toggleBinding)
     {
-        if (toggleBinding.isEnabled() && input::VRControllers.check(toggleBinding)) {
+        if (toggleBinding.isEnabled() && input::controllers().check(toggleBinding)) {
             _enabledOverride = !effectiveEnabled();
             refreshAppendActive();
             logger::info("DebugDraw: hotkey toggled overlay {}", effectiveEnabled() ? "ON" : "OFF");
@@ -699,7 +699,7 @@ namespace f4cf::debug
             return;
         }
         F4CF_PERF_FUNCTION();
-        const auto* config = g_mod ? g_mod->getConfig() : nullptr;
+        const auto* config = ModBase::tryGet() ? ModBase::tryGet()->getConfig() : nullptr;
         if (!config) {
             return;
         }

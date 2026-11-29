@@ -20,7 +20,7 @@ namespace f4cf::imgui
 {
     namespace
     {
-        // the owner the wands are hidden from the game under (input::VRControllersSuppress)
+        // the owner the wands are hidden from the game under (input::suppressor())
         constexpr std::string_view SUPPRESS_KEY = "ImGuiPointer";
 
         // A press ends when its trigger is back under this, of 1 for a full pull. The game takes a pull from
@@ -230,8 +230,8 @@ namespace f4cf::imgui
             .valid = true,
             .origin = ray.translate,
             .direction = ray.rotate.Transpose() * RE::NiPoint3(0.0f, 1.0f, 0.0f), // the codebase's local->world convention
-            .down = input::VRControllers.isPressHeldDown(hand, vr::k_EButton_SteamVR_Trigger) ||
-                    (pressing && input::VRControllers.getAxisValue(hand, input::Axis::Trigger).x > TRIGGER_REST),
+            .down = input::controllers().isPressHeldDown(hand, vr::k_EButton_SteamVR_Trigger) ||
+                    (pressing && input::controllers().getAxisValue(hand, input::Axis::Trigger).x > TRIGGER_REST),
         };
     }
 
@@ -300,13 +300,13 @@ namespace f4cf::imgui
         if (!primary && !offhand) {
             if (_suppressing) {
                 _suppressing = false;
-                input::VRControllersSuppress.release(SUPPRESS_KEY);
+                input::suppressor().release(SUPPRESS_KEY);
             }
             return;
         }
         _suppressing = true;
-        input::VRControllersSuppress.setAllSuppressed(SUPPRESS_KEY, input::Hand::Primary, primary);
-        input::VRControllersSuppress.setAllSuppressed(SUPPRESS_KEY, input::Hand::Offhand, offhand);
+        input::suppressor().setAllSuppressed(SUPPRESS_KEY, input::Hand::Primary, primary);
+        input::suppressor().setAllSuppressed(SUPPRESS_KEY, input::Hand::Offhand, offhand);
     }
 
     /**
@@ -320,7 +320,7 @@ namespace f4cf::imgui
         if (_style.scrollSpeed <= 0.0f) {
             return 0.0f;
         }
-        const auto push = input::VRControllers.getThumbstickValue(primaryHand ? input::Hand::Primary : input::Hand::Offhand);
+        const auto push = input::controllers().getThumbstickValue(primaryHand ? input::Hand::Primary : input::Hand::Offhand);
         return internal::scrollFromThumbstick(push.x, push.y, SCROLL_DEAD_ZONE) * _style.scrollSpeed / LINES_PER_WHEEL_STEP * deltaSeconds;
     }
 

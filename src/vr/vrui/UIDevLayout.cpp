@@ -31,7 +31,7 @@ namespace f4cf::vrui
      */
     void UIDevLayout::onFrameUpdate(const std::vector<std::shared_ptr<UIElement>>& rootElements)
     {
-        if (!g_mod->getConfig()->debug.vruiDevLayout) {
+        if (!ModBase::get().getConfig()->debug.vruiDevLayout) {
             if (_active) {
                 stop();
             }
@@ -60,7 +60,7 @@ namespace f4cf::vrui
      */
     std::filesystem::path UIDevLayout::filePath()
     {
-        std::filesystem::path path(g_mod->getConfig()->getConfigFilePath());
+        std::filesystem::path path(ModBase::get().getConfig()->getConfigFilePath());
         path.replace_filename(path.stem().string() + FILE_NAME_SUFFIX);
         return path;
     }

@@ -209,7 +209,7 @@ namespace f4cf::vrui
         const auto fingerTip = findIndexFingerTip(primaryHand, wandNode->world.translate);
         const RE::NiPoint3 position = fingerTip ? *fingerTip : getWandPressPoint(primaryHand, wandNode->world);
 
-        if (!fingerTip || g_mod->getConfig()->debug.vruiShowFingerTip) {
+        if (!fingerTip || ModBase::get().getConfig()->debug.vruiShowFingerTip) {
             // under the UI node of the hand, where the framework attaches all it draws on a hand: a mesh attached to the
             // controller node itself is drawn in an interior cell but not outside
             const auto uiNode = primaryHand ? UIUtils::getPrimaryWandAttachNode() : UIUtils::getOffhandWandAttachNode();

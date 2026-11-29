@@ -84,18 +84,18 @@ namespace my_mod
         void onFrameUpdate() override;                              // every frame
     };
 
-    inline MyMod g_myMod; // constructing it sets f4cf::g_mod
+    inline MyMod g_myMod; // constructing it makes it ModBase::get()
 }
 
 // MyMod.cpp
 extern "C" DLLEXPORT bool F4SEAPI F4SEPlugin_Query(const F4SE::QueryInterface* f4se, F4SE::PluginInfo* info)
 {
-    return g_mod->onF4SEPluginQuery(f4se, info);
+    return ModBase::get().onF4SEPluginQuery(f4se, info);
 }
 
 extern "C" DLLEXPORT bool F4SEAPI F4SEPlugin_Load(const F4SE::LoadInterface* f4se)
 {
-    return g_mod->onF4SEPluginLoad(f4se); // logging and config, then onModLoaded
+    return ModBase::get().onF4SEPluginLoad(f4se); // logging and config, then onModLoaded
 }
 ```
 
@@ -169,10 +169,10 @@ VR-only files of the game utilities, beside `core/game/`. A header is included b
         ├── Logger ............ logger::info("...") etc.
         │
         └── onFrameUpdate()  ◄── MainLoopHook (game frame)
-              ├── input::VRControllers ........... read controller input
-              ├── input::VRControllersSuppress ... hide input from the game
-              ├── input::VRHaptics ............... haptic patterns
-              ├── vrui::g_uiManager ............. the VR UI
+              ├── input::controllers() ........... read controller input
+              ├── input::suppressor() ............ hide input from the game
+              ├── input::haptics() ............... haptic patterns
+              ├── vrui::uiManager() .............. the VR UI
               ├── imgui::UIImGuiPanel ........... Dear ImGui inside that UI
               ├── debug::dd() ................... debug draw
               └── game::* / common::* ........... game state and math
@@ -184,8 +184,8 @@ VR-only files of the game utilities, beside `core/game/`. A header is included b
 ## Conventions
 
 - **Namespaces:** the root is `f4cf`, each subsystem nested in it.
-- **Globals,** one each by design: `f4cf::g_mod`, `input::VRControllers`, `input::VRControllersSuppress`,
-  `input::VRHaptics`, `vrui::g_uiManager`.
+- **One instance each,** by the rule in [CLAUDE.md](../CLAUDE.md#code-style): `ModBase::get()`, `input::controllers()`,
+  `input::suppressor()`, `input::haptics()`, `vrui::uiManager()`, `debug::dd()`.
 - **Style:** clang-format (180 columns, 4-space indent, CRLF), applied by
   `pre-commit run --files <changed files>`.
 - **Addresses:** the framework has none of its own. A game function, global or hook site it needs goes

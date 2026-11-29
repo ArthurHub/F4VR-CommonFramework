@@ -152,7 +152,7 @@ namespace hello_vr
     {
         // ... the player check and the head gesture stay as they are ...
 
-        if (input::VRControllers.isPressed(input::Hand::Primary, vr::k_EButton_SteamVR_Trigger)) {
+        if (input::controllers().isPressed(input::Hand::Primary, vr::k_EButton_SteamVR_Trigger)) {
             game::showNotification("Hello from HelloVR!");
             logger::info("trigger pressed - greeting shown");
         }
@@ -160,7 +160,7 @@ namespace hello_vr
 }
 ```
 
-- **`VRControllers.isPressed`** is true only on the frame the button goes down, not while it is held.
+- **`input::controllers().isPressed`** is true only on the frame the button goes down, not while it is held.
 - **`Hand::Primary`** is the weapon hand, and follows left-handed mode.
 - **`showNotification`** is the corner message; `showMessagebox` is a modal box.
 - **`logger::sample(3000, ...)`** logs at most once every 3 s.
@@ -220,7 +220,7 @@ runs after a load: [config README](../src/core/config/README.md).
 Every row type is in [the config spec guide](https://github.com/ArthurHub/F4VR-Mods-Config/blob/main/docs/for-mod-authors/README.md).
 
 To make the button configurable too, read an `InputBinding` with `getInputBindingValue` and check it with
-`VRControllers.check(binding)`. Players then rebind it in the config:
+`input::controllers().check(binding)`. Players then rebind it in the config:
 `kGreetButton = { hand = "offhand", type = "longpress", button = "b" }`
 ([bindings](input-binding.md), [`vr/input/`](../src/vr/input/README.md#config-driven-bindings)).
 

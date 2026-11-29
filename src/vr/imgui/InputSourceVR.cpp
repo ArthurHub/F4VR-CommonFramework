@@ -101,7 +101,7 @@ namespace f4cf::imgui::internal
     void InputSource::afterFrame()
     {
         if (const auto pattern = controls::get().pressPulse(); pattern && controls::get().pulsed()) {
-            input::VRHaptics.trigger(pointer().state().primaryHand ? input::Hand::Primary : input::Hand::Offhand, *pattern);
+            input::haptics().trigger(pointer().state().primaryHand ? input::Hand::Primary : input::Hand::Offhand, *pattern);
         }
     }
 
@@ -134,7 +134,7 @@ namespace f4cf::imgui::internal
         if (!state.canvas) {
             return 0.0f;
         }
-        const auto push = input::VRControllers.getThumbstickValue(state.primaryHand ? input::Hand::Primary : input::Hand::Offhand);
+        const auto push = input::controllers().getThumbstickValue(state.primaryHand ? input::Hand::Primary : input::Hand::Offhand);
         return std::abs(push.x) > std::abs(push.y) ? push.x : 0.0f;
     }
 }

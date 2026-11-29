@@ -60,7 +60,7 @@ namespace f4cf::game
      * skeleton / world root node): character creation rebuilds that tree, and a sphere inside it crashes the
      * game.
      *
-     * Input suppression is owner-keyed (input::VRControllersSuppress): every suppress/release this zone
+     * Input suppression is owner-keyed (input::suppressor()): every suppress/release this zone
      * issues is tagged with the key passed at construction, so independent zones never fight over a button.
      * All suppress/release and haptic calls must run on the main thread, as the framework requires.
      */
@@ -194,7 +194,7 @@ namespace f4cf::game
                 }
                 triggerHapticOnce(binding.hand, frame.entryHaptic);
 
-                if (!isCoolingDown() && !handled && input::VRControllers.check(binding) && onActivated(binding)) {
+                if (!isCoolingDown() && !handled && input::controllers().check(binding) && onActivated(binding)) {
                     triggerActivation(binding.hand, activateHaptic);
                     handled = true;
                 }

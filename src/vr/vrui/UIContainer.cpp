@@ -100,7 +100,7 @@ namespace f4cf::vrui
             _box = std::make_shared<UIContainerBox>(_name + "Box");
             _box->setParent(this);
             if (_attachNode) {
-                g_uiManager->attachElement(_box, _attachNode.get());
+                uiManager().attachElement(_box, _attachNode.get());
             }
         }
         _box->setStyle(style);
@@ -123,7 +123,7 @@ namespace f4cf::vrui
             return;
         }
         if (_attachNode) {
-            g_uiManager->detachElement(_box, false);
+            uiManager().detachElement(_box, false);
         }
         _box.reset();
     }
@@ -395,10 +395,10 @@ namespace f4cf::vrui
 
         _attachNode.reset(attachNode);
         if (_box) {
-            g_uiManager->attachElement(_box, attachNode);
+            uiManager().attachElement(_box, attachNode);
         }
         for (const auto& childElm : _childElements) {
-            g_uiManager->attachElement(childElm, attachNode);
+            uiManager().attachElement(childElm, attachNode);
         }
     }
 
@@ -409,10 +409,10 @@ namespace f4cf::vrui
     {
         UIElement::detachFromAttachedNode(releaseSafe);
         if (_box) {
-            g_uiManager->detachElement(_box, releaseSafe);
+            uiManager().detachElement(_box, releaseSafe);
         }
         for (const auto& childElm : _childElements) {
-            g_uiManager->detachElement(childElm, releaseSafe);
+            uiManager().detachElement(childElm, releaseSafe);
         }
     }
 
@@ -424,7 +424,7 @@ namespace f4cf::vrui
         element->setParent(this);
         _childElements.emplace_back(element);
         if (_attachNode) {
-            g_uiManager->attachElement(element, _attachNode.get());
+            uiManager().attachElement(element, _attachNode.get());
         }
     }
 

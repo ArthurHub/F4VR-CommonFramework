@@ -24,6 +24,12 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   given with designated initializers (`{ .trampolineAllocationSize = 64, .setupMainGameLoop = true }`) in place of its
   positional constructors; `getVersion()` beside `getName()` and `getConfig()`. **Upgrading:** `tools/upgrade_to_0_8.py`
   rewrites a `ModBase(Settings(...))` ([upgrading to 0.8](upgrading-to-0.8.md)).
+- **One instance each**: the framework's singletons are classes made on first use, each with `get()` and a short
+  facade: `input::controllers()`, `input::haptics()` and `input::suppressor()` in place of the globals
+  `VRControllers`, `VRHaptics` and `VRControllersSuppress`, `vrui::uiManager()` in place of `g_uiManager`, which
+  exists before the game has loaded and needs no null check, and `ModBase::get()` in place of `g_mod`.
+  **Upgrading:** `tools/upgrade_to_0_8.py` rewrites a mod's uses; a null check of `g_uiManager` is removed by hand
+  ([upgrading to 0.8](upgrading-to-0.8.md)).
 - **devbench's framework actions come with their subsystem**: `snapshot`, `theme` and `targets` from the mod's first
   ImGui canvas, `keyboard` once the ImGui layer is up, `input` from the game's load, so a mod has only the actions of
   what it uses; devbench tells its clients the tool changed. `devbench::argument`, `argString` and `argBool`, which

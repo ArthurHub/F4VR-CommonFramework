@@ -3,7 +3,7 @@
 Namespace: `f4cf::vrui`
 
 An in-world UI: panels and buttons attached to game nodes (a wand, the wrist, the HMD, the world),
-pressed by the player's fingertip. One `UIManager`, `g_uiManager`, owns the tree and runs input and
+pressed by the player's fingertip. One `UIManager`, `vrui::uiManager()`, owns the tree and runs input and
 drawing each frame.
 
 Every element is a panel: no mesh, but text, images and chrome composed at runtime and drawn by
@@ -20,7 +20,7 @@ Every element is a panel: no mesh, but text, images and chrome composed at runti
 | [`UIElement`](UIElement.h) | | The base: position, rotation, scale, visibility, size, children, layout and frame hooks. Also [`UIPadding`](UIElement.h). |
 | [`UIContainer`](UIContainer.h) | `UIElement` | Lays its children out in a row or column, centered or one way. `setBoxStyle` draws a box around them. |
 | [`UIToggleGroupContainer`](UIToggleGroupContainer.h) | `UIContainer` | Radio buttons: one `UIToggleButtonPanel` on at a time. |
-| [`UIManager`](UIManager.h) | | `g_uiManager`: attach and detach, the placement presets, input, drawing. |
+| [`UIManager`](UIManager.h) | | `vrui::uiManager()`: attach and detach, the placement presets, input, drawing. |
 | [`UISkeletonHandler`](UISkeletonHandler.h) | | Reads the skeleton: the index fingertips that press, and the wrist preset's place. |
 | [`setFRIKHandPointing`](UIHandPointing.h) | | Points the pressing hand through FRIK's API. |
 
@@ -41,8 +41,8 @@ Every element is a panel: no mesh, but text, images and chrome composed at runti
 
 ## Quick start
 
-`g_uiManager` exists before `onGameLoaded()`: build the UI there or later, and never call
-`initUIManager()`. A `UIContainer` lays its children out, so nothing is positioned by hand. Keep the
+`vrui::uiManager()` is made on first use and does nothing until a player is loaded: build the UI in `onGameLoaded()`
+or later. A `UIContainer` lays its children out, so nothing is positioned by hand. Keep the
 elements you update as `shared_ptr` members.
 
 ```cpp
@@ -75,13 +75,13 @@ void MyMod::openPanel()
     _panel = std::make_shared<UIContainer>("Panel", UIContainerLayout::VerticalUp, 0.4f);
     _panel->addElement(row);
 
-    g_uiManager->attachPresetToPrimaryWandTop(_panel, { 0, 0, 0 });
+    vrui::uiManager().attachPresetToPrimaryWandTop(_panel, { 0, 0, 0 });
 }
 
 void MyMod::closePanel()
 {
     if (_panel) {
-        g_uiManager->detachElement(_panel, /*releaseSafe*/ true); // released next frame
+        vrui::uiManager().detachElement(_panel, /*releaseSafe*/ true); // released next frame
         _panel.reset();
         _modeTgl.reset();
     }
@@ -92,7 +92,7 @@ An image path is under the mod's `Textures\<ModName>\` ([Assets](#assets)).
 
 - **Each frame:** the framework updates the UI after the mod's `onFrameUpdate()` returns, while the
   player is loaded. So a press handler runs after the mod's frame, and the mod sees its effect the next
-  one. A mod that needs the UI updated at a point of its own frame calls `g_uiManager->onFrameUpdate()`
+  one. A mod that needs the UI updated at a point of its own frame calls `vrui::uiManager().onFrameUpdate()`
   there, and the framework skips it that frame.
 - **Detaching** mid-frame can be unsafe: `detachElement(element, true)` releases it next frame.
 - **Radio buttons:** put the toggles in a `UIToggleGroupContainer`. A toggle that is on draws a
@@ -233,7 +233,7 @@ are 140x100, the activation icons 256x256).
   presses. The pose is asked of [FRIK](https://github.com/rollingrock/Fallout-4-VR-Body) through its
   API, under the tag `<mod name>_UI`, a little above FRIK's default priority, so it wins over the mod's
   own pose on that hand. Without FRIK nothing is posed. A mod that poses hands itself takes over with
-  `g_uiManager->setHandPointingHandler(...)`.
+  `vrui::uiManager().setHandPointingHandler(...)`.
 - **Game menus:** while one takes the controllers' input (`game::isGameMenuTakingInput`: pause, a message
   box, the Pip-Boy, lockpicking, other mods' menus; not workshop build mode), nothing is pressed and no
   hand points. The UI stays shown, under the menu.
@@ -272,7 +272,7 @@ pointing hand, and it follows the hand until the button is released. Off by defa
   binding (`input::parseInputBindingTable`).
 - **When it takes hold:** when the binding fires, a press at once, a long press after its duration. A
   shorter press moves nothing, so a tap of the same button can be the mod's own, such as Back
-  (`VRControllers.check(back, hand)`). A tap, double, release or axis binding never moves anything.
+  (`input::controllers().check(back, hand)`). A tap, double, release or axis binding never moves anything.
 - **How it moves:** with the wand, around the point the ray met it, as a thing at the end of a stick.
   It stays level: it turns and tilts with the hand, but doesn't roll.
 - **Smoothing:** `setWorldMoveSmoothing(seconds)`, the time to cover about two thirds of the way, 0.05 by

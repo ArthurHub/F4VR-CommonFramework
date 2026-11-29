@@ -27,6 +27,12 @@ namespace f4cf::input
         }
     }
 
+    VRControllersSuppressor& VRControllersSuppressor::get()
+    {
+        static VRControllersSuppressor instance;
+        return instance;
+    }
+
     SelfControllerReadScope::SelfControllerReadScope()
     {
         ++t_selfReadDepth;
@@ -198,7 +204,7 @@ namespace f4cf::input
      */
     void VRControllersSuppressor::logState(const std::string_view key, const char* const action) const
     {
-        logger::debug("VRControllersSuppress: {} '{}' -> L(btn=0x{:X} ax=0x{:X} inv=0x{:X}) R(btn=0x{:X} ax=0x{:X} inv=0x{:X}); {} owner(s)",
+        logger::debug("suppressor(): {} '{}' -> L(btn=0x{:X} ax=0x{:X} inv=0x{:X}) R(btn=0x{:X} ax=0x{:X} inv=0x{:X}); {} owner(s)",
             action,
             key,
             _left.buttons.load(std::memory_order_relaxed),
@@ -510,7 +516,7 @@ namespace f4cf::input
         _right.buttons.store(0, std::memory_order_release);
         _right.axes.store(0, std::memory_order_release);
         _right.invertedAxes.store(0, std::memory_order_release);
-        logger::info("VRControllersSuppress: reset (all owners cleared)");
+        logger::info("suppressor(): reset (all owners cleared)");
     }
 
     /**
@@ -605,7 +611,7 @@ namespace f4cf::input
         }
         const bool ok = _origGetControllerState(system, index, state, stateSize);
         if (ok) {
-            VRControllersSuppress.applyTo(index, state, !selfRead);
+            suppressor().applyTo(index, state, !selfRead);
         }
         return ok;
     }
@@ -626,7 +632,7 @@ namespace f4cf::input
         }
         const bool ok = _origGetControllerStateWithPose(system, origin, index, state, stateSize, pose);
         if (ok) {
-            VRControllersSuppress.applyTo(index, state, !selfRead);
+            suppressor().applyTo(index, state, !selfRead);
         }
         return ok;
     }

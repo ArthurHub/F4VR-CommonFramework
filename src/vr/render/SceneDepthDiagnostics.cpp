@@ -149,7 +149,7 @@ namespace f4cf::render::sceneDepth::internal
          */
         void publishStrategyFromConfig()
         {
-            const auto* config = g_mod ? g_mod->getConfig() : nullptr;
+            const auto* config = ModBase::tryGet() ? ModBase::tryGet()->getConfig() : nullptr;
             if (!config) {
                 return;
             }

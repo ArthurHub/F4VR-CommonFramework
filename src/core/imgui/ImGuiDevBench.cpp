@@ -32,7 +32,7 @@ namespace f4cf::imgui::internal
             std::filesystem::path path = devbench::argString(args, "path");
             if (path.empty()) {
                 const auto now = std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now());
-                path = std::filesystem::path(BASE_PATH) / g_mod->getName() / "snapshots" / std::format("snapshot-{:%Y%m%d-%H%M%S}.png", now);
+                path = std::filesystem::path(BASE_PATH) / ModBase::get().getName() / "snapshots" / std::format("snapshot-{:%Y%m%d-%H%M%S}.png", now);
             }
             const auto saved = saveSnapshot(path, SNAPSHOT_TIMEOUT);
             if (!saved) {

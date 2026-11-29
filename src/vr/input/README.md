@@ -16,9 +16,9 @@ runtimes, are in [`core/input/`](../../core/input/): `InputBinding.h` (with `DIS
 
 | Class | Global | Purpose |
 |-------|--------|---------|
-| [`VRControllersManager`](VRControllersManager.h) | `VRControllers` | Per-frame snapshot of both controllers: buttons, triggers, grip, thumbsticks, heading. |
-| [`VRControllersSuppressor`](VRControllersSuppressor.h) | `VRControllersSuppress` | Hides physical buttons/axes from the game (and other mods) while your DLL still reads the raw press. |
-| [`VRControllersHaptic`](VRControllersHaptic.h) | `VRHaptics` | Haptic feedback: sustained buzzes, a library of named patterns (double-click, ramps, heartbeat, ...), custom sequences. |
+| [`VRControllersManager`](VRControllersManager.h) | `input::controllers()` | Per-frame snapshot of both controllers: buttons, triggers, grip, thumbsticks, heading. |
+| [`VRControllersSuppressor`](VRControllersSuppressor.h) | `input::suppressor()` | Hides physical buttons/axes from the game (and other mods) while your DLL still reads the raw press. |
+| [`VRControllersHaptic`](VRControllersHaptic.h) | `input::haptics()` | Haptic feedback: sustained buzzes, a library of named patterns (double-click, ramps, heartbeat, ...), custom sequences. |
 
 The framework drives all three each frame; a mod only calls the read, suppress and trigger methods.
 
@@ -37,12 +37,12 @@ button map).
 using namespace f4cf::input;
 
 // In onFrameUpdate():
-if (VRControllers.isPressed(Hand::Primary, vr::k_EButton_SteamVR_Trigger)) { /* just pressed */ }
-if (VRControllers.isLongPressed(Hand::Offhand, vr::k_EButton_Grip)) { /* held past threshold */ }
-if (VRControllers.isDoublePressed(Hand::Primary, vr::k_EButton_A)) { /* two taps */ }
+if (input::controllers().isPressed(Hand::Primary, vr::k_EButton_SteamVR_Trigger)) { /* just pressed */ }
+if (input::controllers().isLongPressed(Hand::Offhand, vr::k_EButton_Grip)) { /* held past threshold */ }
+if (input::controllers().isDoublePressed(Hand::Primary, vr::k_EButton_A)) { /* two taps */ }
 
-vr::VRControllerAxis_t axis = VRControllers.getThumbstickValue(Hand::Primary); // .x / .y in [-1, 1]
-float yaw = VRControllers.getControllerRelativeHeading(Hand::Primary);         // wand-directional movement
+vr::VRControllerAxis_t axis = input::controllers().getThumbstickValue(Hand::Primary); // .x / .y in [-1, 1]
+float yaw = input::controllers().getControllerRelativeHeading(Hand::Primary);         // wand-directional movement
 ```
 
 Press-state helpers (all debounced):
@@ -74,7 +74,7 @@ updating less often than the fastest rate steps at its own rate.
 
 **When another mod rewrites the controller state.** The poll goes through the shared `IVRSystem` vtable,
 so a mod that rewrites the state for every reader (e.g. remapping the trigger from one hand to the other)
-is invisible to your own read too. `VRControllers.setControllerStateAdjuster(fn)` runs `fn(role, state)` on
+is invisible to your own read too. `input::controllers().setControllerStateAdjuster(fn)` runs `fn(role, state)` on
 each physical controller's polled state, before press tracking, so you can restore the physical values
 from that mod's own API. One adjuster at a time; pass an empty function to clear it.
 
@@ -82,7 +82,7 @@ from that mod's own API. One adjuster at a time; pass an empty function to clear
 
 When the *key binding itself* should be configurable (any hand, any button, any kind of press), don't
 hard-code a specific `isPressed`/`isLongPressed`/… call. Describe the binding as data with
-[`InputBinding`](../../core/input/InputBinding.h) and evaluate it with a single `VRControllers.check(binding)`.
+[`InputBinding`](../../core/input/InputBinding.h) and evaluate it with a single `input::controllers().check(binding)`.
 
 ```cpp
 #include "vr/input/VRControllersManager.h"
@@ -97,7 +97,7 @@ openMenu.modifier = InputModifier{ vr::k_EButton_SteamVR_Trigger };       // opt
 // openMenu.modifier = InputModifier{ vr::k_EButton_Grip, Hand::Offhand }; // ...or pin it to a specific hand
 
 // In onFrameUpdate():
-if (VRControllers.check(openMenu)) { /* binding triggered */ }
+if (input::controllers().check(openMenu)) { /* binding triggered */ }
 ```
 
 `check()` dispatches by `type` to the matching read method above; for `AxisDirection` it uses the
@@ -114,7 +114,7 @@ on the hand that fires. For an input of the hand that does something, as the han
 ```cpp
 // Back: a tap of the grip of whichever hand points at the menu
 InputBinding back{ .hand = Hand::Any, .type = ActivationType::Tap, .button = vr::k_EButton_Grip };
-if (pointingHand && VRControllers.check(back, *pointingHand)) { /* back */ }
+if (pointingHand && input::controllers().check(back, *pointingHand)) { /* back */ }
 ```
 
 A config has a binding as an inline table, `{ hand = "offhand", type = "longpress", button = "grip" }`,
@@ -153,7 +153,7 @@ the controller icon it actually resolves to, falling back to words for the syste
 
 ## Haptic feedback
 
-`VRHaptics` plays a buzz or a shaped pattern on either controller, so different operations feel
+`input::haptics()` plays a buzz or a shaped pattern on either controller, so different operations feel
 different. The pattern library is loosely modeled on the Apple Watch's.
 
 ```cpp
@@ -161,19 +161,19 @@ different. The pattern library is loosely modeled on the Apple Watch's.
 using namespace f4cf::input;
 
 // Simple: constant intensity (0..1) sustained for a duration.
-VRHaptics.trigger(Hand::Primary, 0.1f /*sec*/, 0.3f /*intensity*/);
+input::haptics().trigger(Hand::Primary, 0.1f /*sec*/, 0.3f /*intensity*/);
 
 // Named pattern from the library; optional scale softens/strengthens the whole pattern.
-VRHaptics.trigger(Hand::Primary, HapticPattern::Success);
-VRHaptics.trigger(Hand::Offhand, HapticPattern::Tick, 0.6f);
+input::haptics().trigger(Hand::Primary, HapticPattern::Success);
+input::haptics().trigger(Hand::Offhand, HapticPattern::Tick, 0.6f);
 
 // Custom pattern: keyframed segments { duration sec, start intensity, end intensity }.
 // Intensity is lerped across each segment; zero-intensity segments are silent gaps.
 constexpr HapticSegment chargeUp[] = { { 0.4f, 0.1f, 1.0f }, { 0.1f, 0.0f, 0.0f }, { 0.05f, 1.0f, 1.0f } };
-VRHaptics.trigger(Hand::Primary, chargeUp);
+input::haptics().trigger(Hand::Primary, chargeUp);
 
-VRHaptics.stop(Hand::Primary);   // cut playback; stopAll() for both hands
-VRHaptics.isPlaying(Hand::Primary);
+input::haptics().stop(Hand::Primary);   // cut playback; stopAll() for both hands
+input::haptics().isPlaying(Hand::Primary);
 ```
 
 Patterns: `Tick` / `Click` / `DoubleClick` / `TripleClick` (taps), `Success` / `Warning` / `Error` /
@@ -184,12 +184,12 @@ the intended use of each; `getHapticPattern(p)` exposes a pattern's keyframes if
 want to tweak one.
 
 A new trigger on a hand replaces whatever was playing on it. Main thread only.
-`VRControllers.triggerHaptic(...)` forwards to `VRHaptics.trigger(...)`.
+`input::controllers().triggerHaptic(...)` forwards to `input::haptics().trigger(...)`.
 
 > Why patterns need a per-frame engine: the only haptic API the game's legacy `IVRSystem` exposes is
 > `TriggerHapticPulse(device, axis, microseconds)` — a one-shot pulse capped at ~4ms with a 5ms
 > re-trigger lockout. The microseconds argument is effectively *intensity* (duty cycle within a
-> frame), not duration. `VRHaptics` synthesizes duration, ramps, and multi-tap patterns by re-firing
+> frame), not duration. `input::haptics()` synthesizes duration, ramps, and multi-tap patterns by re-firing
 > a pulse every frame at the pattern's current intensity, scaled to the measured frame delta so an
 > intensity feels the same at 70, 90, or 120fps.
 
@@ -212,12 +212,12 @@ fight over a button.
 using namespace f4cf::input;
 
 // Claim the primary trigger for your mod (game stops seeing it; you still do):
-VRControllersSuppress.suppress("MyMod", Hand::Primary, vr::k_EButton_SteamVR_Trigger);
+input::suppressor().suppress("MyMod", Hand::Primary, vr::k_EButton_SteamVR_Trigger);
 
 // ... later, give it back:
-VRControllersSuppress.release("MyMod", Hand::Primary, vr::k_EButton_SteamVR_Trigger);
+input::suppressor().release("MyMod", Hand::Primary, vr::k_EButton_SteamVR_Trigger);
 // or drop everything this owner suppressed:
-VRControllersSuppress.release("MyMod");
+input::suppressor().release("MyMod");
 ```
 
 Convenience: `suppressAll` / `setAllSuppressed` / `setAllAxesSuppressed` (per-hand and both-hands),

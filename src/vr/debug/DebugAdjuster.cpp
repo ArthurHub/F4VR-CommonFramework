@@ -198,7 +198,7 @@ namespace f4cf::debug
     /**
      * Per-frame entry point. Disabled cheaply when target == None; otherwise dispatches to the
      * matching adjust routine and handles the save/reload Primary-A bindings with haptic feedback.
-     * While active, the player's controllers are disabled using VRControllersSuppress so the player
+     * While active, the player's controllers are disabled using input::suppressor() so the player
      * can't move or do anything while adjusting.
      */
     void DebugAdjuster::onFrameUpdate(ConfigBase& config)
@@ -208,7 +208,7 @@ namespace f4cf::debug
         const bool active = config.debug.adjustTarget != DebugAdjustTarget::None;
 
         // Idempotent and self-restoring: re-enabled / released the moment the adjuster is turned off.
-        input::VRControllersSuppress.setAllSuppressed("DebugAdjuster", active);
+        input::suppressor().setAllSuppressed("DebugAdjuster", active);
         if (!active) {
             // Forget the active field so re-activating re-seeds the working value from disk.
             s_fieldRaw.clear();
@@ -248,12 +248,12 @@ namespace f4cf::debug
 
         // long-press is checked before tap because isLongPressed clears state when fired;
         // otherwise both would trigger on the same release.
-        if (input::VRControllers.isTap(input::Hand::Primary, vr::k_EButton_A)) {
+        if (input::controllers().isTap(input::Hand::Primary, vr::k_EButton_A)) {
             saveCurrent(config);
-            input::VRHaptics.trigger(input::Hand::Primary, input::HapticPattern::Success);
-        } else if (input::VRControllers.isLongPressed(input::Hand::Primary, vr::k_EButton_A)) {
+            input::haptics().trigger(input::Hand::Primary, input::HapticPattern::Success);
+        } else if (input::controllers().isLongPressed(input::Hand::Primary, vr::k_EButton_A)) {
             reloadFromConfig(config);
-            input::VRHaptics.trigger(input::Hand::Primary, input::HapticPattern::Warning);
+            input::haptics().trigger(input::Hand::Primary, input::HapticPattern::Warning);
         }
     }
 
@@ -264,19 +264,19 @@ namespace f4cf::debug
      */
     void DebugAdjuster::adjustTransform(RE::NiTransform& transform)
     {
-        const auto [px, py] = input::VRControllers.getThumbstickValue(input::Hand::Primary);
-        const auto [sx, sy] = input::VRControllers.getThumbstickValue(input::Hand::Offhand);
+        const auto [px, py] = input::controllers().getThumbstickValue(input::Hand::Primary);
+        const auto [sx, sy] = input::controllers().getThumbstickValue(input::Hand::Offhand);
         if (!anyStickInput(px, py, sx, sy)) {
             return;
         }
 
-        if (input::VRControllers.isPressHeldDown(input::Hand::Offhand, vr::k_EButton_Grip)) {
+        if (input::controllers().isPressHeldDown(input::Hand::Offhand, vr::k_EButton_Grip)) {
             // rotate: primary Y -> pitch (heading), primary X -> yaw (attitude), secondary X -> roll
             const auto delta = common::MatrixUtils::getMatrixFromEulerAnglesDegrees(-applyDeadzone(py, ROTATE_DEGREES_PER_FRAME),
                 applyDeadzone(sx, ROTATE_DEGREES_PER_FRAME),
                 applyDeadzone(px, ROTATE_DEGREES_PER_FRAME));
             transform.rotate = delta * transform.rotate;
-        } else if (input::VRControllers.isPressHeldDown(input::Hand::Offhand, vr::k_EButton_A)) {
+        } else if (input::controllers().isPressHeldDown(input::Hand::Offhand, vr::k_EButton_A)) {
             // scale: primary Y, clamped to a sane minimum
             transform.scale = std::fmax(0.05f, transform.scale + applyDeadzone(py, SCALE_PER_FRAME));
         } else {
@@ -297,14 +297,14 @@ namespace f4cf::debug
      */
     void DebugAdjuster::adjustHandPose(std::array<float, 22>& pose)
     {
-        if (input::VRControllers.isTap(input::Hand::Offhand, vr::k_EButton_A)) {
+        if (input::controllers().isTap(input::Hand::Offhand, vr::k_EButton_A)) {
             s_handPoseSlot = (s_handPoseSlot + 1) % HAND_POSE_SLOT_NAMES.size();
             game::showNotification(fmt::format("Adjusting hand pose: {}", HAND_POSE_SLOT_NAMES[s_handPoseSlot]));
-            input::VRHaptics.trigger(input::Hand::Offhand, input::HapticPattern::Tick);
+            input::haptics().trigger(input::Hand::Offhand, input::HapticPattern::Tick);
         }
 
-        const auto [px, py] = input::VRControllers.getThumbstickValue(input::Hand::Primary);
-        const auto [sx, sy] = input::VRControllers.getThumbstickValue(input::Hand::Offhand);
+        const auto [px, py] = input::controllers().getThumbstickValue(input::Hand::Primary);
+        const auto [sx, sy] = input::controllers().getThumbstickValue(input::Hand::Offhand);
         if (!anyStickInput(px, py, sx, sy)) {
             return;
         }
@@ -312,7 +312,7 @@ namespace f4cf::debug
         if (s_handPoseSlot < 5) {
             // finger slot: 4 contiguous floats (prox, mid, dist, splay) at base index slot*4
             const std::size_t base = s_handPoseSlot * 4;
-            if (input::VRControllers.isPressHeldDown(input::Hand::Offhand, vr::k_EButton_Grip)) {
+            if (input::controllers().isPressHeldDown(input::Hand::Offhand, vr::k_EButton_Grip)) {
                 pose[base + 3] = std::clamp(pose[base + 3] + applyDeadzone(py, HAND_POSE_FINGER_PER_FRAME), -0.8f, 2.0f);
             } else {
                 pose[base + 0] = std::clamp(pose[base + 0] + applyDeadzone(py, HAND_POSE_FINGER_PER_FRAME), -0.8f, 2.0f);
@@ -331,7 +331,7 @@ namespace f4cf::debug
      */
     void DebugAdjuster::adjustFloat(float& value)
     {
-        const auto [px, py] = input::VRControllers.getThumbstickValue(input::Hand::Primary);
+        const auto [px, py] = input::controllers().getThumbstickValue(input::Hand::Primary);
         const float pyd = applyDeadzone(py, FLOW_FLAG_PER_FRAME);
         if (pyd == 0.0f) {
             return;
@@ -345,8 +345,8 @@ namespace f4cf::debug
      */
     void DebugAdjuster::adjustFloat3(float& flag1, float& flag2, float& flag3)
     {
-        const auto [px, py] = input::VRControllers.getThumbstickValue(input::Hand::Primary);
-        const auto [sx, sy] = input::VRControllers.getThumbstickValue(input::Hand::Offhand);
+        const auto [px, py] = input::controllers().getThumbstickValue(input::Hand::Primary);
+        const auto [sx, sy] = input::controllers().getThumbstickValue(input::Hand::Offhand);
         if (!anyStickInput(px, py, sx, sy)) {
             return;
         }
@@ -363,7 +363,7 @@ namespace f4cf::debug
      */
     void DebugAdjuster::adjustHapticTest(const ConfigBase& config)
     {
-        if (!input::VRControllers.isTap(input::Hand::Primary, vr::k_EButton_A)) {
+        if (!input::controllers().isTap(input::Hand::Primary, vr::k_EButton_A)) {
             return;
         }
         const auto segments = parseHapticSegments(config.debug.flowText1);
@@ -372,7 +372,7 @@ namespace f4cf::debug
             return;
         }
         logger::info("DebugAdjuster: playing {} haptic segment(s) from sFlowText1", segments.size());
-        input::VRHaptics.trigger(input::Hand::Primary, segments);
+        input::haptics().trigger(input::Hand::Primary, segments);
     }
 
     /**

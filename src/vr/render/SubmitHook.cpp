@@ -575,7 +575,7 @@ namespace f4cf::render
          */
         void publishDrawPassFromConfig()
         {
-            const auto* config = g_mod ? g_mod->getConfig() : nullptr;
+            const auto* config = ModBase::tryGet() ? ModBase::tryGet()->getConfig() : nullptr;
             if (!config) {
                 return;
             }
@@ -753,7 +753,7 @@ namespace f4cf::render
             if (auto* context = getContext()) {
                 (void)context->QueryInterface(IID_PPV_ARGS(s_captureAnnotation.GetAddressOf()));
             }
-            s_drawCaptureMarkerName = widen(std::format("{} overlays", g_mod ? g_mod->getName() : std::string("F4CF")));
+            s_drawCaptureMarkerName = widen(std::format("{} overlays", ModBase::tryGet() ? ModBase::tryGet()->getName() : std::string("F4CF")));
             s_d3dInitialized = true;
 
             // found or created here, on the game thread, rather than by the hook's first Submit

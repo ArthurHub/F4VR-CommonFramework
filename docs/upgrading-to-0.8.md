@@ -19,7 +19,7 @@ script makes the change.
   - the binding types (`Hand`, `InputBinding`, …) are in `core/input/InputBinding.h`, which
     `VRControllersManager.h` includes; `VRControllersManager::DisabledBinding` is `input::DISABLED_BINDING`
   - the haptic patterns are in `core/input/HapticPatterns.h`, and `VRControllersHaptic::getPattern(p)` is
-    `getHapticPattern(p)`; the player, `VRHaptics`, is `vr/input/VRControllersHaptic.h`
+    `getHapticPattern(p)`; the player, `input::haptics()`, is `vr/input/VRControllersHaptic.h`
   - `getVRPlayerNodes()` and the wand accessors are in `vr/game/VRPlayerNodes.h`, and `isPrimaryHand` and
     `setWandsVisibility` in `vr/game/Hands.h`
   - `StereoCameraConstants` is `vr/render/StereoCamera.h`, and `render::screenSize()` `flat/render/ScreenSize.h`
@@ -34,6 +34,10 @@ script makes the change.
   given with designated initializers: `ModBase(Version::PROJECT, Version::NAME, &g_config, { .trampolineAllocationSize =
   64, .setupMainGameLoop = true, .preloadRendering = true })`. `Settings`' constructors are gone, and so are its `name`,
   `version` and `config`, which `getName()`, `getVersion()` and `getConfig()` read.
+- **The singletons**: `input::VRControllers`, `VRHaptics` and `VRControllersSuppress` are `input::controllers()`,
+  `input::haptics()` and `input::suppressor()`, `vrui::g_uiManager->` is `vrui::uiManager().`, and `g_mod->` is
+  `ModBase::get().`: each a class of one instance, made on first use. The UI manager is there before the game has
+  loaded, so a check that it is not null goes.
 - **The names without F4VR**: `vrui::F4VR_PANEL_STYLE` and `F4VR_BUTTON_STYLE` are `F4CF_PANEL_STYLE` and
   `F4CF_BUTTON_STYLE`, and a draw callback's `render::SubmitFrame` and `SubmitDrawCallback` are `DrawFrame` and
   `DrawCallback`.
@@ -65,14 +69,16 @@ python external/F4VR-CommonFramework/tools/upgrade_to_0_8.py .
 ```
 
 It rewrites the includes of the framework's headers, the two namespaces, `F4VRThumbstickControls`, the calls
-of what moved (the flow flags' helpers through `g_mod->getConfig()`), `fs::` as `std::filesystem::` and a
-`ModBase(Settings(...))` as `ModBase`'s new constructor, its arguments as they were, and the names without F4VR, in the
+of what moved (the flow flags' helpers through `ModBase::get().getConfig()`), `fs::` as `std::filesystem::` and a
+`ModBase(Settings(...))` as `ModBase`'s new constructor, its arguments as they were, the singletons by their facades and the names without F4VR, in the
 `.h`, `.cpp`, `.inl`, `.rc` and `.template` files under `src/` and `tests/`, in code and comments, and the check
 and the targets in its CMake files, and includes the header a moved function is in where it is called. It lists what it changed. Running it again changes nothing. Format the changed files after it
 (`pre-commit run --files ...`): the includes' new paths sort into a new order.
 
 Then, by hand:
 
+- **A null check of `g_uiManager`**, which the script makes `if (vrui::uiManager())`, does not compile: remove the
+  check, as the UI manager is always there.
 - **A `Settings` built elsewhere**, as in a function the constructor calls, is left as it is: give its fields to
   `ModBase`'s constructor as above. A field set in the constructor's body (`_settings.preloadRendering = true;`)
   keeps working, and can move into the designated initializers.

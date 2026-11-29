@@ -238,7 +238,7 @@ namespace f4cf::render
                 }
                 return false;
             }
-            s_menuName = std::format("F4CF_{}", g_mod ? g_mod->getName() : std::string("F4CF"));
+            s_menuName = std::format("F4CF_{}", ModBase::tryGet() ? ModBase::tryGet()->getName() : std::string("F4CF"));
             if (game::registerHiddenMenu(s_menuName, &DrawMenu::create)) {
                 game::showMenu(s_menuName);
             }
@@ -298,7 +298,7 @@ namespace f4cf::render
             if (auto* context = getContext()) {
                 (void)context->QueryInterface(IID_PPV_ARGS(s_captureAnnotation.GetAddressOf()));
             }
-            s_drawCaptureMarkerName = internal::widen(std::format("{} overlays", g_mod ? g_mod->getName() : std::string("F4CF")));
+            s_drawCaptureMarkerName = internal::widen(std::format("{} overlays", ModBase::tryGet() ? ModBase::tryGet()->getName() : std::string("F4CF")));
         }
         // without it the hidden menu draws while the cursor shows too, over the cursor
         hookCursorMenu();

@@ -30,6 +30,12 @@ namespace
 
 namespace f4cf::input
 {
+    VRControllersHaptic& VRControllersHaptic::get()
+    {
+        static VRControllersHaptic instance;
+        return instance;
+    }
+
     /**
      * Refresh controller indexes and advance both hands' active patterns; must be called each frame.
      */

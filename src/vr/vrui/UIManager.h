@@ -20,10 +20,16 @@ namespace f4cf::vrui
      */
     inline constexpr float WORLD_MOVE_SMOOTH_SECONDS = 0.05f;
 
+    /**
+     * The VR UI: the elements attached to the game's nodes and kept in the world, laid out, pressed by the hands and
+     * drawn each frame. Made on first use; it does nothing until a player is loaded.
+     */
     class UIManager
     {
     public:
         using HandPointingHandler = std::function<void(bool primaryHand, bool toPoint)>;
+
+        static UIManager& get();
 
         void onFrameStart();
         void onFrameUpdate();
@@ -58,6 +64,8 @@ namespace f4cf::vrui
         void setWorldMoveSmoothing(float seconds);
 
     private:
+        UIManager() = default;
+
         /**
          * A hand that holds a root in the world and moves it, see holdWorldElement.
          */
@@ -182,14 +190,11 @@ namespace f4cf::vrui
         HandPointingHandler _handPointingHandler;
     };
 
-    // Not a fan of globals but it may be easiest to refactor code right now
-    extern UIManager* g_uiManager;
-
-    inline void initUIManager()
+    /**
+     * The VR UI, as UIManager::get().
+     */
+    inline UIManager& uiManager()
     {
-        if (g_uiManager) {
-            throw std::exception("UI manager already initialized");
-        }
-        g_uiManager = new UIManager();
+        return UIManager::get();
     }
 }

@@ -52,6 +52,8 @@ namespace f4cf::input
     class VRControllersSuppressor
     {
     public:
+        static VRControllersSuppressor& get();
+
         // Install the IVRSystem vtable hook. Idempotent -- installs once, safe to call repeatedly.
         // vr::VRSystem() must be live; returns false to retry next frame.
         bool initialize();
@@ -109,6 +111,8 @@ namespace f4cf::input
         void setAxisInverted(std::string_view key, Hand hand, Axis axis, bool inverted);
 
     private:
+        VRControllersSuppressor() = default;
+
         // Published per-hand aggregate (union of all owners). Read lock-free by the hook on the
         // OpenVR thread; written only by republishAggregate on the main thread.
         struct HandMask
@@ -192,6 +196,11 @@ namespace f4cf::input
         std::atomic<vr::TrackedDeviceIndex_t> _leftIndex{ vr::k_unTrackedDeviceIndexInvalid };
     };
 
-    // Global singleton instance, matching the VRControllers convention.
-    inline VRControllersSuppressor VRControllersSuppress; // NOLINT(clang-diagnostic-unique-object-duplication)
+    /**
+     * The controller input hidden from the game, as VRControllersSuppressor::get().
+     */
+    inline VRControllersSuppressor& suppressor()
+    {
+        return VRControllersSuppressor::get();
+    }
 }

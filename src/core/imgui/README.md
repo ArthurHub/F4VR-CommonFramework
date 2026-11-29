@@ -162,7 +162,7 @@ panel->setContent([this] {
   rest, and through the world.
 - **The game loses the wand** while its ray is on an interactive canvas: every button and axis, for each
   hand by its own ray (owner `ImGuiPointer`). A trigger pull fires no weapon. The mod's own
-  `VRControllers` reads still see it.
+  `input::controllers()` reads still see it.
 - **A press is held** until the trigger is released. It stays on its canvas while the ray slides off,
   following the ray on the canvas's plane (or [cylinder](#a-curved-panel)) up to a canvas's size past
   its edges, so a slider drags to its end. The wand stays hidden until the release, even when the
@@ -341,8 +341,8 @@ it; the mod sets the binding:
 
 ```cpp
 panel->setInteractive(true);
-g_uiManager->setWorldMoveBinding({ .hand = input::Hand::Any, .type = input::ActivationType::Press, .button = vr::k_EButton_Grip });
-g_uiManager->attachPresetToWorldAtHMD(panel, 350.0f);
+vrui::uiManager().setWorldMoveBinding({ .hand = input::Hand::Any, .type = input::ActivationType::Press, .button = vr::k_EButton_Grip });
+vrui::uiManager().attachPresetToWorldAtHMD(panel, 350.0f);
 ```
 
 - **How:** point at it and work the binding on the hand that owns the pointer. It follows the hand

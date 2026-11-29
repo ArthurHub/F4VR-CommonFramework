@@ -18,7 +18,7 @@ namespace
     // the base of a root that is placed from its attach node itself
     const RE::NiTransform NO_BASE_TRANSFORM = MatrixUtils::getTransform(0, 0, 0, 0, 0, 0);
 
-    // the owner the wand of a hand that moves a root is hidden from the game under (input::VRControllersSuppress)
+    // the owner the wand of a hand that moves a root is hidden from the game under (input::suppressor())
     constexpr std::string_view WORLD_MOVE_SUPPRESS_KEY = "UIWorldMove";
 
     /**
@@ -67,8 +67,11 @@ namespace
 
 namespace f4cf::vrui
 {
-    // globals, globals everywhere...
-    UIManager* g_uiManager;
+    UIManager& UIManager::get()
+    {
+        static UIManager instance;
+        return instance;
+    }
 
     /**
      * The framework's call at the start of every frame, after which the frame update can run again.
@@ -95,7 +98,7 @@ namespace f4cf::vrui
         }
         _frameUpdated = true;
 
-        const auto config = g_mod->getConfig();
+        const auto config = ModBase::get().getConfig();
 
         if (!_releaseSafeList.empty()) {
             _releaseSafeList.clear();
@@ -396,7 +399,7 @@ namespace f4cf::vrui
         for (const bool primaryHand : { true, false }) {
             WorldMoveHand& moveHand = primaryHand ? _primaryMoveHand : _offhandMoveHand;
             const input::Hand hand = primaryHand ? input::Hand::Primary : input::Hand::Offhand;
-            const bool down = movable && input::VRControllers.check(held, hand);
+            const bool down = movable && input::controllers().check(held, hand);
             const bool pressed = down && !moveHand.down;
             moveHand.down = down;
 
@@ -424,15 +427,15 @@ namespace f4cf::vrui
                         letGoWorldElement(worldElement, "the button is released");
                     }
                 }
-                input::VRControllersSuppress.setAllSuppressed(WORLD_MOVE_SUPPRESS_KEY, hand, false);
+                input::suppressor().setAllSuppressed(WORLD_MOVE_SUPPRESS_KEY, hand, false);
             }
 
             if (moveHand.moving) {
                 // in every frame, which costs a lookup and brings it back after a session load has reset it
-                input::VRControllersSuppress.setAllSuppressed(WORLD_MOVE_SUPPRESS_KEY, hand, true);
+                input::suppressor().setAllSuppressed(WORLD_MOVE_SUPPRESS_KEY, hand, true);
 
                 // once in a press, when the binding fires: as it began, or when a long press was held long enough
-                if (!moveHand.tookHold && input::VRControllers.check(_worldMoveBinding, hand)) {
+                if (!moveHand.tookHold && input::controllers().check(_worldMoveBinding, hand)) {
                     moveHand.tookHold = true;
                     if (found != _worldElements.end() && !found->hold) {
                         holdWorldElement(*found, primaryHand, pointedAt->position);

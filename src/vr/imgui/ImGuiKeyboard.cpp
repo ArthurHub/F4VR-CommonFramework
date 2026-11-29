@@ -373,10 +373,6 @@ namespace f4cf::imgui
      */
     void Keyboard::open(const PointerTarget& canvas)
     {
-        if (!vrui::g_uiManager) {
-            logger::sample(10000, "The keyboard is not shown: vrui is not started");
-            return;
-        }
         if (!_panel) {
             _panel = std::make_shared<UIImGuiPanel>("F4CF_Keyboard", WIDTH_UNITS, HEIGHT_UNITS);
             _panel->setOwnContext(true);
@@ -385,7 +381,7 @@ namespace f4cf::imgui
                 draw();
             });
             setStyle(_style);
-            vrui::g_uiManager->attachPresetToWorldAtHMD(_panel, 0.0f);
+            vrui::uiManager().attachPresetToWorldAtHMD(_panel, 0.0f);
         }
 
         _typing.reset();
@@ -399,7 +395,7 @@ namespace f4cf::imgui
         _panel->setScale(scale);
         // bent as the canvas is: it is about as far from the player, so the two read as one surface
         _panel->setCurveRadius(canvas.curveRadius > 0.0f ? canvas.curveRadius / scale : 0.0f);
-        vrui::g_uiManager->setWorldPlace(_panel, MatrixUtils::localToWorldTransform(frame.transform, _offset));
+        vrui::uiManager().setWorldPlace(_panel, MatrixUtils::localToWorldTransform(frame.transform, _offset));
         _panel->setVisibility(true);
         _open = true;
         logger::debug("The keyboard is shown for a text field on '{}'", canvas.canvas->name());
@@ -423,7 +419,7 @@ namespace f4cf::imgui
      */
     void Keyboard::follow(const PointerTarget& canvas)
     {
-        const auto place = vrui::g_uiManager->getWorldPlace(_panel);
+        const auto place = vrui::uiManager().getWorldPlace(_panel);
         if (!place) {
             return;
         }
@@ -432,7 +428,7 @@ namespace f4cf::imgui
             _offset = MatrixUtils::worldToLocalTransform(frame.transform, place->world);
             _movedOffset = _offset;
         } else {
-            vrui::g_uiManager->setWorldPlace(_panel, MatrixUtils::localToWorldTransform(frame.transform, _offset));
+            vrui::uiManager().setWorldPlace(_panel, MatrixUtils::localToWorldTransform(frame.transform, _offset));
         }
     }
 
@@ -476,7 +472,7 @@ namespace f4cf::imgui
             for (auto& stroke : _typing.press(*hand.key)) {
                 _queue.push(std::move(stroke));
             }
-            input::VRHaptics.trigger(handOf(primaryHand), input::HapticPattern::Tick);
+            input::haptics().trigger(handOf(primaryHand), input::HapticPattern::Tick);
         }
     }
 
@@ -508,11 +504,11 @@ namespace f4cf::imgui
         const PointerState& state = pointer().state();
         for (const bool primaryHand : { true, false }) {
             const bool points = pointer().ownCanvasHand(primaryHand).on || (state.canvas && state.primaryHand == primaryHand);
-            if (points && input::VRControllers.check(_closeBinding, handOf(primaryHand))) {
+            if (points && input::controllers().check(_closeBinding, handOf(primaryHand))) {
                 for (auto& stroke : _typing.done()) {
                     _queue.push(std::move(stroke));
                 }
-                input::VRHaptics.trigger(handOf(primaryHand), input::HapticPattern::Tick);
+                input::haptics().trigger(handOf(primaryHand), input::HapticPattern::Tick);
                 return;
             }
         }

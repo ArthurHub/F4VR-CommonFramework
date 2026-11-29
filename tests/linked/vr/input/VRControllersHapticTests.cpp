@@ -6,7 +6,7 @@ using namespace f4cf::input;
 
 TEST_CASE("VRControllersHaptic: nothing plays on a hand until a pattern is triggered on it")
 {
-    const VRControllersHaptic haptics;
+    const auto& haptics = VRControllersHaptic::get();
 
     REQUIRE_FALSE(haptics.isPlaying(vr::TrackedControllerRole_LeftHand));
     REQUIRE_FALSE(haptics.isPlaying(vr::TrackedControllerRole_RightHand));

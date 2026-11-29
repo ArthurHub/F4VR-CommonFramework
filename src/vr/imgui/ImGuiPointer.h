@@ -160,7 +160,7 @@ namespace f4cf::imgui
      *
      * A hand operates the UI while its ray is on an interactive canvas, and its whole wand is then hidden
      * from the game and from other mods: every button and axis, so a pull of the trigger on a canvas fires
-     * no weapon. The mod's own reads (input::VRControllers) still see the wand.
+     * no weapon. The mod's own reads (input::controllers()) still see the wand.
      * A press that began on a canvas stays on that canvas, and its wand stays hidden, until the trigger is
      * released: also when the ray slides off the canvas, and when the canvas is hidden. A trigger that is
      * already down when the ray comes to a canvas stays the game's until it is released, and the hand has

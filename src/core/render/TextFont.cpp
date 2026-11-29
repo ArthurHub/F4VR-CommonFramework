@@ -516,11 +516,11 @@ namespace f4cf::render::internal
     FontFile resolveFontFile(const std::string_view pathFormat, const std::span<const std::uint8_t> embedded, const std::string_view embeddedName)
     {
         FontFile file{ .custom = {}, .embedded = embedded, .source = std::string(embeddedName) };
-        if (!g_mod) {
+        if (!ModBase::tryGet()) {
             return file;
         }
 
-        const std::string& modName = g_mod->getName();
+        const std::string& modName = ModBase::get().getName();
         const std::string path = std::vformat(pathFormat, std::make_format_args(modName));
         std::error_code error;
         if (!std::filesystem::is_regular_file(path, error)) {

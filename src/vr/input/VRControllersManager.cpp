@@ -11,6 +11,12 @@
 
 namespace f4cf::input
 {
+    VRControllersManager& VRControllersManager::get()
+    {
+        static VRControllersManager instance;
+        return instance;
+    }
+
     /**
      * Update controller states; must be called each frame
      */
@@ -411,16 +417,16 @@ namespace f4cf::input
      * Trigger a haptic pulse on the specified controller for specific duration and intensity.
      * Regular primary is right hand, but if left hand mode is on then primary is left hand.
      * Duration in seconds and intensity between 0.0 and 1.0.
-     * Convenience forwarder to VRHaptics, which owns all haptics logic (see VRControllersHaptic.h).
+     * Convenience forwarder to haptics(), which owns all haptics logic (see VRControllersHaptic.h).
      */
     void VRControllersManager::triggerHaptic(const Hand primaryHand, const float durationSeconds, const float intensity)
     {
-        VRHaptics.trigger(primaryHand, durationSeconds, intensity);
+        haptics().trigger(primaryHand, durationSeconds, intensity);
     }
 
     void VRControllersManager::triggerHaptic(const vr::ETrackedControllerRole hand, const float durationSeconds, const float intensity)
     {
-        VRHaptics.trigger(hand, durationSeconds, intensity);
+        haptics().trigger(hand, durationSeconds, intensity);
     }
 
     /**
