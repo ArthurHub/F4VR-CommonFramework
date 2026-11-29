@@ -9,6 +9,9 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## 0.8.0 — 2026-11-27
 
+- **F4SE's messages**: `ModBase::onF4SEMessage(msg)` gets every F4SE message after the lifecycle hooks, as a
+  plugin has one listener per sender and `ModBase` holds it: a post-save's name, for a mod that waits for a save it
+  asked for. Optional: the default does nothing.
 - **The game console**: `f4vr::console` copies every line the console prints, from the first `startCapture()`, with
   the lines waiting in its buffer, into a numbered ring that any thread reads, and `executeCommand` gives a command to
   the game, which runs it on a later frame, its output coming into the ring then. It chains onto another plugin's hook of the same call

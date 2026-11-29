@@ -100,8 +100,14 @@ extern "C" DLLEXPORT bool F4SEAPI F4SEPlugin_Load(const F4SE::LoadInterface* f4s
 }
 ```
 
-`setupMainGameLoop = true` installs the frame hook that runs `onFrameUpdate()`. The other
-[`Settings`](ModBase.h) fields are set in the constructor's body (`_settings.x = ...;`):
+`setupMainGameLoop = true` installs the frame hook that runs `onFrameUpdate()`. F4SE gives a plugin one
+listener per sender, and `ModBase` holds it, so a mod that needs another F4SE message overrides
+`onF4SEMessage(msg)`, called with every message after the lifecycle hooks have had theirs; the default does nothing.
+A message's data is its own: `kPostSaveGame`'s is the save's name as given to the save, `dataLen` long and not
+null-terminated (a console `save "<name>"`'s name, checked on VR), sent as the save call returns, while the `.fos`
+file may still be finishing on disk (about 20 ms later on VR).
+
+The other [`Settings`](ModBase.h) fields are set in the constructor's body (`_settings.x = ...;`):
 
 | Field | Default | What it does |
 |-------|---------|--------------|

@@ -99,6 +99,9 @@ namespace f4cf
         // Runs on every game frame, main logic goes here.
         virtual void onFrameUpdate() = 0;
 
+        // Every F4SE message, after the framework's own handling of it (the lifecycle hooks above). Does nothing unless overridden.
+        virtual void onF4SEMessage(const F4SE::MessagingInterface::Message& msg);
+
         // Dump game data if requested in the "aDumpDataOnce" names of the config.
         virtual void checkDebugDump() const;
 

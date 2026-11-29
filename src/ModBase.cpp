@@ -372,7 +372,8 @@ namespace f4cf
     }
 
     /**
-     * F4VRSE messages listener to handle post load, game loaded, new game, and save loaded events.
+     * F4VRSE messages listener to handle post load, game loaded, new game, and save loaded events, then hand every
+     * message to the mod's onF4SEMessage: the plugin's only listener for F4SE, as F4SE keeps one per plugin and sender.
      */
     // ReSharper disable once CppParameterMayBeConstPtrOrRef
     void ModBase::onF4VRSEMessage(F4SE::MessagingInterface::Message* msg)
@@ -397,7 +398,22 @@ namespace f4cf
             logger::info("F4VRSE On Post Load Message...");
             g_mod->onGameSessionLoadedInner();
         }
+
+        CPPTRACE_TRY
+        {
+            g_mod->onF4SEMessage(*msg);
+        }
+        CPPTRACE_CATCH(const std::exception& ex)
+        {
+            logger::error("onF4SEMessage failed for message {}: {}\n{}", msg->type, ex.what(), cpptrace::from_current_exception().to_string());
+        }
     }
+
+    /**
+     * The default for a mod that handles no F4SE message beyond the lifecycle hooks: nothing.
+     */
+    void ModBase::onF4SEMessage(const F4SE::MessagingInterface::Message&)
+    {}
 
     /**
      * On game fully loaded initialize things that should be initialized only once.
