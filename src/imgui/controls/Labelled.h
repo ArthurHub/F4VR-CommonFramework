@@ -1,6 +1,8 @@
 #pragma once
 
 #include <cstddef>
+#include <functional>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -51,11 +53,39 @@ namespace f4cf::imgui::controls
         std::string_view unit;
     };
 
+    // the seconds a press is held on an action's button before it types an exact amount
+    constexpr float LONG_PRESS_SECONDS = 0.5f;
+
+    // the most digits of an exact amount
+    constexpr int EXACT_MAX_LENGTH = 7;
+
+    /**
+     * An action's amount: the round stops its slider moves over, none or one for a plain button, the button's text for
+     * an amount, as "Add 25", and whether a long press on the button types an exact amount off the stops.
+     */
+    struct ActionAmount
+    {
+        std::span<const int> stops;
+        std::function<std::string(int amount)> buttonText;
+        bool exact = false;
+    };
+
+    /**
+     * What an action's row gave in a frame: the amount a press runs the action with, and whether its exact amount is
+     * typed, while the caller draws its row wherever it is, as a text input needs.
+     */
+    struct ActionPressed
+    {
+        std::optional<int> amount;
+        bool typing = false;
+    };
+
     bool labelledSwitcher(std::string_view label, bool& on, const Labelled& row = {}, const char* offLabel = "Off", const char* onLabel = "On");
     bool labelledSlider(std::string_view label, float& value, const SliderRange& range, const SliderText& text = {}, const Labelled& row = {});
     bool labelledStepper(std::string_view label, std::size_t& chosen, std::span<const std::string_view> options, const Labelled& row = {});
     bool labelledDropdown(std::string_view label, std::size_t& chosen, std::span<const std::string_view> options, const Labelled& row = {});
     bool labelledText(std::string_view label, std::string& text, const TextOptions& options = {}, const Labelled& row = {});
+    ActionPressed labelledAction(std::string_view label, std::size_t& stop, const ActionAmount& amount, const Labelled& row = {});
     bool labelledButton(std::string_view label, std::string_view buttonText, const Labelled& row = {}, Icon icon = Icon::None);
     void labelledValue(std::string_view label, std::string_view value, const Labelled& row = {});
     float drawRowLabel(const ImVec2& pos, float right, std::string_view text, Mark mark = Mark::None, std::span<const TextRange> found = {});

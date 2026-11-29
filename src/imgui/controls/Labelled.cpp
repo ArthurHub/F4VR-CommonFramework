@@ -1,6 +1,7 @@
 #include "Labelled.h"
 
 #include <algorithm>
+#include <charconv>
 #include <cmath>
 #include <format>
 #include <optional>
@@ -12,8 +13,10 @@
 #include "Frames.h"
 #include "Marks.h"
 #include "Rows.h"
+#include "Sliders.h"
 #include "Targets.h"
 #include "Text.h"
+#include "TextInputs.h"
 
 namespace
 {
@@ -124,6 +127,11 @@ namespace
         const auto& theme = get().theme();
         return { .optionWidth = CONTROL_COLUMN_WIDTH - (theme.controlHeight + theme.space2) * 2.0f };
     }
+
+    // the action row whose button a press started on, and whether its long press opened the keyboard, so letting go
+    // runs nothing; one press is held at a time
+    ImGuiID g_pressedAction = 0;
+    bool g_longPressed = false;
 
     /**
      * The option a place among options is, none for one that is past them.
@@ -256,6 +264,93 @@ namespace f4cf::imgui::controls
             labelled.drawLabel(box.Min.x);
         }
         return changed;
+    }
+
+    /**
+     * A row of an action at the cursor, as an "Add 25": with stops, a slider over them fills the column with the action's
+     * button in its value's place, the button saying the amount; with none, the button stands alone in the value's place,
+     * and a press anywhere on the row is the button's. A press on the button returns the amount the slider shows, with
+     * its pulse; with `exact`, a press held on it `LONG_PRESS_SECONDS` types an exact amount instead, on the framework's
+     * keyboard, the button a whole-number field until Done, which returns the typed amount, or Back. `stop` is the
+     * slider's place among the stops, written as a drag is let go or a step moves it. The button's text is in the row's
+     * tone, in the detail size where the body size does not fit.
+     */
+    ActionPressed labelledAction(const std::string_view label, std::size_t& stop, const ActionAmount& amount, const Labelled& row)
+    {
+        ActionPressed pressed;
+        const LabelledRow labelled(label, row, true);
+        const auto& theme = get().theme();
+        const auto& io = ImGui::GetIO();
+        const auto layout = columnSlider();
+        const auto button = controlBox(labelled.right - layout.valueWidth, labelled.pos.y, layout.valueWidth);
+        const bool hasSlider = amount.stops.size() > 1;
+        // a row with a slider is pressed on its button; a plain one anywhere, its slot aside
+        const bool onButton = labelled.enabled && labelled.row.pointed && (!hasSlider || button.Contains(io.MousePos));
+        const bool startedOnButton = !hasSlider || button.Contains(io.MouseClickedPos[ImGuiMouseButton_Left]);
+        const auto id = ImGui::GetID("action");
+        if (labelled.row.started) {
+            g_pressedAction = startedOnButton ? id : 0;
+            g_longPressed = false;
+        }
+        const bool pressingButton = labelled.row.held && g_pressedAction == id;
+
+        const auto last = amount.stops.empty() ? 0 : amount.stops.size() - 1;
+        auto shownStop = (std::min)(stop, last);
+        const SliderRow sliderRow{ .pointed = labelled.enabled && labelled.row.pointed,
+            .started = labelled.row.started && !startedOnButton,
+            .held = labelled.row.held && g_pressedAction != id };
+        const auto sliderId = ImGui::GetID("amount");
+        const SliderRange range{ .min = 0.0f, .max = static_cast<float>(last), .step = 1.0f };
+        float sliderValue = static_cast<float>(shownStop);
+        if (hasSlider) {
+            const auto edit = sliderEdit(sliderId, labelled.right, labelled.pos.y, sliderRow, sliderValue, range, layout);
+            sliderValue = edit.value;
+            shownStop = std::clamp<std::size_t>(static_cast<std::size_t>(std::lround(edit.value)), 0, last);
+            if (edit.write) {
+                stop = shownStop;
+            }
+            if (edit.pulse) {
+                get().pulse();
+            }
+        }
+        const int value = amount.stops.empty() ? 1 : amount.stops[shownStop];
+
+        // a long press on the button types an exact amount; letting go of a short one runs the shown amount
+        const auto typedId = ImGui::GetID("exact");
+        bool startTyping = false;
+        if (amount.exact && pressingButton && onButton && !g_longPressed && io.MouseDownDuration[ImGuiMouseButton_Left] >= LONG_PRESS_SECONDS) {
+            g_longPressed = true;
+            startTyping = true;
+            get().pulse();
+        }
+        if (labelled.row.pressed && g_pressedAction == id && onButton && !g_longPressed) {
+            pressed.amount = value;
+            get().pulse();
+        }
+        if (startTyping || get().isTextEdited(typedId)) {
+            const auto typed = textEdit(typedId, button, startTyping, "", { .chars = TextChars::Integer, .maxLength = EXACT_MAX_LENGTH });
+            pressed.typing = startTyping || get().isTextEdited(typedId);
+            int exact = 0;
+            if (typed.write && std::from_chars(typed.write->data(), typed.write->data() + typed.write->size(), exact).ec == std::errc() && exact > 0) {
+                pressed.amount = exact;
+                pressed.typing = false;
+            }
+        }
+
+        if (labelled.row.shown) {
+            const float controlLeft = hasSlider ? drawSlider(sliderId, labelled.right, labelled.pos.y, sliderRow, sliderValue, range, Tone::Normal, {}, layout) : button.Min.x;
+            if (!pressed.typing) {
+                drawButtonFrame(button, onButton, pressingButton && onButton);
+                const auto text = amount.buttonText ? amount.buttonText(value) : std::string();
+                const float fontSize = textWidth(text) + theme.space2 * 2.0f > button.GetWidth() ? theme.detailFontSize : theme.bodyFontSize;
+                ImGui::PushFont(nullptr, fontSize);
+                const float left = button.Min.x + (std::max)(0.0f, (button.GetWidth() - textWidth(text)) * 0.5f);
+                drawText(left, button.Max.x, button.Min.y, button.GetHeight(), get().tone(row.tone).color, text);
+                ImGui::PopFont();
+            }
+            labelled.drawLabel(controlLeft);
+        }
+        return pressed;
     }
 
     /**

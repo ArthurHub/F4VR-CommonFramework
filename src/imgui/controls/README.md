@@ -307,6 +307,9 @@ if (controls::labelledSlider("Distance", _distance, { .min = 0.0f, .max = 10.0f,
 controls::labelledDropdown("Quality", _quality, qualityNames, { .mark = controls::Mark::Warning, .tone = controls::Tone::Warning });
 if (ImGui::IsItemHovered()) { helpLine = "How fine the shadows are."; }
 if (controls::labelledButton("Cache", "Clear", {}, controls::Icon::Trash)) { clearCache(); }
+// an amount over round stops, its button in the value's place saying it ("Add 25"); a long press types an exact one
+const auto add = controls::labelledAction("Stimpak", _stop, { .stops = STOPS, .buttonText = addText, .exact = true });
+if (add.amount) { addItem(*add.amount); }
 controls::labelledValue("Version", version);
 ```
 
@@ -326,6 +329,12 @@ their own between the edit and the draw, as a pending value, builds them from th
   ends (or as it is typed, `live`). `labelledButton` returns its press: the whole row presses it.
 - **The ID** is the label's, or the `key`'s, in ImGui's ID stack, so two rows of one label need a key or `ImGui::PushID`. The row is the last
   item: `ImGui::IsItemHovered()` says the ray is on it, as for a help line.
+- **`labelledAction`** is an action's row: with `stops`, a slider over them fills the column with the action's button
+  in its value's place, the button's text saying the amount (`buttonText`), in the row's tone and in the detail size
+  where the body size does not fit; with none, the button stands alone in the value's place and a press anywhere on the
+  row is its. A press on the button returns the amount; with `exact`, one held `LONG_PRESS_SECONDS` types an exact
+  amount instead, the button a whole-number field until Done returns it. While it is typed, `typing` is true and the
+  caller draws the row also scrolled out, as for `labelledText`. The slider's place among the stops is the caller's.
 - **`labelledText`** is called for a row scrolled out too, as `textEdit` needs; a dropdown's list is drawn while it is
   open, also with its row scrolled out.
 - **`drawRowLabel`** is the label alone, for a mod's own row. It returns the width it drew.

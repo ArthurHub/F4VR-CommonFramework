@@ -2,9 +2,11 @@
 
 #include <array>
 #include <cmath>
+#include <format>
 #include <functional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include <imgui.h>
 #include <imgui_internal.h>
@@ -303,4 +305,76 @@ TEST_CASE("Controls labelled: a press in a row's slot is not the row's, one besi
 
     context.press(rows, onLabel("setting.enabled"));
     CHECK(on);
+}
+
+namespace
+{
+    /**
+     * The middle of an action row's button: in the value's place at the row's right.
+     */
+    ImVec2 onActionButton(const std::string_view label)
+    {
+        const auto row = rowOf(label);
+        constexpr SliderLayout LAYOUT;
+        return { row.Max.x - LAYOUT.valueWidth * 0.5f, row.GetCenter().y };
+    }
+
+    std::string addText(const int amount)
+    {
+        return std::format("Add {}", amount);
+    }
+}
+
+TEST_CASE("Controls labelled: an action's button runs it with the slider's amount, and a plain one is pressed anywhere on its row")
+{
+    TestContext context;
+    constexpr std::array STOPS{ 1, 10, 100 };
+    std::size_t stop = 1;
+    std::size_t plainStop = 0;
+    std::vector<int> ran;
+    const auto rows = [&] {
+        if (const auto pressed = labelledAction("Add", stop, { .stops = STOPS, .buttonText = addText }).amount) {
+            ran.push_back(*pressed);
+        }
+        if (const auto pressed = labelledAction("Refill", plainStop, { .buttonText = [](int) {
+                return std::string("Refill");
+            } }).amount) {
+            ran.push_back(-*pressed);
+        }
+    };
+    context.frame(rows);
+
+    context.press(rows, onActionButton("Add"));
+    CHECK(context.pulsed);
+    // a press on the label of a row with a slider runs nothing
+    context.press(rows, onLabel("Add"));
+    context.press(rows, onLabel("Refill"));
+
+    CHECK(ran == std::vector<int>{ 10, -1 });
+}
+
+TEST_CASE("Controls labelled: a long press on an action's button types an exact amount, and runs nothing as it is let go")
+{
+    TestContext context;
+    constexpr std::array STOPS{ 1, 10, 100 };
+    std::size_t stop = 0;
+    int runs = 0;
+    bool typing = false;
+    const auto rows = [&] {
+        const auto pressed = labelledAction("Add", stop, { .stops = STOPS, .buttonText = addText, .exact = true });
+        runs += pressed.amount ? 1 : 0;
+        typing = pressed.typing;
+    };
+    context.frame(rows);
+    const auto at = onActionButton("Add");
+    context.frame(rows, at);
+    // held past the long press, at 90 frames a second
+    for (int frame = 0; frame < 60; ++frame) {
+        context.frame(rows, at, true);
+    }
+    context.frame(rows, at);
+
+    CHECK(runs == 0);
+    CHECK(typing);
+    CHECK(get().endTextEdit());
 }
