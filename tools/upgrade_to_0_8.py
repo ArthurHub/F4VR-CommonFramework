@@ -15,6 +15,7 @@ Upgrades a mod's sources to F4VR-CommonFramework 0.8.0's layout (docs/upgrading-
 - the global singletons are their facades: input::VRControllers, VRHaptics and VRControllersSuppress are
   input::controllers(), haptics() and suppressor(), vrui::g_uiManager-> is vrui::uiManager()., g_mod-> is
   ModBase::get().
+- MY_GAMES_PATH is config::myGamesPath()
 - the mod's CMakeLists.txt finds the framework by src/core/ModBase.h, and its CMake files link the F4CF:: targets
 
     python external/F4VR-CommonFramework/tools/upgrade_to_0_8.py <mod root>
@@ -187,6 +188,8 @@ NAMESPACES = [
     (re.compile(r"\b((?:f4cf::)?input::)?VRHaptics\b"), lambda m: (m.group(1) or "input::") + "haptics()"),
     (re.compile(r"\b((?:f4cf::)?vrui::)?g_uiManager\b(->)?"), lambda m: (m.group(1) or "vrui::") + "uiManager()" + ("." if m.group(2) else "")),
     (re.compile(r"\b(?:f4cf::)?g_mod\b(->)?"), lambda m: "ModBase::get()" + ("." if m.group(1) else "")),
+    # the paths of My Games, functions looked up on their first call
+    (re.compile(r"\b(?:f4cf::)?MY_GAMES_PATH\b"), "config::myGamesPath()"),
 ]
 
 # the CMake targets a mod links, in its CMakeLists.txt files and cmake/*.cmake

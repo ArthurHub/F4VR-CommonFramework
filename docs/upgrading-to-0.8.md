@@ -89,6 +89,8 @@ Then, by hand:
 - **A mod's docs** that link into the framework's `src/` follow the new paths.
 - **A mod built for flat too** includes `core/input/HapticPatterns.h` in its shared files that only name a
   pattern: the script gives an include of the old haptics header the VR player's.
+- **`BASE_PATH`** is `config::modsConfigPath()`, by hand, as a mod may have a `BASE_PATH` of its own. A config of
+  the default file takes `ConfigBase(Version::PROJECT, IDR_CONFIG)` and needs no path of its own, as the template's.
 - **A mod's tests** of the framework's test pieces keep working; the framework's own test names start with
   their runtime folder (`core: config: ...`).
 

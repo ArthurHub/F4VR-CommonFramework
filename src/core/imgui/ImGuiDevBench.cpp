@@ -24,7 +24,7 @@ namespace f4cf::imgui::internal
 
         /**
          * Listener thread: saves the texture the mod's ImGui canvases are drawn into as a PNG, at the path asked or as a
-         * new file in the mod's folder of BASE_PATH. It waits here for the render thread to read it back, so neither the
+         * new file in the mod's folder of config::modsConfigPath(). It waits here for the render thread to read it back, so neither the
          * game thread nor a frame waits for it.
          */
         json saveCanvasSnapshot(const json& args)
@@ -32,7 +32,7 @@ namespace f4cf::imgui::internal
             std::filesystem::path path = devbench::argString(args, "path");
             if (path.empty()) {
                 const auto now = std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now());
-                path = std::filesystem::path(BASE_PATH) / ModBase::get().getName() / "snapshots" / std::format("snapshot-{:%Y%m%d-%H%M%S}.png", now);
+                path = std::filesystem::path(config::modsConfigPath()) / ModBase::get().getName() / "snapshots" / std::format("snapshot-{:%Y%m%d-%H%M%S}.png", now);
             }
             const auto saved = saveSnapshot(path, SNAPSHOT_TIMEOUT);
             if (!saved) {

@@ -26,16 +26,27 @@ namespace f4cf
     // the game's folder in `Documents\My Games`, the build's game: the runtime is known as the DLL loads, before the game runs
     constexpr std::string_view MY_GAMES_FOLDER = REL::Module::IsVR() ? "Fallout4VR" : "Fallout4";
 
-    // `Documents\My Games\<MY_GAMES_FOLDER>`, located through Windows, so a redirected Documents folder is followed; one
-    // value for the DLL, looked up as it loads
-    inline const auto MY_GAMES_PATH = common::getRelativePathInDocuments(std::format(R"(\My Games\{})", MY_GAMES_FOLDER));
-
-    // the folder of the mods' configs, a folder per mod
-    inline const auto BASE_PATH = MY_GAMES_PATH + R"(\Mods_Config)";
+    namespace config
+    {
+        const std::string& myGamesPath();
+        const std::string& modsConfigPath();
+    }
 
     class ConfigBase : protected config::ConfigReaders, protected config::OffsetsFiles
     {
     public:
+        /**
+         * A config in its default file, `Mods_Config\<name>\<name>.toml` under the game's folder of My Games, found as it
+         * loads. `name` is the mod's DLL's too, whose embedded default config is read.
+         */
+        ConfigBase(const std::string_view& name, const WORD defaultConfigEmbeddedResourceId)
+            : _module(std::string(name)),
+              _defaultConfigEmbeddedResourceId(defaultConfigEmbeddedResourceId)
+        {}
+
+        /**
+         * A config in a file of the mod's choice, as FRIK's of its own folder. `module` is the mod's DLL's name.
+         */
         ConfigBase(const std::string_view& module, const std::string_view& configFilePath, const WORD defaultConfigEmbeddedResourceId)
             : _module(std::string(module)),
               _configFilePath(configFilePath),

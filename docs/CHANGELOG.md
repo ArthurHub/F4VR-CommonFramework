@@ -14,6 +14,12 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   config members never change while the game thread reads them. A mod without the frame hook has it applied on the
   watcher's thread, as before; an override still loads on its setter's thread
   ([config README](../src/core/config/README.md#loads-and-their-threads)).
+- **Less for a mod to write**: `F4CF_PLUGIN_EXPORTS()` writes the DLL's F4SE exports, the version data among them.
+  `ConfigBase(name, resourceId)` loads `Mods_Config\<name>\<name>.toml`, the path every mod wrote itself. The paths of
+  `My Games` are functions looked up on their first call, `config::myGamesPath()` and `config::modsConfigPath()`, in
+  place of `MY_GAMES_PATH` and `BASE_PATH`, which were made as the DLL loaded, before a mod's statics could read them.
+  **Upgrading:** `tools/upgrade_to_0_8.py` renames `MY_GAMES_PATH`; `BASE_PATH` is renamed by hand. The template's
+  `MyMod.cpp` and `Config.h` use the macro and the constructor; the old exports and constructor keep working.
 - **Small API fixes**: `game::isPlayerLoaded()` is whether the player's 3D is loaded, which a mod's `onFrameUpdate`
   checks, as it runs at the main menu and while a game loads too; the template's docs said otherwise.
   `vrui::uiManager().detachElement` releases safely by default, as every call passed. `getEmbededResourceAsString` is

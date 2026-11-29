@@ -22,7 +22,7 @@ namespace my_mod
     {
     public:
         Config()
-            : ConfigBase(Version::PROJECT, CONFIG_PATH, IDR_CONFIG)
+            : ConfigBase(Version::PROJECT, IDR_CONFIG) // Mods_Config\MyMod\MyMod.toml
         {}
 
         float myValue = 1.0f;
@@ -89,25 +89,13 @@ namespace my_mod
 }
 
 // MyMod.cpp
-extern "C" DLLEXPORT bool F4SEAPI F4SEPlugin_Query(const F4SE::QueryInterface* f4se, F4SE::PluginInfo* info)
-{
-    return ModBase::get().onF4SEPluginQuery(f4se, info);
-}
-
-extern "C" DLLEXPORT bool F4SEAPI F4SEPlugin_Load(const F4SE::LoadInterface* f4se)
-{
-    return ModBase::get().onF4SEPluginLoad(f4se); // logging and config, then onModLoaded
-}
+F4CF_PLUGIN_EXPORTS() // F4SE's entry points: logging and config, then onModLoaded
 ```
 
-Beside them the mod exports its version data, which F4SE for 1.10.980 and later loads a plugin by in place of
-`F4SEPlugin_Query`. F4SE reads it before any of the DLL's code runs, so it is constant-initialized:
-
-```cpp
-extern "C" DLLEXPORT constinit auto F4SEPlugin_Version = f4cf::pluginVersionData(Version::PROJECT, { Version::MAJOR, Version::MINOR, Version::PATCH });
-```
-
-`onF4SEPluginLoad` then sets up the logging that the query would have. A flat build runs on 1.10.163 and 1.10.984, a
+`F4CF_PLUGIN_EXPORTS()` writes the DLL's three exports, each handing F4SE's call to `ModBase::get()`:
+`F4SEPlugin_Query`, `F4SEPlugin_Load`, and `F4SEPlugin_Version`, the version data F4SE for 1.10.980 and later loads a
+plugin by in place of the query, constant-initialized from the mod's `Version.h`, as F4SE reads it before any of the
+DLL's code runs. `onF4SEPluginLoad` then sets up the logging that the query would have. A flat build runs on 1.10.163 and 1.10.984, a
 VR build on 1.2.72.
 
 `ModBase` takes the mod's name, its version and its config, then its [`Settings`](core/ModBase.h), given with

@@ -40,6 +40,23 @@ namespace f4cf
         return data;
     }
 
+    /**
+     * The F4SE exports of a mod's DLL, which hand F4SE's calls to ModBase::get(): F4SEPlugin_Query, F4SEPlugin_Version,
+     * which F4SE for flat Fallout 4 1.10.980 and later loads a plugin by in place of the query, and F4SEPlugin_Load.
+     * Written once, at namespace scope in one .cpp of the mod that includes its Version.h, so a change of how F4SE loads
+     * a plugin is the framework's alone.
+     */
+#define F4CF_PLUGIN_EXPORTS()                                                                                                                                           \
+    extern "C" __declspec(dllexport) bool F4SEAPI F4SEPlugin_Query(const F4SE::QueryInterface* f4se, F4SE::PluginInfo* info)                                            \
+    {                                                                                                                                                                   \
+        return f4cf::ModBase::get().onF4SEPluginQuery(f4se, info);                                                                                                      \
+    }                                                                                                                                                                   \
+    extern "C" __declspec(dllexport) constinit auto F4SEPlugin_Version = f4cf::pluginVersionData(Version::PROJECT, { Version::MAJOR, Version::MINOR, Version::PATCH }); \
+    extern "C" __declspec(dllexport) bool F4SEAPI F4SEPlugin_Load(const F4SE::LoadInterface* f4se)                                                                      \
+    {                                                                                                                                                                   \
+        return f4cf::ModBase::get().onF4SEPluginLoad(f4se);                                                                                                             \
+    }
+
     class ModBase
     {
     public:

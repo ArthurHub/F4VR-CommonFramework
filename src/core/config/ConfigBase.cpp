@@ -6,14 +6,40 @@
 #include "core/devbench/DevBench.h"
 #include "core/perf/Perf.h"
 
+namespace f4cf::config
+{
+    /**
+     * `Documents\My Games\<MY_GAMES_FOLDER>`, located through Windows, so a redirected Documents folder is followed.
+     * Looked up on the first call rather than as the DLL loads, so no static's constructor runs before it, and a failed
+     * lookup throws to a caller that logs it.
+     */
+    const std::string& myGamesPath()
+    {
+        static const auto path = common::getRelativePathInDocuments(std::format(R"(\My Games\{})", MY_GAMES_FOLDER));
+        return path;
+    }
+
+    /**
+     * The folder of the mods' configs in the game's folder of My Games, a folder per mod.
+     */
+    const std::string& modsConfigPath()
+    {
+        static const auto path = myGamesPath() + R"(\Mods_Config)";
+        return path;
+    }
+}
+
 namespace f4cf
 {
     /**
-     * Load the config from its file.
+     * Load the config from its file: the default one, `Mods_Config\<name>\<name>.toml`, when the mod gave none.
      */
     void ConfigBase::load()
     {
         logger::info("Load config...");
+        if (_configFilePath.empty()) {
+            _configFilePath = std::format(R"({}\{}\{}.toml)", config::modsConfigPath(), _module, _module);
+        }
         common::createDirDeep(_configFilePath);
         loadConfig();
     }
