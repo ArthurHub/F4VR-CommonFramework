@@ -1,6 +1,7 @@
 #include "core/GameRuntime.h"
 
 #include "core/config/ConfigBase.h"
+#include "core/devbench/DevBench.h"
 #include "core/game/DebugDump.h"
 #include "core/game/PlayerNodes.h"
 #include "core/modsconfig/ModsConfigFO4Api.h"
@@ -60,12 +61,22 @@ namespace f4cf
     }
 
     /**
-     * The VR UI's manager, and the overlay's D3D resources when the mod asked for them early: the game's device is up
-     * by the main menu.
+     * The VR UI's manager, the controller input's devbench action, and the overlay's D3D resources when the mod asked for
+     * them early: the game's device is up by the main menu.
      */
     void GameRuntime::onGameLoaded(const bool preloadRendering)
     {
         vrui::initUIManager();
+        devbench::internal::addFrameworkAction({ "input",
+            "the controller input suppressed or inverted now, so the game and other mods do not see it as it is: each owner (a "
+            "part of this mod that suppresses input, as ImGuiPointer) with its buttons, axes and invertedAxes per physical hand, "
+            "and the effective union of all of them, by the input binding grammar's names. Only this mod's own; another mod's "
+            "tool has its",
+            nlohmann::json::object(),
+            [](const nlohmann::json&) {
+                // game thread: only the game thread changes what is suppressed
+                return input::VRControllersSuppress.toJson();
+            } });
         if (preloadRendering) {
             render::PrimitiveDrawRenderer::preload();
         }

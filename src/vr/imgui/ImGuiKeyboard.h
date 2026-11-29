@@ -145,7 +145,7 @@ namespace f4cf::imgui
             std::vector<KeyReport> keys;
         };
 
-        // Internal: used by devbench's keyboard action, on the game thread.
+        // Internal: used by devbench's keyboard action (InputSourceVR.cpp), on the game thread.
         Report report() const;
         bool pressKey(std::string_view name);
 

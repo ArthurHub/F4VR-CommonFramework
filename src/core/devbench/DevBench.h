@@ -59,6 +59,11 @@ namespace f4cf::devbench
         RunOn runOn = RunOn::GameThread;
     };
 
+    // helpers for an action's arguments and their schema
+    nlohmann::json argument(const char* type, const char* description);
+    std::string argString(const nlohmann::json& args, const char* name);
+    bool argBool(const nlohmann::json& args, const char* name);
+
     /**
      * Add an action to this mod's devbench tool. Call it before onGameLoaded returns, so the tool is registered
      * with its full description once; an action added later re-registers the tool.
@@ -89,7 +94,7 @@ namespace f4cf::devbench
     [[nodiscard]] bool isArmed();
 
     /**
-     * Driven by ModBase; a mod does not call these.
+     * Driven by the framework; a mod does not call these.
      */
     namespace internal
     {
@@ -107,6 +112,8 @@ namespace f4cf::devbench
          * loaded.
          */
         void registerTool(const ToolSettings& settings);
+
+        void addFrameworkAction(Action action);
 
         /**
          * Arm the tool for the rest of the session (see isArmed), for a reader devbench doesn't know about. Any thread.

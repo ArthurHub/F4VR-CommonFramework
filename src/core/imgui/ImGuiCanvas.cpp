@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "ImGuiDevBench.h"
 #include "ImGuiLayer.h"
 #include "core/ModBase.h"
 
@@ -16,9 +17,10 @@ namespace f4cf::imgui
         // that never draw one: ModBase names no symbol in this subsystem, so with static-library
         // semantics none of its object files - and therefore none of ImGui - is pulled into such a
         // mod at all. Once a canvas exists the framework pumps it, with nothing for the mod to
-        // remember to call.
+        // remember to call. The layer's devbench actions come with it.
         static const bool pumpRegistered = [] {
             registerFrameEndCallback(&internal::onFrameEnd);
+            internal::addDevbenchActions();
             return true;
         }();
         static_cast<void>(pumpRegistered);

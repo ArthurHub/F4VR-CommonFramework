@@ -14,6 +14,10 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   of `common::getPointFromDebugFlowFlags()` and `getMatrixFromDebugFlowFlags()`. `Logger.h` no longer declares
   `namespace fs = std::filesystem;` for every file that includes it. **Upgrading:** `tools/upgrade_to_0_8.py` makes
   these changes ([upgrading to 0.8](upgrading-to-0.8.md)).
+- **devbench's framework actions come with their subsystem**: `snapshot`, `theme` and `targets` from the mod's first
+  ImGui canvas, `keyboard` once the ImGui layer is up, `input` from the game's load, so a mod has only the actions of
+  what it uses; devbench tells its clients the tool changed. `devbench::argument`, `argString` and `argBool`, which
+  read an action's arguments, are public, for a mod's own actions ([devbench README](../src/core/devbench/README.md)).
 - **The source layout**: `src/core/` runs in both games, `src/vr/` in Fallout 4 VR only and `src/flat/` in flat
   Fallout 4 only, and a build leaves out the other game's folder. `f4vr/` is `game/` (`f4cf::game`) and `vrcf/` is
   `input/` (`f4cf::input`), and `F4VRUtils`, `F4VRSkelly` and `F4VRThumbstickControls` are `GameUtils`, `Skelly` and
