@@ -14,6 +14,10 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   of `common::getPointFromDebugFlowFlags()` and `getMatrixFromDebugFlowFlags()`. `Logger.h` no longer declares
   `namespace fs = std::filesystem;` for every file that includes it. **Upgrading:** `tools/upgrade_to_0_8.py` makes
   these changes ([upgrading to 0.8](upgrading-to-0.8.md)).
+- **`ModBase`'s constructor**: `ModBase(name, version, config, settings)`, where `Settings` is a struct of the rest,
+  given with designated initializers (`{ .trampolineAllocationSize = 64, .setupMainGameLoop = true }`) in place of its
+  positional constructors; `getVersion()` beside `getName()` and `getConfig()`. **Upgrading:** `tools/upgrade_to_0_8.py`
+  rewrites a `ModBase(Settings(...))` ([upgrading to 0.8](upgrading-to-0.8.md)).
 - **devbench's framework actions come with their subsystem**: `snapshot`, `theme` and `targets` from the mod's first
   ImGui canvas, `keyboard` once the ImGui layer is up, `input` from the game's load, so a mod has only the actions of
   what it uses; devbench tells its clients the tool changed. `devbench::argument`, `argString` and `argBool`, which

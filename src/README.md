@@ -66,7 +66,7 @@ All of it, with the value readers and migration: [`core/config/README.md`](core/
 ```cpp
 // MyMod.h
 #include "Config.h"
-#include "ModBase.h"
+#include "core/ModBase.h"
 
 namespace my_mod
 {
@@ -74,8 +74,7 @@ namespace my_mod
     {
     public:
         MyMod()
-            // Settings(name, version, config, trampolineSize, setupMainGameLoop)
-            : ModBase(Settings(Version::PROJECT, Version::NAME, &g_config, 64, true))
+            : ModBase(Version::PROJECT, Version::NAME, &g_config, { .trampolineAllocationSize = 64, .setupMainGameLoop = true })
         {}
 
     protected:
@@ -110,13 +109,14 @@ extern "C" DLLEXPORT constinit auto F4SEPlugin_Version = f4cf::pluginVersionData
 `onF4SEPluginLoad` then sets up the logging that the query would have. A flat build runs on 1.10.163 and 1.10.984, a
 VR build on 1.2.72.
 
-`setupMainGameLoop = true` installs the frame hook that runs `onFrameUpdate()`. The other
-[`Settings`](core/ModBase.h) fields are set in the constructor's body (`_settings.x = ...;`):
+`ModBase` takes the mod's name, its version and its config, then its [`Settings`](core/ModBase.h), given with
+designated initializers in the order of the fields:
 
 | Field | Default | What it does |
 |-------|---------|--------------|
-| `f4seName`, `logFileName` | `name` | The name reported to F4SE, and the log file's. |
+| `f4seName`, `logFileName` | the mod's name (empty) | The name reported to F4SE, and the log file's. |
 | `trampolineAllocationSize` | 256 | Bytes of trampoline for the mod's hooks. |
+| `setupMainGameLoop` | `false` | Install the frame hook that runs `onFrameUpdate()`. |
 | `setupMainGameLoopLate` | `false` | Install the frame hook at game loaded, so this mod's frame runs before every other's (FRIK, which updates the skeleton). |
 | `preloadRendering` | `false` | Build the font (from plugin load, in the background) and the render pipeline (at game loaded) ahead, instead of stalling the first frame that draws (~0.1 s). On for a mod that draws panels, activation-sphere icons or overlays. |
 | `devbenchTool` | `true` | Register the mod's [devbench tool](core/devbench/README.md) when devbench is installed. |

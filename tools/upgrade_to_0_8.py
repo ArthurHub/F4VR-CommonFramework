@@ -8,6 +8,8 @@ Upgrades a mod's sources to F4VR-CommonFramework 0.8.0's layout (docs/upgrading-
   and imgui::keyboardStyle(theme, base), and a header a moved function is in is included where it is called
 - the flow flags' point and rotation are the config's debug section's flowFlagsAsPoint() and flowFlagsAsRotation()
 - the alias fs, which Logger.h no longer declares, is written out as std::filesystem
+- ModBase(Settings(...)) is ModBase(name, version, config, { .trampolineAllocationSize = ..., ... }), the rest of its
+  arguments the Settings struct's designated initializers
 - the mod's CMakeLists.txt finds the framework by src/core/ModBase.h
 
     python external/F4VR-CommonFramework/tools/upgrade_to_0_8.py <mod root>
@@ -182,6 +184,21 @@ SYMBOL_HEADERS = {
     "vr/imgui/ImGuiThemeVR.h": ["panelStyle", "keyboardStyle"],
     "core/ModBase.h": ["flowFlagsAsPoint", "flowFlagsAsRotation"],
 }
+# ModBase takes the mod's name, version and config, then the Settings struct with designated initializers, in place of
+# a Settings constructor of 3, 5, 6, 7 or 8 arguments, written Settings(...), Settings{...} or {...}: each argument's field
+SETTINGS_ARG = r"\s*([^,(){}\s][^,(){}]*?)\s*"
+SETTINGS_FIELDS = {
+    3: ["name", "version", "config"],
+    5: ["name", "version", "config", "trampolineAllocationSize", "setupMainGameLoop"],
+    6: ["name", "version", "config", "logFileName", "trampolineAllocationSize", "setupMainGameLoop"],
+    7: ["name", "f4seName", "version", "config", "logFileName", "trampolineAllocationSize", "setupMainGameLoop"],
+    8: ["name", "f4seName", "version", "config", "logFileName", "trampolineAllocationSize", "setupMainGameLoop", "setupMainGameLoopLate"],
+}
+SETTINGS = [
+    (re.compile(r"\bModBase\(\s*(?:Settings\s*[({]|\{)" + ",".join([SETTINGS_ARG] * count) + r"[)}]\s*\)"), fields) for count, fields in SETTINGS_FIELDS.items()
+]
+SETTINGS_REQUIRED = ("name", "version", "config")
+SETTINGS_NAMES = ("f4seName", "logFileName")
 INCLUDE = re.compile(r'^(\s*#\s*include\s*")([^"]+)(")', re.M)
 STRING = re.compile(r'"(?:[^"\\\n]|\\.)*"')
 SUFFIXES = {".h", ".cpp", ".inl", ".rc", ".template"}
@@ -217,6 +234,33 @@ def rename_code(text):
     return text
 
 
+def rewrite_settings(text: str) -> str:
+    """
+    A ModBase built from a Settings constructor takes the name, version and config, then the other arguments as the
+    Settings struct's designated initializers, each as it was.
+    """
+
+    def option(field: str, value: str, name: str) -> str | None:
+        # a name field the same as the mod's name is its default; another that is no literal, as a string_view, is
+        # made a string, which a designated initializer can't do by itself
+        if field in SETTINGS_NAMES and value == name:
+            return None
+        if field in SETTINGS_NAMES and not value.startswith('"'):
+            value = f"std::string({value})"
+        return f".{field} = {value}"
+
+    def rewritten(match: re.Match[str], fields: list[str]) -> str:
+        args = dict(zip(fields, match.groups()))
+        required = ", ".join(args[field] for field in SETTINGS_REQUIRED)
+        given = (option(field, value, args["name"]) for field, value in args.items() if field not in SETTINGS_REQUIRED)
+        options = ", ".join(text for text in given if text)
+        return f"ModBase({required}, {{ {options} }})" if options else f"ModBase({required})"
+
+    for rule, fields in SETTINGS:
+        text = rule.sub(lambda match, fields=fields: rewritten(match, fields), text)
+    return text
+
+
 def add_includes(text):
     """
     The headers of SYMBOL_HEADERS the text uses a symbol of and does not include, after its last include.
@@ -248,6 +292,7 @@ def main():
                 continue
             text = path.read_text(encoding="utf-8")
             upgraded = INCLUDE.sub(upgrade_include, text)
+            upgraded = rewrite_settings(upgraded)
             upgraded = rename_namespaces(upgraded, path, literals)
             upgraded = add_includes(upgraded)
             if upgraded != text:

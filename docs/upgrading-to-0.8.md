@@ -29,6 +29,10 @@ change. A script makes the change.
 - **The flow flags' helpers**: `common::getPointFromDebugFlowFlags()` and `getMatrixFromDebugFlowFlags()` are the
   `[Debug]` section's `flowFlagsAsPoint()` and `flowFlagsAsRotation()`: `config.debug.flowFlagsAsPoint()`.
 - **`fs`**: `Logger.h` no longer declares `namespace fs = std::filesystem;` for every file that includes it.
+- **`ModBase`'s constructor**: it takes the mod's name, version and config, then `Settings`, a struct of the rest
+  given with designated initializers: `ModBase(Version::PROJECT, Version::NAME, &g_config, { .trampolineAllocationSize =
+  64, .setupMainGameLoop = true, .preloadRendering = true })`. `Settings`' constructors are gone, and so are its `name`,
+  `version` and `config`, which `getName()`, `getVersion()` and `getConfig()` read.
 - **Finding the framework**: a mod's `CMakeLists.txt` checks for `src/core/ModBase.h` where it checked for
   `src/ModBase.h`.
 
@@ -55,13 +59,17 @@ python external/F4VR-CommonFramework/tools/upgrade_to_0_8.py .
 ```
 
 It rewrites the includes of the framework's headers, the two namespaces, `F4VRThumbstickControls`, the calls
-of what moved (the flow flags' helpers through `g_mod->getConfig()`) and `fs::` as `std::filesystem::` in the
+of what moved (the flow flags' helpers through `g_mod->getConfig()`), `fs::` as `std::filesystem::` and a
+`ModBase(Settings(...))` as `ModBase`'s new constructor, its arguments as they were, in the
 `.h`, `.cpp`, `.inl`, `.rc` and `.template` files under `src/` and `tests/`, in code and comments, and the check
 in `CMakeLists.txt`, and includes the header a moved function is in where it is called. It lists what it changed. Running it again changes nothing. Format the changed files after it
 (`pre-commit run --files ...`): the includes' new paths sort into a new order.
 
 Then, by hand:
 
+- **A `Settings` built elsewhere**, as in a function the constructor calls, is left as it is: give its fields to
+  `ModBase`'s constructor as above. A field set in the constructor's body (`_settings.preloadRendering = true;`)
+  keeps working, and can move into the designated initializers.
 - **A string literal** that names `f4vr` or `vrcf` is listed and left as it is: it may be data, as a texture
   path or a config key.
 - **A local named `input`** hides the namespace `input` in its scope, so `input::Hand` there does not compile:

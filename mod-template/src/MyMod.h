@@ -10,7 +10,7 @@ namespace my_mod
     public:
         // 64 bytes of trampoline: the main loop, the overlays' player-space pass and the scene depth capture take 14 each
         MyMod()
-            : ModBase(Settings(Version::PROJECT, Version::NAME, &g_config, 64, true))
+            : ModBase(Version::PROJECT, Version::NAME, &g_config, { .trampolineAllocationSize = 64, .setupMainGameLoop = true })
         {}
 
     protected:

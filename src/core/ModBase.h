@@ -43,18 +43,16 @@ namespace f4cf
     class ModBase
     {
     public:
+        /**
+         * How the framework runs the mod, beside its name, version and config: given to the constructor with designated
+         * initializers, in the fields' order (`{ .trampolineAllocationSize = 64, .setupMainGameLoop = true }`).
+         */
         struct Settings
         {
-            // the name used for logging and VRUI folder structure
-            std::string name;
-            // the name reported to F4SE system (generally should be the same as name)
+            // the name reported to F4SE; empty is the mod's name
             std::string f4seName;
-            // the version reported to F4SE system
-            std::string version;
-            // the singleton config object used by the mod
-            ConfigBase* config;
-            // the name of the log file
-            std::string logFileName = name;
+            // the log file's name; empty is the mod's name
+            std::string logFileName;
             // size of memory allocation for trampolines
             int trampolineAllocationSize = 256;
             // if to set up hook to call onFrameUpdate on every game frame
@@ -76,19 +74,13 @@ namespace f4cf
             // the least version of Mods Config FO4 VR's API the mod works with: an older Mods Config FO4 VR is not connected to.
             // With 1 it connects to any, and uses what a later version added after a check of the client's apiVersion()
             std::uint32_t modsConfigMinVersion = 1;
-
-            Settings(const std::string_view& name, const std::string_view& version, ConfigBase* config);
-            Settings(const std::string_view& name, const std::string_view& version, ConfigBase* config, int trampolineAllocationSize, bool setupMainGameLoop);
-            Settings(const std::string_view& name, const std::string_view& version, ConfigBase* config, const std::string_view& logFileName, int trampolineAllocationSize,
-                bool setupMainGameLoop);
-            Settings(const std::string_view& name, const std::string_view& f4seName, const std::string_view& version, ConfigBase* config, const std::string_view& logFileName,
-                int trampolineAllocationSize, bool setupMainGameLoop, bool setupMainGameLoopLate = false);
         };
 
-        explicit ModBase(Settings settings);
+        ModBase(std::string_view name, std::string_view version, ConfigBase* config, Settings settings = {});
         virtual ~ModBase() = default;
 
         const std::string& getName() const;
+        const std::string& getVersion() const;
         ConfigBase* getConfig() const;
 
         bool onF4SEPluginQuery(const F4SE::QueryInterface* skse, F4SE::PluginInfo* info) const;
@@ -127,6 +119,12 @@ namespace f4cf
         const F4SE::MessagingInterface* _messaging = nullptr;
 
     private:
+        // the mod's name (its log, its devbench tool, its Mods Config FO4 VR client and its folders), the version reported
+        // to F4SE, and its config, one object for the mod's life
+        std::string _name;
+        std::string _version;
+        ConfigBase* _config;
+
         // Mods Config FO4 VR's live preview of the mod's config, while the mod is its client and has a config
         std::optional<modsconfig::ConfigPreviews> _configPreviews;
     };

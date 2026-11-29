@@ -19,64 +19,41 @@
 
 namespace f4cf
 {
-    ModBase::Settings::Settings(const std::string_view& name, const std::string_view& version, ConfigBase* config)
-        : name(name),
-          f4seName(name),
-          version(version),
-          config(config),
-          logFileName(name)
-    {}
-
-    ModBase::Settings::Settings(const std::string_view& name, const std::string_view& version, ConfigBase* config, const int trampolineAllocationSize, const bool setupMainGameLoop)
-        : name(name),
-          f4seName(name),
-          version(version),
-          config(config),
-          logFileName(name),
-          trampolineAllocationSize(trampolineAllocationSize),
-          setupMainGameLoop(setupMainGameLoop)
-    {}
-
-    ModBase::Settings::Settings(const std::string_view& name, const std::string_view& version, ConfigBase* config, const std::string_view& logFileName,
-        const int trampolineAllocationSize, const bool setupMainGameLoop)
-        : name(name),
-          f4seName(name),
-          version(version),
-          config(config),
-          logFileName(logFileName),
-          trampolineAllocationSize(trampolineAllocationSize),
-          setupMainGameLoop(setupMainGameLoop)
-    {}
-
-    ModBase::Settings::Settings(const std::string_view& name, const std::string_view& f4seName, const std::string_view& version, ConfigBase* config,
-        const std::string_view& logFileName, const int trampolineAllocationSize, const bool setupMainGameLoop, const bool setupMainGameLoopLate)
-        : name(name),
-          f4seName(f4seName),
-          version(version),
-          config(config),
-          logFileName(logFileName),
-          trampolineAllocationSize(trampolineAllocationSize),
-          setupMainGameLoop(setupMainGameLoop),
-          setupMainGameLoopLate(setupMainGameLoopLate)
-    {}
-
-    ModBase::ModBase(Settings settings)
-        : _settings(std::move(settings))
+    /**
+     * The one mod of the DLL, which g_mod points to from here on: its name, the version reported to F4SE, its config and
+     * how the framework runs it. An empty f4seName or logFileName is the mod's name.
+     */
+    ModBase::ModBase(const std::string_view name, const std::string_view version, ConfigBase* config, Settings settings)
+        : _settings(std::move(settings)),
+          _name(name),
+          _version(version),
+          _config(config)
     {
         if (g_mod) {
-            throw std::runtime_error("mod already initialized for " + g_mod->_settings.name);
+            throw std::runtime_error("mod already initialized for " + g_mod->_name);
+        }
+        if (_settings.f4seName.empty()) {
+            _settings.f4seName = _name;
+        }
+        if (_settings.logFileName.empty()) {
+            _settings.logFileName = _name;
         }
         g_mod = this;
     }
 
     const std::string& ModBase::getName() const
     {
-        return _settings.name;
+        return _name;
+    }
+
+    const std::string& ModBase::getVersion() const
+    {
+        return _version;
     }
 
     ConfigBase* ModBase::getConfig() const
     {
-        return _settings.config;
+        return _config;
     }
 
     /**
@@ -92,7 +69,7 @@ namespace f4cf
 
             info->infoVersion = F4SE::PluginInfo::kVersion;
             info->name = _settings.f4seName.c_str();
-            std::string tmp = _settings.version;
+            std::string tmp = _version;
             std::erase(tmp, '.');
             info->version = std::stoi(tmp);
 
@@ -132,10 +109,10 @@ namespace f4cf
             F4SE::Init(f4se, false);
 
             logger::info("Init config...");
-            _settings.config->load();
+            _config->load();
 
             // before any hook can open a zone; nothing unless the build links Tracy (F4CF_WITH_TRACY)
-            perf::startTracy(_settings.name.c_str());
+            perf::startTracy(_name.c_str());
 
             if (_settings.preloadRendering) {
                 // CPU only, so it can start now and be done long before the main menu
@@ -226,14 +203,14 @@ namespace f4cf
             // the config was loaded again since the last frame, by the file watcher or with a session override, also one
             // a devbench action has just set: the config's subscribers are called here, on the game thread and before
             // the mod's update; one atomic exchange when it was not
-            _settings.config->notifySubscribersOfReload();
+            _config->notifySubscribersOfReload();
 
             GameRuntime::get().beforeModUpdate();
 
             onFrameUpdate();
 
             // after the mod's update, so what it changed is laid out and drawn in this frame
-            GameRuntime::get().afterModUpdate(*_settings.config);
+            GameRuntime::get().afterModUpdate(*_config);
 
             // this frame's devbench state snapshot, after every exit path of the mod's update; a single relaxed load
             // (two in a Tracy build) until the mod's devbench tool is armed
@@ -267,8 +244,8 @@ namespace f4cf
         const auto game = REL::Module::IsVR() ? "Fallout4VR" : "Fallout4";
         const auto runtimeVer = REL::Module::get().version();
         logger::info("Starting '{}' v{} ; {} v{} ; {} ; BaseAddress: 0x{:X}",
-            _settings.name,
-            _settings.version,
+            _name,
+            _version,
             game,
             runtimeVer.string(),
             common::toDateTimeString(std::chrono::system_clock::now(), "%Y-%m-%d %H:%M:%S%z"),
@@ -304,20 +281,20 @@ namespace f4cf
     void ModBase::setupModsConfigClient()
     {
         auto& client = mods_config::api::ModsConfigFO4Client::get();
-        client.addState("modVersion", [version = _settings.version] {
+        client.addState("modVersion", [version = _version] {
             return std::optional<mods_config::api::Value>(version);
         });
-        if (_settings.config) {
+        if (_config) {
             // the config's path is in the code page of Windows, and the API's texts are UTF-8
-            client.addState("configFile", [config = _settings.config] {
+            client.addState("configFile", [config = _config] {
                 const auto path = std::filesystem::path(config->getConfigFilePath()).u8string();
                 return std::optional<mods_config::api::Value>(std::string(path.begin(), path.end()));
             });
             GameRuntime::get().addModsConfigFunctions(client);
-            _configPreviews.emplace(*_settings.config);
+            _configPreviews.emplace(*_config);
             _configPreviews->subscribe(client);
         }
-        connectToModsConfigFO4(_settings.name, _settings.modsConfigMinVersion);
+        connectToModsConfigFO4(_name, _settings.modsConfigMinVersion);
     }
 
     /**
@@ -365,7 +342,7 @@ namespace f4cf
 
             // after the mod's onGameLoaded, so the actions it adds there are in the tool's first descriptor
             if (_settings.devbenchTool) {
-                devbench::internal::registerTool({ _settings.name, _settings.version, _settings.config, _settings.setupMainGameLoop });
+                devbench::internal::registerTool({ _name, _version, _config, _settings.setupMainGameLoop });
             }
         }
         CPPTRACE_CATCH(const std::exception& ex)
@@ -391,7 +368,7 @@ namespace f4cf
             GameRuntime::get().onGameSessionLoaded();
 
             logger::info("Reload config...");
-            _settings.config->load();
+            _config->load();
 
             onGameSessionLoaded();
 
@@ -433,8 +410,8 @@ namespace f4cf
     void ModBase::checkDebugDump() const
     {
         // perf_reset is checked first since names match by substring, so "perf" would also match inside it
-        const bool perfReset = _settings.config->checkDebugDumpDataOnceFor("perf_reset");
-        const bool perfDump = _settings.config->checkDebugDumpDataOnceFor("perf");
+        const bool perfReset = _config->checkDebugDumpDataOnceFor("perf_reset");
+        const bool perfDump = _config->checkDebugDumpDataOnceFor("perf");
         if (perfReset && !devbench::isArmed()) {
             // recording is off until the devbench tool is armed, and arming it starts the window
             devbench::internal::arm();
@@ -447,17 +424,17 @@ namespace f4cf
             }
         }
 
-        if (_settings.config->checkDebugDumpDataOnceFor("all_nodes")) {
+        if (_config->checkDebugDumpDataOnceFor("all_nodes")) {
             game::DebugDump::printAllNodes();
         }
-        GameRuntime::get().checkDebugDump(*_settings.config);
-        if (_settings.config->checkDebugDumpDataOnceFor("fp_skelly")) {
+        GameRuntime::get().checkDebugDump(*_config);
+        if (_config->checkDebugDumpDataOnceFor("fp_skelly")) {
             game::DebugDump::printNodes(game::getFirstPersonSkeleton());
         }
-        if (_settings.config->checkDebugDumpDataOnceFor("skelly")) {
+        if (_config->checkDebugDumpDataOnceFor("skelly")) {
             game::DebugDump::printNodes(game::getRootNode()->parent);
         }
-        if (_settings.config->checkDebugDumpDataOnceFor("geometry")) {
+        if (_config->checkDebugDumpDataOnceFor("geometry")) {
             game::DebugDump::dumpPlayerGeometry();
         }
     }
@@ -468,7 +445,7 @@ namespace f4cf
      */
     void ModBase::checkDebugAddItems() const
     {
-        const auto requests = _settings.config->consumeDebugAddItemsOnce();
+        const auto requests = _config->consumeDebugAddItemsOnce();
         if (!requests.empty()) {
             game::DebugInventory::iterateObjects(requests);
         }
