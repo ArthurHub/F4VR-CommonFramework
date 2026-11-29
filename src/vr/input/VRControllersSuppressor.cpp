@@ -317,6 +317,11 @@ namespace f4cf::input
      */
     void VRControllersSuppressor::setSuppressed(const std::string_view key, const Hand hand, const vr::EVRButtonId button, const bool suppressed)
     {
+        if (hand == Hand::Any) {
+            setSuppressed(key, Hand::Left, button, suppressed);
+            setSuppressed(key, Hand::Right, button, suppressed);
+            return;
+        }
         const bool left = isLeftHand(hand);
         const uint64_t bit = 1ull << button;
         const int axis = backingAxisIndex(button);
@@ -341,6 +346,9 @@ namespace f4cf::input
      */
     bool VRControllersSuppressor::isSuppressed(const Hand hand, const vr::EVRButtonId button) const
     {
+        if (hand == Hand::Any) {
+            return isSuppressed(Hand::Left, button) || isSuppressed(Hand::Right, button);
+        }
         const HandMask& mask = isLeftHand(hand) ? _left : _right;
         return (mask.buttons.load(std::memory_order_acquire) & (1ull << button)) != 0;
     }
@@ -350,6 +358,9 @@ namespace f4cf::input
      */
     bool VRControllersSuppressor::isSuppressedBy(const std::string_view key, const Hand hand, const vr::EVRButtonId button) const
     {
+        if (hand == Hand::Any) {
+            return isSuppressedBy(key, Hand::Left, button) || isSuppressedBy(key, Hand::Right, button);
+        }
         const auto it = _owners.find(key);
         if (it == _owners.end()) {
             return false;
@@ -379,6 +390,11 @@ namespace f4cf::input
      */
     void VRControllersSuppressor::setAxisSuppressed(const std::string_view key, const Hand hand, const Axis axis, const bool suppressed)
     {
+        if (hand == Hand::Any) {
+            setAxisSuppressed(key, Hand::Left, axis, suppressed);
+            setAxisSuppressed(key, Hand::Right, axis, suppressed);
+            return;
+        }
         const auto axisIndex = static_cast<int>(axis);
         if (std::cmp_greater_equal(axisIndex, vr::k_unControllerStateAxisCount)) {
             return;
@@ -401,6 +417,11 @@ namespace f4cf::input
      */
     void VRControllersSuppressor::setAxisInverted(const std::string_view key, const Hand hand, const Axis axis, const bool inverted)
     {
+        if (hand == Hand::Any) {
+            setAxisInverted(key, Hand::Left, axis, inverted);
+            setAxisInverted(key, Hand::Right, axis, inverted);
+            return;
+        }
         const auto axisIndex = static_cast<int>(axis);
         if (std::cmp_greater_equal(axisIndex, vr::k_unControllerStateAxisCount)) {
             return;
@@ -438,6 +459,11 @@ namespace f4cf::input
      */
     void VRControllersSuppressor::setAllAxesSuppressed(const std::string_view key, const Hand hand, const bool suppressed)
     {
+        if (hand == Hand::Any) {
+            setAllAxesSuppressed(key, Hand::Left, suppressed);
+            setAllAxesSuppressed(key, Hand::Right, suppressed);
+            return;
+        }
         const bool left = isLeftHand(hand);
         editOwner(key, suppressed, [&](OwnerMask& owner) {
             SideMask& side = left ? owner.left : owner.right;
@@ -471,6 +497,11 @@ namespace f4cf::input
      */
     void VRControllersSuppressor::setAllSuppressed(const std::string_view key, const Hand hand, const bool suppressed)
     {
+        if (hand == Hand::Any) {
+            setAllSuppressed(key, Hand::Left, suppressed);
+            setAllSuppressed(key, Hand::Right, suppressed);
+            return;
+        }
         const bool left = isLeftHand(hand);
         editOwner(key, suppressed, [&](OwnerMask& owner) {
             SideMask& side = left ? owner.left : owner.right;
@@ -523,7 +554,8 @@ namespace f4cf::input
 
     /**
      * Resolves a logical hand to its physical side (true == left). Mirrors VRControllersManager::getHand:
-     * Primary is the dominant hand (right unless left-handed); Offhand is the other.
+     * Primary is the dominant hand (right unless left-handed); Offhand is the other. Hand::Any is both, which the
+     * callers split before they get here.
      */
     bool VRControllersSuppressor::isLeftHand(const Hand hand) const
     {

@@ -14,6 +14,12 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   config members never change while the game thread reads them. A mod without the frame hook has it applied on the
   watcher's thread, as before; an override still loads on its setter's thread
   ([config README](../src/core/config/README.md#loads-and-their-threads)).
+- **`Hand::Any` in every button query**: `input::controllers()`'s button queries (`isPressed`, `isPressHeldDown`,
+  `isTap`, ...) are true on either hand for `Hand::Any`, and the suppressor's setters and queries act on both hands,
+  where both read the right hand only. **Upgrading:** removed, as nothing calls them: `getControllerState_DEPRECATED`
+  and `TrackerType`, the `triggerHaptic` forwarders (`input::haptics().trigger`), `getHMDHeading`, the `VRButtonId`
+  copy of OpenVR's buttons and its `ButtonMaskFromId` (`vr::EVRButtonId` and `vr::ButtonMaskFromId`), and
+  `game::getEquippedWeaponNameLegacy`.
 - **The framework's hooks have a trampoline of their own**: `ModBase` allocates 64 bytes for its hooks (the main loop,
   the overlays' player-space pass, the scene depth capture, the console capture) beside `trampolineAllocationSize`,
   which is the mod's own hooks' now. The framework finds the mod's DLL, whose embedded resources it reads, by an address

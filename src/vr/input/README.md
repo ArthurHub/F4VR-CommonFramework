@@ -25,10 +25,10 @@ The framework drives all three each frame; a mod only calls the read, suppress a
 ## Hands & buttons
 
 `Hand` is logical: `Primary` / `Offhand` map to the player's dominant / non-dominant hand and respect
-left-handed mode automatically. `Right` / `Left` are physical. `Any` is either controller, for a binding
-alone (see below): the methods that read one hand need one of the other four. Most methods also accept a raw
-`vr::ETrackedControllerRole`. Buttons are OpenVR `vr::EVRButtonId` (see `VRButtonId` for the F4VR
-button map).
+left-handed mode automatically. `Right` / `Left` are physical. `Any` is either controller: a button query
+of it (`isPressed`, `isPressHeldDown`, ...) is true on either hand, a suppression of it is on both, and an axis or
+heading of it reads the right controller, as it has no one controller. Most methods also accept a raw
+`vr::ETrackedControllerRole`. Buttons are OpenVR `vr::EVRButtonId`.
 
 ## Reading input
 
@@ -184,7 +184,6 @@ the intended use of each; `getHapticPattern(p)` exposes a pattern's keyframes if
 want to tweak one.
 
 A new trigger on a hand replaces whatever was playing on it. Main thread only.
-`input::controllers().triggerHaptic(...)` forwards to `input::haptics().trigger(...)`.
 
 > Why patterns need a per-frame engine: the only haptic API the game's legacy `IVRSystem` exposes is
 > `TriggerHapticPulse(device, axis, microseconds)` — a one-shot pulse capped at ~4ms with a 5ms

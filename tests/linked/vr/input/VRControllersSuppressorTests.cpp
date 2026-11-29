@@ -120,6 +120,22 @@ TEST_CASE("VRControllersSuppressor: a binding of any hand suppresses its input o
     REQUIRE(suppressor.toJson()["owners"].empty());
 }
 
+TEST_CASE("VRControllersSuppressor: a button suppressed on any hand is suppressed on both")
+{
+    auto& suppressor = cleanSuppressor();
+
+    suppressor.suppress("a", Hand::Any, vr::k_EButton_Grip);
+
+    REQUIRE(suppressor.isSuppressed(Hand::Left, vr::k_EButton_Grip));
+    REQUIRE(suppressor.isSuppressed(Hand::Right, vr::k_EButton_Grip));
+    REQUIRE(suppressor.isSuppressedBy("a", Hand::Any, vr::k_EButton_Grip));
+
+    suppressor.release("a", Hand::Any, vr::k_EButton_Grip);
+
+    REQUIRE_FALSE(suppressor.isSuppressed(Hand::Any, vr::k_EButton_Grip));
+    REQUIRE(suppressor.toJson()["owners"].empty());
+}
+
 TEST_CASE("VRControllersSuppressor: an inverted axis is the owner's until it stops inverting it")
 {
     auto& suppressor = cleanSuppressor();

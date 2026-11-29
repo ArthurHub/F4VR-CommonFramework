@@ -11,6 +11,24 @@
 
 namespace f4cf::input
 {
+    namespace
+    {
+        /**
+         * A button query on the controller of a hand, or on both for Hand::Any, which is true on either. Both are asked
+         * every time, as a press or release query clears what it read on its controller.
+         */
+        template <class Query>
+        bool onHand(const Hand hand, const vr::ETrackedControllerRole role, Query&& query)
+        {
+            if (hand != Hand::Any) {
+                return query(role);
+            }
+            const bool left = query(vr::TrackedControllerRole_LeftHand);
+            const bool right = query(vr::TrackedControllerRole_RightHand);
+            return left || right;
+        }
+    }
+
     VRControllersManager& VRControllersManager::get()
     {
         static VRControllersManager instance;
@@ -75,11 +93,6 @@ namespace f4cf::input
         _debounceCooldown = seconds;
     }
 
-    vr::VRControllerState_t VRControllersManager::getControllerState_DEPRECATED(const TrackerType a_tracker) const
-    {
-        return a_tracker == TrackerType::Left ? _left.current : _right.current;
-    }
-
     /**
      * Evaluate a config-loaded InputBinding against the current controller state.
      * Dispatches to the matching check method based on binding.type. If the binding has a modifier,
@@ -100,9 +113,7 @@ namespace f4cf::input
 
         if (binding.modifier) {
             const Hand modifierHand = binding.modifier->hand.value_or(binding.hand);
-            const bool held = modifierHand == Hand::Any ? isPressHeldDown(Hand::Primary, binding.modifier->button) || isPressHeldDown(Hand::Offhand, binding.modifier->button)
-                                                        : isPressHeldDown(modifierHand, binding.modifier->button);
-            if (!held) {
+            if (!isPressHeldDown(modifierHand, binding.modifier->button)) {
                 return false;
             }
         }
@@ -150,12 +161,14 @@ namespace f4cf::input
      */
     bool VRControllersManager::isTouching(const Hand hand, const vr::EVRButtonId button) const
     {
-        return isTouching(getHand(hand), button);
+        return onHand(hand, getHand(hand), [&](const vr::ETrackedControllerRole role) {
+            return isTouching(role, button);
+        });
     }
 
     bool VRControllersManager::isTouching(const Hand hand, const int button) const
     {
-        return isTouching(getHand(hand), static_cast<vr::EVRButtonId>(button));
+        return isTouching(hand, static_cast<vr::EVRButtonId>(button));
     }
 
     bool VRControllersManager::isTouching(const vr::ETrackedControllerRole hand, const vr::EVRButtonId button) const
@@ -169,12 +182,14 @@ namespace f4cf::input
      */
     bool VRControllersManager::isPressed(const Hand hand, const vr::EVRButtonId button)
     {
-        return isPressed(getHand(hand), button);
+        return onHand(hand, getHand(hand), [&](const vr::ETrackedControllerRole role) {
+            return isPressed(role, button);
+        });
     }
 
     bool VRControllersManager::isPressed(const Hand hand, const int button)
     {
-        return isPressed(getHand(hand), static_cast<vr::EVRButtonId>(button));
+        return isPressed(hand, static_cast<vr::EVRButtonId>(button));
     }
 
     bool VRControllersManager::isPressed(const vr::ETrackedControllerRole hand, const vr::EVRButtonId button)
@@ -190,12 +205,14 @@ namespace f4cf::input
      */
     bool VRControllersManager::isPressHeldDown(const Hand hand, const vr::EVRButtonId button, const float minHoldDurationSeconds) const
     {
-        return isPressHeldDown(getHand(hand), button, minHoldDurationSeconds);
+        return onHand(hand, getHand(hand), [&](const vr::ETrackedControllerRole role) {
+            return isPressHeldDown(role, button, minHoldDurationSeconds);
+        });
     }
 
     bool VRControllersManager::isPressHeldDown(const Hand hand, const int button, const float minHoldDurationSeconds) const
     {
-        return isPressHeldDown(getHand(hand), static_cast<vr::EVRButtonId>(button), minHoldDurationSeconds);
+        return isPressHeldDown(hand, static_cast<vr::EVRButtonId>(button), minHoldDurationSeconds);
     }
 
     bool VRControllersManager::isPressHeldDown(const vr::ETrackedControllerRole hand, const vr::EVRButtonId button, const float minHoldDurationSeconds) const
@@ -212,12 +229,14 @@ namespace f4cf::input
      */
     bool VRControllersManager::isReleased(const Hand hand, const vr::EVRButtonId button, const float maxHoldDurationSeconds)
     {
-        return isReleased(getHand(hand), button, maxHoldDurationSeconds);
+        return onHand(hand, getHand(hand), [&](const vr::ETrackedControllerRole role) {
+            return isReleased(role, button, maxHoldDurationSeconds);
+        });
     }
 
     bool VRControllersManager::isReleased(const Hand hand, const int button, const float maxHoldDurationSeconds)
     {
-        return isReleased(getHand(hand), static_cast<vr::EVRButtonId>(button), maxHoldDurationSeconds);
+        return isReleased(hand, static_cast<vr::EVRButtonId>(button), maxHoldDurationSeconds);
     }
 
     /**
@@ -227,12 +246,12 @@ namespace f4cf::input
      */
     bool VRControllersManager::isTap(const Hand hand, const vr::EVRButtonId button)
     {
-        return isReleased(getHand(hand), button, 0.3f);
+        return isReleased(hand, button, 0.3f);
     }
 
     bool VRControllersManager::isTap(const Hand hand, const int button)
     {
-        return isReleased(getHand(hand), static_cast<vr::EVRButtonId>(button), 0.3f);
+        return isReleased(hand, static_cast<vr::EVRButtonId>(button), 0.3f);
     }
 
     bool VRControllersManager::isReleased(const vr::ETrackedControllerRole hand, const vr::EVRButtonId button, const float maxHoldDurationSeconds)
@@ -250,7 +269,9 @@ namespace f4cf::input
      */
     bool VRControllersManager::isLongPressed(const Hand hand, const vr::EVRButtonId button, const float durationSeconds, const bool clear)
     {
-        return isLongPressed(getHand(hand), button, durationSeconds, clear);
+        return onHand(hand, getHand(hand), [&](const vr::ETrackedControllerRole role) {
+            return isLongPressed(role, button, durationSeconds, clear);
+        });
     }
 
     bool VRControllersManager::isLongPressed(const vr::ETrackedControllerRole hand, const vr::EVRButtonId button, const float durationSeconds, const bool clear)
@@ -270,12 +291,14 @@ namespace f4cf::input
      */
     bool VRControllersManager::isDoublePressed(const Hand hand, const vr::EVRButtonId button, const float maxIntervalSeconds)
     {
-        return isDoublePressed(getHand(hand), button, maxIntervalSeconds);
+        return onHand(hand, getHand(hand), [&](const vr::ETrackedControllerRole role) {
+            return isDoublePressed(role, button, maxIntervalSeconds);
+        });
     }
 
     bool VRControllersManager::isDoublePressed(const Hand hand, const int button, const float maxIntervalSeconds)
     {
-        return isDoublePressed(getHand(hand), static_cast<vr::EVRButtonId>(button), maxIntervalSeconds);
+        return isDoublePressed(hand, static_cast<vr::EVRButtonId>(button), maxIntervalSeconds);
     }
 
     bool VRControllersManager::isDoublePressed(const vr::ETrackedControllerRole hand, const vr::EVRButtonId button, const float maxIntervalSeconds)
@@ -411,22 +434,6 @@ namespace f4cf::input
         }
 
         return diff;
-    }
-
-    /**
-     * Trigger a haptic pulse on the specified controller for specific duration and intensity.
-     * Regular primary is right hand, but if left hand mode is on then primary is left hand.
-     * Duration in seconds and intensity between 0.0 and 1.0.
-     * Convenience forwarder to haptics(), which owns all haptics logic (see VRControllersHaptic.h).
-     */
-    void VRControllersManager::triggerHaptic(const Hand primaryHand, const float durationSeconds, const float intensity)
-    {
-        haptics().trigger(primaryHand, durationSeconds, intensity);
-    }
-
-    void VRControllersManager::triggerHaptic(const vr::ETrackedControllerRole hand, const float durationSeconds, const float intensity)
-    {
-        haptics().trigger(hand, durationSeconds, intensity);
     }
 
     /**
@@ -674,7 +681,10 @@ namespace f4cf::input
         return hand == vr::TrackedControllerRole_LeftHand ? _left : _right;
     }
 
-    // Resolves controller hand based on primary hand and left-handed setting
+    /**
+     * The controller of a hand, by the left-handed setting. Hand::Any has no one controller: a button query asks both
+     * (onHand), and an axis or heading query of it reads the right one.
+     */
     inline vr::ETrackedControllerRole VRControllersManager::getHand(const Hand hand) const
     {
         switch (hand) {
@@ -686,8 +696,9 @@ namespace f4cf::input
             return vr::TrackedControllerRole_RightHand;
         case Hand::Left:
             return vr::TrackedControllerRole_LeftHand;
-        default:
-            return vr::TrackedControllerRole_OptOut;
+        case Hand::Any:
+            break;
         }
+        return vr::TrackedControllerRole_RightHand;
     }
 }

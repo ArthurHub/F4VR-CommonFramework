@@ -170,17 +170,6 @@ namespace f4cf::game
      * Get the game name of the equipped weapon.
      * Slower than the other and can return throwable name when no proper weapon is equipped.
      */
-    std::string getEquippedWeaponNameLegacy()
-    {
-        const auto* process = getPlayer()->currentProcess;
-        const auto* middleHigh = process ? process->middleHigh : nullptr;
-        if (!middleHigh || middleHigh->equippedItems.empty()) {
-            return "";
-        }
-        const auto* item = middleHigh->equippedItems[0].item.object;
-        return item ? std::string{ RE::TESFullName::GetFullName(*item) } : std::string{};
-    }
-
     bool hasKeyword(const RE::TESObjectARMO* armor, const std::uint32_t keywordFormId)
     {
         if (!armor) {

@@ -10,52 +10,6 @@
 
 namespace f4cf::input
 {
-    enum VRButtonId : std::uint8_t
-    {
-        k_EButton_System = 0,
-        k_EButton_ApplicationMenu = 1,
-        k_EButton_Grip = 2,
-        k_EButton_DPad_Left = 3,
-        k_EButton_DPad_Up = 4,
-        k_EButton_DPad_Right = 5,
-        k_EButton_DPad_Down = 6,
-        k_EButton_A = 7,
-
-        k_EButton_ProximitySensor = 31,
-
-        k_EButton_Axis0 = 32,
-        k_EButton_Axis1 = 33,
-        k_EButton_Axis2 = 34,
-        k_EButton_Axis3 = 35,
-        k_EButton_Axis4 = 36,
-
-        // aliases for well known controllers
-        k_EButton_SteamVR_Touchpad = k_EButton_Axis0,
-        k_EButton_SteamVR_Trigger = k_EButton_Axis1,
-
-        k_EButton_Dashboard_Back = k_EButton_Grip,
-
-        k_EButton_Knuckles_A = k_EButton_Grip,
-        k_EButton_Knuckles_B = k_EButton_ApplicationMenu,
-        k_EButton_Knuckles_JoyStick = k_EButton_Axis3,
-
-        k_EButton_Max = 64
-    };
-
-    inline uint64_t ButtonMaskFromId(const VRButtonId id)
-    {
-        return 1ull << id;
-    }
-
-    // TODO: remove this after migrating all code from getControllerState_DEPRECATED
-    enum class TrackerType : std::uint8_t
-    {
-        HMD,
-        Left,
-        Right,
-        Vive
-    };
-
     /**
      * Manages VR controller input states and button interaction logic
      */
@@ -77,8 +31,6 @@ namespace f4cf::input
         void reset();
 
         void setDebounceCooldown(float seconds);
-
-        vr::VRControllerState_t getControllerState_DEPRECATED(TrackerType a_tracker) const;
 
         bool check(const InputBinding& binding);
         bool check(const InputBinding& binding, Hand hand);
@@ -127,12 +79,6 @@ namespace f4cf::input
         float getControllerRelativeHeading(Hand primaryHand) const;
         float getControllerRelativeHeading(vr::ETrackedControllerRole hand) const;
 
-        // Convenience forwarders to haptics() (see VRControllersHaptic.h); prefer haptics() directly
-        // for the pattern library (HapticPattern) and playback control.
-        static void triggerHaptic(Hand primaryHand, float durationSeconds = 0.1f, float intensity = 0.3f);
-        static void triggerHaptic(vr::ETrackedControllerRole hand, float durationSeconds = 0.2f, float intensity = 0.3f);
-        static float getHMDHeading();
-
     private:
         VRControllersManager() = default;
 
@@ -169,6 +115,7 @@ namespace f4cf::input
         };
 
         static float getCurrentTimeSeconds();
+        static float getHMDHeading();
         const ControllerState& get(vr::ETrackedControllerRole hand) const;
         ControllerState& get(vr::ETrackedControllerRole hand);
         vr::ETrackedControllerRole getHand(Hand hand) const;

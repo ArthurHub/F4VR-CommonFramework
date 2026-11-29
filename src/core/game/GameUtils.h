@@ -21,7 +21,6 @@ namespace f4cf::game
     RE::TESObjectWEAP* getEquippedWeapon();
     std::string getEquippedWeaponName();
     std::string getEquippedWeaponInternalName();
-    std::string getEquippedWeaponNameLegacy();
     bool hasKeyword(const RE::TESObjectARMO* armor, std::uint32_t keywordFormId);
     bool isJumpingOrInAir();
     bool isPlayerSneaking();
