@@ -80,7 +80,7 @@ Every mod gets these sites without code of its own:
 | Site | Where it shows | What it says |
 |------|----------------|--------------|
 | `ModBase::onFrameUpdateSafe` | the game thread's root | the mod's whole frame; its call count is the frame count |
-| `internal::sampleFrame`, `Tool::publishState`, `Tool::runQueuedCommands` | under the frame | what measuring and the devbench tool cost the frame, on the frames they do work |
+| `internal::sampleFrame`, `Tool::publishState`, `gameThreadTasks` | under the frame | what measuring, the devbench tool and the tasks handed to the game thread (`game::runOnGameThread`, devbench's actions among them) cost the frame, on the frames they do work |
 | `VRControllersManager::update`, `VRControllersSuppressor::update`, `VRControllersHaptic::update`, `DebugDraw::onFrameStart` / `onFrameEnd`, `DebugAdjuster::onFrameUpdate`, `frameEndCallbacks` | under the frame | the framework's per-frame work; debug draw only once something has drawn |
 | `GetControllerState`, `GetControllerStateWithPose` | under the site that polls | the mod's own controller-state polls (`SelfControllerReadScope`) through the suppressor's vtable hooks; `/frame` is how often the mod reads. Everyone else's polls are not timed: every mod's hook sees the same ones, so each mod's table would show the whole game's |
 | `render::drawToSubmittedTexture`, each draw callback under it by its registered name | a root on the game thread, after the frame | overlay drawing in the game's player-space pass and at Submit, both on the game thread after the mod's frame (Submit on the loading screen's own thread during a load); CPU time only; absent while nothing draws |

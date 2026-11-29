@@ -101,7 +101,7 @@ overrides `onModLoaded` (F4SE load: Papyrus, hooks), `onGameLoaded` (once), `onG
 | `src/core/imgui/` | `f4cf::imgui` | Dear ImGui canvases on world-space quads, the wand pointer, the VR keyboard; on flat, canvases on the screen with the game's cursor | [src/core/imgui/README.md](src/core/imgui/README.md), [docs/tech/vr-keyboard.md](docs/tech/vr-keyboard.md) |
 | `src/core/imgui/controls/` | `f4cf::imgui::controls` | A panel's small controls in one look: text, marks and icons, frames, in the `imgui::Theme`; their targets for devbench | [src/core/imgui/controls/README.md](src/core/imgui/controls/README.md) |
 | `src/vr/debug/` | `f4cf::debug` | Immediate-mode in-world debug draw (`debug::dd()`), the debug adjuster | [src/vr/debug/README.md](src/vr/debug/README.md), [docs/debug-config.md](docs/debug-config.md) |
-| `src/core/game/` | `f4cf::game` | Game state: nodes, menus, Scaleform, the console, Papyrus through CommonLibF4VR, the co-save; VR's skeleton, player rotation, wands and activation spheres; flat's game input queue and hidden menu. No addresses of its own, those are CommonLibF4VR's | [src/core/game/README.md](src/core/game/README.md), [docs/activation-spheres.md](docs/activation-spheres.md) |
+| `src/core/game/` | `f4cf::game` | Game state: nodes, menus, Scaleform, the console, Papyrus through CommonLibF4VR, the co-save, work handed to the game thread; VR's skeleton, player rotation, wands and activation spheres; flat's game input queue and hidden menu. No addresses of its own, those are CommonLibF4VR's | [src/core/game/README.md](src/core/game/README.md), [docs/activation-spheres.md](docs/activation-spheres.md) |
 | `src/core/common/` | `f4cf::common` | Math (quaternions, matrices), utilities, `TomlEditor`, hooking a game call (`writeCallHook`) | [src/core/common/README.md](src/core/common/README.md) |
 | `src/core/devbench/` | `f4cf::devbench` | The mod's devbench tool: actions an agent calls in the running game | [src/core/devbench/README.md](src/core/devbench/README.md) |
 | `src/core/modsconfig/` | `mods_config::api` | The mod's Mods Config FO4 VR client and its config previews | [src/core/modsconfig/README.md](src/core/modsconfig/README.md) |
@@ -127,7 +127,8 @@ Most bugs here come from running code on the wrong **thread** or from a **lifeti
 - **devbench listener thread**: actions run on the game thread by default. `RunOn::Listener`
   actions and the state provider touch no game or mod state, and the state struct holds plain values,
   since a snapshot outlives its frame.
-- **Game thread only**: `render::Texture::load()` / `view()`.
+- **Game thread only**: `render::Texture::load()` / `view()`. Work for it from another thread goes through
+  `game::runOnGameThread`, never F4SE's `AddTask`, which on Fallout 4 VR runs tasks on worker threads.
 - **Lifetime**: render callbacks are never unregistered and the vtable patches are never removed, so
   a layer is held as a static. Draw order is declared (`DRAW_ORDER_*`), never taken from registration
   order.

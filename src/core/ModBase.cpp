@@ -11,6 +11,7 @@
 #include "core/game/CoSave.h"
 #include "core/game/DebugDump.h"
 #include "core/game/DebugInventory.h"
+#include "core/game/GameThread.h"
 #include "core/modsconfig/ModsConfigFO4Api.h"
 #include "core/perf/FrameSampler.h"
 #include "core/perf/Perf.h"
@@ -176,11 +177,15 @@ namespace f4cf
             constexpr int FRAMEWORK_TRAMPOLINE_SIZE = 64;
             F4SE::AllocTrampoline(_settings.trampolineAllocationSize + FRAMEWORK_TRAMPOLINE_SIZE);
 
+            // the frame runs the game-thread queue, so it takes tasks from here on, the mod's onModLoaded's too; a hook
+            // installed late (setupMainGameLoopLate) runs those queued before it at its first frame
+            game::GameThreadQueue::get().setAccepting(_settings.setupMainGameLoop);
+
             logger::info("Load Mod...");
             onModLoaded(f4se);
 
-            if (_settings.setupMainGameLoop && !_settings.setupMainGameLoopLate) {
-                main_hook::hook();
+            if (_settings.setupMainGameLoop && !_settings.setupMainGameLoopLate && !main_hook::hook()) {
+                game::GameThreadQueue::get().setAccepting(false);
             }
 
             logger::info("Load successful");
@@ -245,15 +250,19 @@ namespace f4cf
         perf::internal::sampleFrame();
         // declared out here: CPPTRACE_TRY runs its block in lambdas, and a site in there would be named after one
         static perf::Site frameEndCallbacksSite(__FUNCTION__, "frameEndCallbacks", __FILE__, __LINE__);
+        static perf::Site gameThreadTasksSite(__FUNCTION__, "gameThreadTasks", __FILE__, __LINE__);
 
         CPPTRACE_TRY
         {
             // the game's input and the game-specific state of the frame, before anything reads them
             GameRuntime::get().onFrameStart();
 
-            // devbench actions queued since the last frame, so they read and change state before the mod's update
-            // consumes it; a single relaxed load when nothing is queued
-            devbench::internal::onFrameStart();
+            // the tasks handed to the game thread since the last frame, devbench's actions among them, so they read and
+            // change state before the mod's update consumes it; a single relaxed load when nothing is queued
+            if (auto& tasks = game::GameThreadQueue::get(); tasks.hasWork()) {
+                const perf::Scope perfScope(gameThreadTasksSite);
+                tasks.drain();
+            }
 
             // the config was loaded again since the last frame, by the file watcher or with a session override, also one
             // a devbench action has just set: the config's subscribers are called here, on the game thread and before
@@ -393,8 +402,8 @@ namespace f4cf
         {
             GameRuntime::get().onGameLoaded(_settings.preloadRendering);
 
-            if (_settings.setupMainGameLoop && _settings.setupMainGameLoopLate) {
-                main_hook::hook();
+            if (_settings.setupMainGameLoop && _settings.setupMainGameLoopLate && !main_hook::hook()) {
+                game::GameThreadQueue::get().setAccepting(false);
             }
 
             onGameLoaded();
@@ -431,6 +440,7 @@ namespace f4cf
         if (_frameStop == FrameStop::Session) {
             logger::info("The mod's frame runs again in the new session");
             _frameStop = FrameStop::None;
+            game::GameThreadQueue::get().setAccepting(_settings.setupMainGameLoop);
             devbench::internal::setFrameStopped({});
         }
 
@@ -516,6 +526,8 @@ namespace f4cf
         }
         _frameStop = stop;
         GameRuntime::get().resetInput();
+        // the tasks waiting would wait for a frame that may not come in this session
+        game::GameThreadQueue::get().setAccepting(false);
         const auto reason =
             std::format("{} threw: the mod's frame is stopped {}", where, stop == FrameStop::Game ? "for the rest of the game" : "until the next save load or new game");
         logger::critical("{}", reason);

@@ -9,6 +9,10 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## 0.8.0 — unreleased
 
+- **`game::runOnGameThread(task)`** hands work from any thread to the game thread, run at the start of the mod's next
+  frame, before `onFrameUpdate`. It needs the frame hook, and refuses tasks while the mod's frame is stopped. devbench's
+  game-thread actions go through it, and fail at once while the frame is stopped, where they waited for their timeout
+  ([game README](../src/core/game/README.md#game-thread)).
 - **Shared structs keep one layout**: `ModsConfigFO4Api.h` and the scene depth copy every framework mod shares
   (`SharedSceneDepthV1`) pin x64's default packing with `#pragma pack(push, 8)`, so a mod that includes them under
   another `#pragma pack` reads the layout the other DLLs write. The layout is unchanged, and a test holds it.

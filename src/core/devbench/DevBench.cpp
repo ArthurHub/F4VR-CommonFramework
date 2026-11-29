@@ -15,6 +15,7 @@
 
 #include "DevBenchAPI.h"
 #include "core/config/ConfigBase.h"
+#include "core/game/GameThread.h"
 #include "core/perf/Perf.h"
 #include "core/perf/Report.h"
 
@@ -511,27 +512,6 @@ namespace f4cf::devbench
                 _snapshot.store(std::move(snapshot));
             }
 
-            /**
-             * Game thread, at the start of every frame. One relaxed load while nothing is queued.
-             */
-            void runQueuedCommands()
-            {
-                if (!_hasCommands.load(std::memory_order_relaxed)) {
-                    return;
-                }
-                // the frames that ran game-thread actions, and what they cost
-                F4CF_PERF_FUNCTION();
-                std::vector<Command> commands;
-                {
-                    std::lock_guard lock(_commandsLock);
-                    commands.swap(_commands);
-                    _hasCommands.store(false, std::memory_order_relaxed);
-                }
-                for (const auto& command : commands) {
-                    execute(command);
-                }
-            }
-
         private:
             struct Entry
             {
@@ -999,9 +979,11 @@ namespace f4cf::devbench
                 Command command{ std::move(fn), std::move(promise) };
 
                 if (_settings.hasFrameUpdate) {
-                    std::lock_guard lock(_commandsLock);
-                    _commands.push_back(std::move(command));
-                    _hasCommands.store(true, std::memory_order_relaxed);
+                    if (!game::runOnGameThread([command = std::move(command)] {
+                            execute(command);
+                        })) {
+                        return errorJson("the mod's frame is stopped, so nothing runs on the game thread; health says why");
+                    }
                 } else if (const auto mainThread = DevBenchAPI::GetDevBenchMainThread()) {
                     // a mod without a frame update never drains the queue, so borrow devbench's: on FO4VR, F4SE's AddTask runs
                     // tasks on worker threads, never the game thread
@@ -1028,7 +1010,12 @@ namespace f4cf::devbench
                                     "is not running",
                             GAME_THREAD_TIMEOUT.count()));
                 }
-                return future.get();
+                try {
+                    return future.get();
+                } catch (const std::future_error&) {
+                    // dropped unrun, as the mod's frame stopped while it waited
+                    return errorJson("the mod's frame stopped before the command ran; health says why");
+                }
             }
 
             // guards the actions, the text of the descriptor and the frame's stop, which the listener thread reads
@@ -1046,10 +1033,6 @@ namespace f4cf::devbench
             std::atomic<bool> _registered{ false };
 
             std::atomic<bool> _armed{ false };
-
-            std::mutex _commandsLock;
-            std::vector<Command> _commands;
-            std::atomic<bool> _hasCommands{ false };
 
             // the mod's state provider (set at load, swapped whole) and its description, which is under _lock
             std::atomic<std::shared_ptr<const internal::StateProvider>> _stateProvider;
@@ -1164,11 +1147,6 @@ namespace f4cf::devbench
         void arm()
         {
             tool().arm();
-        }
-
-        void onFrameStart()
-        {
-            tool().runQueuedCommands();
         }
 
         void onFrameEnd()

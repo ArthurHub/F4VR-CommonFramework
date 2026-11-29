@@ -103,7 +103,8 @@ namespace f4cf::devbench
             std::string modName;
             std::string modVersion;
             ConfigBase* config = nullptr;
-            // whether onFrameStart runs every frame; without it game-thread actions go through F4SE's task interface
+            // whether the mod's frame runs, which runs game-thread actions through game::runOnGameThread; without it they
+            // go through devbench's main-thread queue
             bool hasFrameUpdate = false;
         };
 
@@ -119,11 +120,6 @@ namespace f4cf::devbench
          * Arm the tool for the rest of the session (see isArmed), for a reader devbench doesn't know about. Any thread.
          */
         void arm();
-
-        /**
-         * Run the game-thread actions queued since the last frame. Game thread, before the mod's onFrameUpdate.
-         */
-        void onFrameStart();
 
         /**
          * Publish this frame's state snapshot while the tool is armed. Game thread, after the mod's onFrameUpdate.

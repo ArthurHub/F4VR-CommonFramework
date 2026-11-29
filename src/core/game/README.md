@@ -28,6 +28,7 @@ names each one's runtime.
 | [`WandActivationSphere.h`](../../vr/game/WandActivationSphere.h) | VR only. A gesture zone around a node. See [Activation spheres](#activation-spheres). |
 | [`SphereStyle.h`](SphereStyle.h) | How a sphere visual looks (activation spheres, the vrui fingertip marker): a mesh, and the color, glow, falloff and texture set on its shader at runtime. The presets (`findSphereStylePreset`). |
 | [`EffectShaderMaterials.h`](EffectShaderMaterials.h) | Live values on a cloned mesh's effect shaders (glows, beams, spheres): `makeEffectShaderMaterialsPrivate` on a fresh clone, before it is attached, then `forEachEffectShaderMaterial` to tint or fade it in place. |
+| [`GameThread.h`](GameThread.h) | `runOnGameThread(task)`: work from any thread, run on the game thread at the start of the mod's next frame ([Game thread](#game-thread)). Plain std. |
 | [`CoSave.h`](CoSave.h) | The mod's records in F4SE's co-save, which `ModBase` hands to `onCoSaveWrite` and `onCoSaveRead`: `CoSaveWriter` (`write`, `writeText`, `writeValue`), `CoSaveReader` (`next`, `resolveFormID`), `coSaveTag` ([Co-save](#co-save)). |
 | [`Console.h`](Console.h) | The game console: `startCapture()` copies every line it prints from then on, and the lines waiting in its buffer, into `lines()` (`ConsoleLines`: numbered in order, the last 4000, `since(n)` for those after a number); `executeCommand(command)` gives a command to the game as typed, which runs it on a later frame ([Console](#console)). |
 | [`GameMenusHandler.h`](GameMenusHandler.h) | Menu open and close events, and `isVatsActive`, `isInScopeMenu`, `isFavoritesMenuOpen`. |
@@ -75,6 +76,30 @@ adds accessors such as `getPrimaryWandNode()`:
 ```cpp
 RE::NiNode* hmd = getVRPlayerNodes()->hmdNode;
 ```
+
+## Game thread
+
+A hook the game calls on another thread, a render callback or a file watcher hands the game thread what it must not do
+itself, as touching nodes, forms or the player:
+
+```cpp
+#include "core/game/GameThread.h"
+
+void onHitOnWorkerThread(const std::uint32_t formID, const float damage)
+{
+    // copies of plain values: the task runs later, after this call returned
+    game::runOnGameThread([formID, damage] { applyHit(formID, damage); });
+}
+```
+
+- **When:** at the start of the mod's next frame, before `onFrameUpdate` and after the controllers' state of the
+  frame, in the order handed. A task handed from a task runs in the frame after.
+- **Refused** (false, the task dropped) while no frame takes it: a mod without the frame hook
+  (`Settings::setupMainGameLoop`), and one whose frame is stopped after it threw, which also drops the tasks waiting.
+- **F4SE's task interface is no substitute:** on Fallout 4 VR, `AddTask` runs tasks on worker threads, not the game
+  thread.
+- **A task that throws** stops the mod's frame, as any exception from its frame does.
+- devbench's game-thread actions go through the same queue.
 
 ## Co-save
 
