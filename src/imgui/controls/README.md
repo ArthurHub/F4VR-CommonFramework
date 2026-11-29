@@ -302,7 +302,7 @@ controls::clippedRows(items.size(), [&](const std::size_t index) {
 ```cpp
 #include "imgui/controls/Labelled.h"
 
-controls::labelledSwitcher("Enabled", _enabled);
+controls::labelledSwitcher("Enabled", _enabled);  // a mod's own texts: labelledSwitcher(label, on, row, "Off", "On")
 if (controls::labelledSlider("Distance", _distance, { .min = 0.0f, .max = 10.0f, .step = 0.5f }, { .decimals = 1, .unit = " m" })) { save(); }
 controls::labelledDropdown("Quality", _quality, qualityNames, { .mark = controls::Mark::Warning, .tone = controls::Tone::Warning });
 if (ImGui::IsItemHovered()) { helpLine = "How fine the shadows are."; }
@@ -316,17 +316,21 @@ their own between the edit and the draw, as a pending value, builds them from th
 - **A row** is `addRow(true)`: the label `headingTextInset()` in, cut with an ellipsis before its `mark`, and the
   control at the row's right in `CONTROL_COLUMN_WIDTH`, which a slider with its value's box, a stepper, a dropdown and
   a text input each fill; a switcher, a button and a value are as wide as they are. `Labelled` gives the row its
-  mark, the `tone` of its value, `disabled`, and the ranges of its label a search `found`, which are underlined.
+  mark, the `tone` of its value, `disabled`, the ranges of its label a search `found`, which are underlined, and `dot`,
+  the amber dot after its label while its value is changed. Its `slot` keeps room at the row's right for a mod's own
+  control there, as a reset or a favorite's star: the row's control stands before it, a press that starts in it is not
+  the row's, and the ray on it does not point the control, so the mod presses and draws what is in it. Its `key`
+  is its ID and its target's key, as a setting's id, where the label alone would not do.
 - **It returns whether the value changed** in this frame, and has written it: a switcher and a stepper as they are
   pressed, a slider as its drag is let go or a step moves it, a dropdown as an option is picked, a text as its edit
   ends (or as it is typed, `live`). `labelledButton` returns its press: the whole row presses it.
-- **The ID** is the label's, in ImGui's ID stack, so two rows of one label need `ImGui::PushID`. The row is the last
+- **The ID** is the label's, or the `key`'s, in ImGui's ID stack, so two rows of one label need a key or `ImGui::PushID`. The row is the last
   item: `ImGui::IsItemHovered()` says the ray is on it, as for a help line.
 - **`labelledText`** is called for a row scrolled out too, as `textEdit` needs; a dropdown's list is drawn while it is
   open, also with its row scrolled out.
 - **`drawRowLabel`** is the label alone, for a mod's own row. It returns the width it drew.
 - **The pulse:** each asks for the press pulse where the control under it reports one (see below), and a disabled row
-  is not pressed. Each row that is shown is a `target::ROW` by its label.
+  is not pressed. Each row that is shown is a `target::ROW` by its label, or its `key`.
 
 ### The press pulse
 

@@ -23,6 +23,11 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   its section holds.
 - **Star icons**: `Icon::Star` and `Icon::StarFilled`, a five-point star's outline and the star filled, as a
   favorite's off and on.
+- **A labelled row's dot, slot and key**: `Labelled::dot` draws the amber dot after the label while the value is
+  changed, `Labelled::slot` keeps room at the row's right for a mod's own control, as a favorite's star, which a press in
+  it does not reach the row's control through, and `Labelled::key` is the row's ID and target key in place of its label.
+  `labelledSwitcher` takes its off and on texts, as a mod's translated ones
+  ([controls README](../src/imgui/controls/README.md#controls-with-their-label)).
 
 ## 0.7.0 — 2026-11-26
 

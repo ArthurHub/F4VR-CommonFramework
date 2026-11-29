@@ -21,8 +21,9 @@ namespace f4cf::imgui::controls
     constexpr float CONTROL_COLUMN_WIDTH = 392.0f;
 
     /**
-     * How a labelled row looks: a mark after its label, the tone of its value, disabled, and the ranges of its label a
-     * search found, which are underlined.
+     * How a labelled row looks: a mark after its label, the tone of its value, disabled, the ranges of its label a
+     * search found, which are underlined, the amber dot after its label while its value is changed, the room of a
+     * slot at its right, and its key.
      */
     struct Labelled
     {
@@ -30,6 +31,14 @@ namespace f4cf::imgui::controls
         Tone tone = Tone::Normal;
         bool disabled = false;
         std::span<const TextRange> found;
+        bool dot = false;
+
+        // room kept at the row's right, its control standing before it, for a mod's own control there (a reset, a
+        // favorite's star): a press that starts in it is not the row's, and the ray on it does not point the control
+        float slot = 0.0f;
+
+        // the row's ID in ImGui's ID stack and its target's key, as a setting's id; its label where empty
+        std::string_view key;
     };
 
     /**
@@ -42,7 +51,7 @@ namespace f4cf::imgui::controls
         std::string_view unit;
     };
 
-    bool labelledSwitcher(std::string_view label, bool& on, const Labelled& row = {});
+    bool labelledSwitcher(std::string_view label, bool& on, const Labelled& row = {}, const char* offLabel = "Off", const char* onLabel = "On");
     bool labelledSlider(std::string_view label, float& value, const SliderRange& range, const SliderText& text = {}, const Labelled& row = {});
     bool labelledStepper(std::string_view label, std::size_t& chosen, std::span<const std::string_view> options, const Labelled& row = {});
     bool labelledDropdown(std::string_view label, std::size_t& chosen, std::span<const std::string_view> options, const Labelled& row = {});

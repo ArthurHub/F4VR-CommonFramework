@@ -282,3 +282,25 @@ TEST_CASE("Controls labelled: the press pulse is the lightest pattern until a mo
     CHECK_FALSE(get().pressPulse().has_value());
     get().setPressPulse(vrcf::HapticPattern::Tick);
 }
+
+TEST_CASE("Controls labelled: a press in a row's slot is not the row's, one beside it is, and its target is by its key")
+{
+    TestContext context;
+    bool on = false;
+    constexpr float SLOT = 60.0f;
+    const auto rows = [&] {
+        labelledSwitcher("Enabled", on, { .dot = true, .slot = SLOT, .key = "setting.enabled" }, "Aus", "An");
+    };
+    context.frame(rows);
+    // the row's target is by its key
+    CHECK(rowOf("Enabled").GetWidth() < 1.0f);
+    const auto row = rowOf("setting.enabled");
+    REQUIRE(row.GetWidth() > CONTROL_COLUMN_WIDTH);
+
+    context.press(rows, ImVec2(row.Max.x - SLOT * 0.5f, row.GetCenter().y));
+    CHECK_FALSE(on);
+    CHECK_FALSE(context.pulsed);
+
+    context.press(rows, onLabel("setting.enabled"));
+    CHECK(on);
+}

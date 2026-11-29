@@ -10,6 +10,7 @@
 #include "Buttons.h"
 #include "Choices.h"
 #include "Frames.h"
+#include "Marks.h"
 #include "Rows.h"
 #include "Targets.h"
 #include "Text.h"
@@ -20,20 +21,36 @@ namespace
 
     /**
      * A labelled row while its control is edited and drawn: it pushes the label's ID, adds the row at the cursor, and is
-     * disabled as it is told. As it ends, a row that is shown is a `row` target by its label, and the row is ImGui's last
-     * item again, so the caller asks ImGui whether the ray is on it.
+     * disabled as it is told. Its control's right edge is the row's, or its slot's left: a press that starts in the slot
+     * is not the row's, and the ray there does not point it. Its ID and its target's key are its key, its label where it
+     * has none. As it ends, a row that is shown is a `row` target, the slot included, and the row is ImGui's last item
+     * again, so the caller asks ImGui whether the ray is on it.
      */
     class LabelledRow
     {
     public:
         LabelledRow(const std::string_view label, const Labelled& look, const bool pressable)
             : _label(label),
+              _key(look.key.empty() ? label : look.key),
               _look(look)
         {
-            ImGui::PushID(label.data(), label.data() + label.size());
+            ImGui::PushID(_key.data(), _key.data() + _key.size());
             pos = ImGui::GetCursorScreenPos();
-            right = pos.x + rowWidth();
+            _rowRight = pos.x + rowWidth();
+            right = _rowRight - (std::max)(look.slot, 0.0f);
             row = addRow(pressable && !look.disabled);
+            if (right < _rowRight) {
+                const ImRect slot(ImVec2(right, pos.y), ImVec2(_rowRight, pos.y + get().theme().controlHeight));
+                const auto& io = ImGui::GetIO();
+                if (slot.Contains(io.MouseClickedPos[ImGuiMouseButton_Left])) {
+                    row.started = false;
+                    row.held = false;
+                    row.pressed = false;
+                }
+                if (slot.Contains(io.MousePos)) {
+                    row.pointed = false;
+                }
+            }
             enabled = !look.disabled;
             _item = ImGui::GetCurrentContext()->LastItemData;
             ImGui::BeginDisabled(look.disabled);
@@ -46,18 +63,25 @@ namespace
         {
             ImGui::EndDisabled();
             if (row.shown) {
-                targets().add(target::ROW, _label, ImRect(pos, ImVec2(right, pos.y + get().theme().controlHeight)));
+                targets().add(target::ROW, _key, ImRect(pos, ImVec2(_rowRight, pos.y + get().theme().controlHeight)));
             }
             ImGui::GetCurrentContext()->LastItemData = _item;
             ImGui::PopID();
         }
 
         /**
-         * The label, from the row's left to `space3` before its control.
+         * The label, from the row's left to `space3` before its control, and the amber dot `space2` after it and its
+         * mark where the row has one.
          */
         void drawLabel(const float controlLeft) const
         {
-            drawRowLabel(pos, controlLeft - get().theme().space3, _label, _look.mark, _look.found);
+            const auto& theme = get().theme();
+            const float dotRoom = _look.dot ? DOT_WIDTH + theme.space2 : 0.0f;
+            const float width = drawRowLabel(pos, controlLeft - theme.space3 - dotRoom, _label, _look.mark, _look.found);
+            if (_look.dot) {
+                const float dotLeft = pos.x + headingTextInset() + width + theme.space2;
+                drawDot(ImVec2(dotLeft + DOT_WIDTH * 0.5f, pos.y + theme.controlHeight * 0.5f), get().colors().warning);
+            }
         }
 
         ImVec2 pos;
@@ -69,8 +93,10 @@ namespace
 
     private:
         std::string_view _label;
+        std::string_view _key;
         const Labelled& _look;
         ImGuiLastItemData _item;
+        float _rowRight = 0.0f;
     };
 
     /**
@@ -136,7 +162,7 @@ namespace f4cf::imgui::controls
      * A row of a switcher at the cursor, its label at the left and the switcher at its right: a press anywhere on the
      * row turns it, with its pulse. Returns whether it changed, which it has written.
      */
-    bool labelledSwitcher(const std::string_view label, bool& on, const Labelled& row)
+    bool labelledSwitcher(const std::string_view label, bool& on, const Labelled& row, const char* offLabel, const char* onLabel)
     {
         const LabelledRow labelled(label, row, true);
         const bool changed = labelled.row.pressed;
@@ -145,7 +171,7 @@ namespace f4cf::imgui::controls
             get().pulse();
         }
         if (labelled.row.shown) {
-            labelled.drawLabel(drawSwitcher(labelled.right, labelled.pos.y, on, row.tone));
+            labelled.drawLabel(drawSwitcher(labelled.right, labelled.pos.y, on, row.tone, offLabel, onLabel));
         }
         return changed;
     }
