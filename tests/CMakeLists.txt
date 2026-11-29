@@ -98,6 +98,7 @@ add_executable(${PROJECT_NAME}_linked_tests
   linked/core/config/ConfigReadersTests.cpp
   linked/core/config/DebugSectionTests.cpp
   linked/core/config/OffsetsFilesTests.cpp
+  linked/core/game/CoSaveTests.cpp
   linked/core/game/DebugInventoryTests.cpp
   linked/core/modsconfig/ConfigPreviewsTests.cpp
   linked/core/render/DrawCallbacksTests.cpp

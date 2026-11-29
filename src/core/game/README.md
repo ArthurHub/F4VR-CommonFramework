@@ -28,6 +28,7 @@ names each one's runtime.
 | [`WandActivationSphere.h`](../../vr/game/WandActivationSphere.h) | VR only. A gesture zone around a node. See [Activation spheres](#activation-spheres). |
 | [`SphereStyle.h`](SphereStyle.h) | How a sphere visual looks (activation spheres, the vrui fingertip marker): a mesh, and the color, glow, falloff and texture set on its shader at runtime. The presets (`findSphereStylePreset`). |
 | [`EffectShaderMaterials.h`](EffectShaderMaterials.h) | Live values on a cloned mesh's effect shaders (glows, beams, spheres): `makeEffectShaderMaterialsPrivate` on a fresh clone, before it is attached, then `forEachEffectShaderMaterial` to tint or fade it in place. |
+| [`CoSave.h`](CoSave.h) | The mod's records in F4SE's co-save, which `ModBase` hands to `onCoSaveWrite` and `onCoSaveRead`: `CoSaveWriter` (`write`, `writeText`, `writeValue`), `CoSaveReader` (`next`, `resolveFormID`), `coSaveTag` ([Co-save](#co-save)). |
 | [`Console.h`](Console.h) | The game console: `startCapture()` copies every line it prints from then on, and the lines waiting in its buffer, into `lines()` (`ConsoleLines`: numbered in order, the last 4000, `since(n)` for those after a number); `executeCommand(command)` gives a command to the game as typed, which runs it on a later frame ([Console](#console)). |
 | [`GameMenusHandler.h`](GameMenusHandler.h) | Menu open and close events, and `isVatsActive`, `isInScopeMenu`, `isFavoritesMenuOpen`. |
 | [`GameInput.h`](../../flat/game/GameInput.h) | Flat only. `GameInput::get().wasPressed(code)`: a key or mouse button pressed in the game's input queue since the frame before, by F4SE's code (a key's virtual-key code, the mouse from 256, the wheel 264 and 265), read before anything stops it, so a mod's key is seen while an ImGui canvas takes the input. Gamepad buttons are not read. |
@@ -74,6 +75,60 @@ adds accessors such as `getPrimaryWandNode()`:
 ```cpp
 RE::NiNode* hmd = getVRPlayerNodes()->hmdNode;
 ```
+
+## Co-save
+
+Per-save data goes in F4SE's co-save, the `.f4se` file beside each save, as records under the mod's ID. `ModBase` registers it
+when `Settings::coSaveId` is set, and calls the mod inside the game's save and a save's load:
+
+```cpp
+// MyMod.h
+MyMod()
+    : ModBase(Version::PROJECT, Version::NAME, &g_config, { .coSaveId = game::coSaveTag("MYMD") })
+{}
+
+void onGameSessionUnloading() override { _favorites.clear(); } // a save without the mod's records keeps this
+void onCoSaveWrite(const game::CoSaveWriter& writer) override;
+void onCoSaveRead(const game::CoSaveReader& reader) override;
+
+// MyMod.cpp
+constexpr auto FAVORITES = game::coSaveTag("FAVS");
+
+void MyMod::onCoSaveWrite(const game::CoSaveWriter& writer)
+{
+    for (const auto& favorite : _favorites) {
+        writer.writeValue(FAVORITES, 1, favorite); // struct Favorite { std::uint32_t formID; std::int32_t slot; }
+    }
+}
+
+void MyMod::onCoSaveRead(const game::CoSaveReader& reader)
+{
+    while (const auto record = reader.next()) {
+        if (record->type != FAVORITES || record->version != 1) {
+            continue; // a record of another version: read it, or leave it
+        }
+        auto favorite = record->value<Favorite>();
+        if (!favorite) {
+            continue;
+        }
+        if (const auto formID = reader.resolveFormID(favorite->formID)) { // its plugin may be elsewhere, or gone
+            favorite->formID = *formID;
+            _favorites.push_back(*favorite);
+        }
+    }
+}
+```
+
+- **Order:** at a save's load, `onGameSessionUnloading` resets the mod, then `onCoSaveRead` reads the records, then
+  `onGameSessionLoaded`. `onCoSaveRead` is not called for a save without the mod's records, as one made before the mod
+  was installed, and a new game has none: the reset is what a session starts from.
+- **Records:** each is read whole, in the order written, with the type and version it was written with. The version is
+  the record's format: a mod that changes it reads the old one too, or skips it, rather than throwing. A record cut short,
+  as in a damaged co-save, ends the reading.
+- **What goes in:** plain values and text, never a pointer. A form goes in by its form ID, resolved on load, as the
+  saved session's load order may differ from this one's.
+- **The ID** is four characters no other plugin uses: two plugins with one ID read each other's records.
+- **An exception** from either hook is logged and stops the mod's frame for the session, as from any of its hooks.
 
 ## Console
 

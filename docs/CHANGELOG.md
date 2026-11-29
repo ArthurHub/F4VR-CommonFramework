@@ -9,6 +9,11 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## 0.8.0 — unreleased
 
+- **Per-save data in F4SE's co-save**: with `ModBase::Settings::coSaveId` set (`game::coSaveTag("MYMD")`), the mod
+  writes records in `onCoSaveWrite` and reads them back in `onCoSaveRead`, between `onGameSessionUnloading` and
+  `onGameSessionLoaded` of a save's load ([co-save](../src/core/game/README.md#co-save)). A frame stopped after the mod
+  threw now runs again when the next session starts, at `onGameSessionUnloading`, so a stop from reading the co-save
+  lasts the session.
 - **The game runs on when the mod throws**: an exception from a lifecycle hook (`onGameLoaded`, `onGameSessionLoaded`, ...) or the frame is
   logged with its stack trace and stops the mod's frame, where it was thrown into the game, which crashed: after
   `onGameLoaded` for the rest of the game, after the others until the next save load or new game. The input it held is

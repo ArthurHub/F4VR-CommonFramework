@@ -8,6 +8,7 @@
 #include "MainLoopHook.h"
 #include "core/common/CommonUtils.h"
 #include "core/devbench/DevBench.h"
+#include "core/game/CoSave.h"
 #include "core/game/DebugDump.h"
 #include "core/game/DebugInventory.h"
 #include "core/modsconfig/ModsConfigFO4Api.h"
@@ -166,6 +167,9 @@ namespace f4cf
             logger::info("Register F4SE messages...");
             _messaging = F4SE::GetMessagingInterface();
             _messaging->RegisterListener(onF4SEMessage);
+            if (_settings.coSaveId) {
+                setupCoSave();
+            }
 
             // the mod's hooks' and the framework's: the main loop, the overlays' player-space pass, the scene depth capture
             // and the console capture take a 14-byte jump each, a mod using them or not
@@ -423,6 +427,13 @@ namespace f4cf
         if (_frameStop == FrameStop::Game) {
             return;
         }
+        // the new session starts here, before a save's co-save is read, so a stop from that read lasts the session
+        if (_frameStop == FrameStop::Session) {
+            logger::info("The mod's frame runs again in the new session");
+            _frameStop = FrameStop::None;
+            devbench::internal::setFrameStopped({});
+        }
+
         CPPTRACE_TRY
         {
             onGameSessionUnloading();
@@ -432,6 +443,65 @@ namespace f4cf
             const auto stacktrace = cpptrace::from_current_exception().to_string();
             logger::critical("Error in onGameSessionUnloading: {}\n{}", ex.what(), stacktrace);
             stopFrame(FrameStop::Session, "onGameSessionUnloading");
+        }
+    }
+
+    /**
+     * Register the mod's co-save with F4SE under Settings::coSaveId, so its save and load reach onCoSaveWrite and
+     * onCoSaveRead. F4SE's load interface, at plugin load.
+     */
+    void ModBase::setupCoSave() const
+    {
+        const auto serialization = F4SE::GetSerializationInterface();
+        if (!serialization) {
+            logger::error("F4SE has no serialization interface: the mod keeps nothing in the co-save");
+            return;
+        }
+        serialization->SetUniqueID(_settings.coSaveId);
+        serialization->SetSaveCallback(onF4SECoSaveWrite);
+        serialization->SetLoadCallback(onF4SECoSaveRead);
+        logger::info("Co-save registered as {:08X}", _settings.coSaveId);
+    }
+
+    /**
+     * F4SE's save callback, inside the game's save: the mod writes its records. Skipped for a mod that never started.
+     */
+    void F4SEAPI ModBase::onF4SECoSaveWrite(const F4SE::SerializationInterface* serialization)
+    {
+        auto& mod = get();
+        if (!serialization || mod._frameStop == FrameStop::Game) {
+            return;
+        }
+        CPPTRACE_TRY
+        {
+            mod.onCoSaveWrite(game::CoSaveWriter(*serialization));
+        }
+        CPPTRACE_CATCH(const std::exception& ex)
+        {
+            const auto stacktrace = cpptrace::from_current_exception().to_string();
+            logger::critical("Error in onCoSaveWrite: {}\n{}", ex.what(), stacktrace);
+            mod.stopFrame(FrameStop::Session, "onCoSaveWrite");
+        }
+    }
+
+    /**
+     * F4SE's load callback, inside a save's load and only for a save with the mod's records: the mod reads them.
+     */
+    void F4SEAPI ModBase::onF4SECoSaveRead(const F4SE::SerializationInterface* serialization)
+    {
+        auto& mod = get();
+        if (!serialization || mod._frameStop == FrameStop::Game) {
+            return;
+        }
+        CPPTRACE_TRY
+        {
+            mod.onCoSaveRead(game::CoSaveReader(*serialization));
+        }
+        CPPTRACE_CATCH(const std::exception& ex)
+        {
+            const auto stacktrace = cpptrace::from_current_exception().to_string();
+            logger::critical("Error in onCoSaveRead: {}\n{}", ex.what(), stacktrace);
+            mod.stopFrame(FrameStop::Session, "onCoSaveRead");
         }
     }
 
@@ -458,13 +528,8 @@ namespace f4cf
      */
     void ModBase::onGameSessionLoadedInner()
     {
-        if (_frameStop == FrameStop::Game) {
+        if (_frameStop != FrameStop::None) {
             return;
-        }
-        if (_frameStop == FrameStop::Session) {
-            logger::info("The mod's frame runs again in the new session");
-            _frameStop = FrameStop::None;
-            devbench::internal::setFrameStopped({});
         }
 
         CPPTRACE_TRY

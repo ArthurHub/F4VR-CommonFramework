@@ -103,9 +103,10 @@ VR build on 1.2.72.
 there: the place to drop pointers into it, as the engine can hand back the same addresses in the new session. The
 controllers' input starts over then. F4SE reports nothing on quitting to the main menu.
 
-**An exception from the mod** in `onGameLoaded`, `onGameSessionUnloading`, `onGameSessionLoaded` or the frame is logged
-with its stack trace and stops the mod's frame, and the game runs on without it: after `onGameLoaded`, for the rest of
-the game, which skips the session hooks too; after the others, until the next save load or new game. The input it held
+**An exception from the mod** in `onGameLoaded`, `onGameSessionUnloading`, `onGameSessionLoaded`, the co-save's hooks or
+the frame is logged with its stack trace and stops the mod's frame, and the game runs on without it: after
+`onGameLoaded`, for the rest of the game, which skips the session and co-save hooks too; after the others, until the next
+save load or new game starts, which `onGameSessionUnloading` marks. The input it held
 is reset, so a suppressed button reaches the game again, and devbench's `health` says why, in `frameStopped`. An access
 violation is not an exception, and still crashes the game.
 
@@ -121,6 +122,7 @@ designated initializers in the order of the fields:
 | `preloadRendering` | `false` | VR: build the font (from plugin load, in the background) and the render pipeline (at game loaded) ahead, instead of stalling the first frame that draws (~0.1 s). On for a mod that draws panels, activation-sphere icons or overlays. Nothing on flat yet. |
 | `devbenchTool` | `true` | Register the mod's [devbench tool](core/devbench/README.md) when devbench is installed. |
 | `modsConfigClient`, `modsConfigMinVersion` | `true`, 1 | Connect to [Mods Config FO4 VR](core/modsconfig/README.md) at `kPostLoad`, when installed with at least that API version. |
+| `coSaveId` | 0 | The mod's ID in F4SE's co-save, `game::coSaveTag("MYMD")`: its `onCoSaveWrite` and `onCoSaveRead` keep per-save data there ([co-save](core/game/README.md#co-save)). 0 keeps nothing. |
 
 ## Logging
 

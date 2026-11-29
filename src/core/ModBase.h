@@ -5,6 +5,12 @@
 #include "core/config/ConfigBase.h"
 #include "core/modsconfig/ConfigPreviews.h"
 
+namespace f4cf::game
+{
+    class CoSaveWriter;
+    class CoSaveReader;
+}
+
 namespace f4cf
 {
     /**
@@ -91,6 +97,9 @@ namespace f4cf
             // the least version of Mods Config FO4 VR's API the mod works with: an older Mods Config FO4 VR is not connected to.
             // With 1 it connects to any, and uses what a later version added after a check of the client's apiVersion()
             std::uint32_t modsConfigMinVersion = 1;
+            // the mod's ID in F4SE's co-save, four characters unique to the mod, as game::coSaveTag("MYMD"): its
+            // onCoSaveWrite and onCoSaveRead keep per-save data there. 0 keeps nothing
+            std::uint32_t coSaveId = 0;
         };
 
         ModBase(std::string_view name, std::string_view version, ConfigBase* config, Settings settings = {});
@@ -116,13 +125,16 @@ namespace f4cf
         void onGameLoadedInner();
         void onGameSessionUnloadingInner();
         void onGameSessionLoadedInner();
+        void setupCoSave() const;
+        static void F4SEAPI onF4SECoSaveWrite(const F4SE::SerializationInterface* serialization);
+        static void F4SEAPI onF4SECoSaveRead(const F4SE::SerializationInterface* serialization);
 
         // how long the mod's frame stays stopped after the mod threw
         enum class FrameStop : std::uint8_t
         {
             // it runs
             None,
-            // until the next save load or new game
+            // until the next save load or new game starts
             Session,
             // for the rest of the game, as the mod's onGameLoaded threw and the mod never started
             Game,
@@ -143,6 +155,15 @@ namespace f4cf
 
         // Game session can be initialized multiple times as it is fired on new game and save loaded events.
         virtual void onGameSessionLoaded() = 0;
+
+        // Write the mod's per-save data as records of its co-save (Settings::coSaveId), inside the game's save.
+        virtual void onCoSaveWrite(const game::CoSaveWriter& /*writer*/)
+        {}
+
+        // Read the records onCoSaveWrite wrote, inside a save's load: after onGameSessionUnloading reset the mod, before
+        // onGameSessionLoaded. Not called for a save without them, as one made before the mod was installed.
+        virtual void onCoSaveRead(const game::CoSaveReader& /*reader*/)
+        {}
 
         // Runs on every game frame, main logic goes here.
         virtual void onFrameUpdate() = 0;
