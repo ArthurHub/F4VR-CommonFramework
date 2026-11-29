@@ -25,10 +25,10 @@
 #include "core/render/DrawCallbacks.h"
 #include "vr/render/StereoCamera.h"
 
-// The OpenVR IVRCompositor::Submit vtable hook every framework overlay draws through. Extracted
-// from the debug-draw overlay (a port of ROCK's DebugBodyOverlay, see
-// knowledge-base/debug_draw_overlay.md) and hardened per knowledge-base/imgui_ui_overlay_architecture.md
-// sections 4-5 so that the hygiene rules are implemented once here rather than by each subsystem.
+// The OpenVR IVRCompositor::Submit vtable hook every framework overlay draws through, and the player-space pass hook
+// that draws the layers under the game's menus: the hygiene rules of hooking a shared vtable (a process-wide install
+// lock, chaining, never restoring, orphan detection) are kept here once rather than by each subsystem
+// (docs/tech/debug-draw-overlay.md).
 namespace f4cf::render
 {
     namespace

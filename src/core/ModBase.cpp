@@ -188,8 +188,8 @@ namespace f4cf
     }
 
     /**
-     * Runs on every game frame, main logic goes here.
-     * Handle any exceptions and log them.
+     * Runs on every game frame: the framework's frame work around the mod's onFrameUpdate. An exception is logged with
+     * its stack trace and thrown on, so a bug stops the game at its cause rather than running on in a broken state.
      */
     void ModBase::onFrameUpdateSafe()
     {

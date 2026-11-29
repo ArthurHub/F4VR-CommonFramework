@@ -7,8 +7,9 @@
 
 namespace my_mod
 {
-    static const auto BASE_MOD_PATH = BASE_PATH + "\\" + std::string(Version::PROJECT);
-    static const auto CONFIG_PATH = BASE_MOD_PATH + "\\" + std::string(Version::PROJECT) + ".toml";
+    // one value for the DLL, however many files include this header
+    inline const auto BASE_MOD_PATH = BASE_PATH + "\\" + std::string(Version::PROJECT);
+    inline const auto CONFIG_PATH = BASE_MOD_PATH + "\\" + std::string(Version::PROJECT) + ".toml";
 
     /**
      * The mod's config: data/config/MyMod.toml, embedded as the default and reloaded live from the user's copy.

@@ -16,6 +16,9 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   ([config README](../src/core/config/README.md#loads-and-their-threads)).
 - **`ModBase` needs a config**: a mod that gives it none is logged and not loaded, where it crashed on its first load.
   `preloadRendering` builds nothing on flat, whose canvases read the font file themselves.
+- **`MY_GAMES_PATH` and `BASE_PATH` are `inline`**: one value for the DLL, where each file that included
+  `ConfigBase.h` had its own. **Upgrading:** optional, as the template does: the paths of a mod's `Config.h` `inline const`
+  in place of `static const`, and the `Boost_*` settings out of its `CMakeLists.txt`, which nothing reads.
 - **Smaller cleanups**: `DebugAdjuster` is in `vr/debug/`, namespace `f4cf::debug`. The flow flags' point and
   rotation are the `[Debug]` section's own, `config.debug.flowFlagsAsPoint()` and `flowFlagsAsRotation()`, in place
   of `common::getPointFromDebugFlowFlags()` and `getMatrixFromDebugFlowFlags()`. `Logger.h` no longer declares

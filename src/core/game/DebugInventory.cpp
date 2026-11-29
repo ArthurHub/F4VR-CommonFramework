@@ -358,7 +358,9 @@ namespace
         return std::unexpected(std::format("{} is not a string, it goes in quotes", key));
     }
 
-    /** Map a "class=" value (case-insensitive) to the ItemClass enum. Returns nullopt for unknown values. */
+    /**
+     * Map a "class=" value (case-insensitive) to the ItemClass enum. Returns nullopt for unknown values.
+     */
     std::optional<DebugInventory::ItemClass> parseItemClass(const std::string& value)
     {
         using IC = DebugInventory::ItemClass;
@@ -389,7 +391,9 @@ namespace
         return cls == IC::ArmorLight || cls == IC::ArmorHeavy || cls == IC::ArmorNone;
     }
 
-    /** The armor weight-class value (BIPED_MODEL::WeightClass) for an Armor* ItemClass. */
+    /**
+     * The armor weight-class value (BIPED_MODEL::WeightClass) for an Armor* ItemClass.
+     */
     std::uint32_t armorWeightValue(const DebugInventory::ItemClass cls)
     {
         using IC = DebugInventory::ItemClass;
@@ -403,7 +407,9 @@ namespace
         }
     }
 
-    /** Short name of an ItemClass for logging. */
+    /**
+     * Short name of an ItemClass for logging.
+     */
     const char* itemClassName(const DebugInventory::ItemClass cls)
     {
         using IC = DebugInventory::ItemClass;
@@ -424,13 +430,17 @@ namespace
         return "?";
     }
 
-    /** A weapon the player can equip (drops the non-playable embedded/turret weapons). */
+    /**
+     * A weapon the player can equip (drops the non-playable embedded/turret weapons).
+     */
     bool isPlayableWeapon(const RE::TESObjectWEAP* w)
     {
         return !w->weaponData.flags.any(RE::WEAPON_FLAGS::kNotPlayable);
     }
 
-    /** Grenades and mines (thrown/placed weapons) form the "throwables" category, split out from "weapons". */
+    /**
+     * Grenades and mines (thrown/placed weapons) form the "throwables" category, split out from "weapons".
+     */
     bool isThrowableWeapon(const RE::TESObjectWEAP* w)
     {
         const auto type = w->weaponData.type.get();
@@ -472,7 +482,9 @@ namespace
         }
     }
 
-    /** Print detail for armor: the CK slots it occupies and its weight class, e.g. " slots:41 class:heavy". */
+    /**
+     * Print detail for armor: the CK slots it occupies and its weight class, e.g. " slots:41 class:heavy".
+     */
     std::string describeArmor(const RE::TESObjectARMO* armo)
     {
         const std::uint32_t mask = armo->GetSlotMask();
@@ -488,7 +500,9 @@ namespace
         return out;
     }
 
-    /** Print detail for throwables: grenade vs mine. Empty for regular weapons. */
+    /**
+     * Print detail for throwables: grenade vs mine. Empty for regular weapons.
+     */
     std::string describeWeapon(const RE::TESObjectWEAP* w)
     {
         if (w->weaponData.type.get() == RE::WEAPON_TYPE::kGrenade) {
@@ -500,7 +514,9 @@ namespace
         return "";
     }
 
-    /** Short human-readable summary of the active filter constraints for the result log line. */
+    /**
+     * Short human-readable summary of the active filter constraints for the result log line.
+     */
     std::string describeFilter(const DebugInventory::ItemFilter& filter)
     {
         std::string out;

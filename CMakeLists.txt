@@ -74,8 +74,6 @@ message(">>> Using CommonLibF4VR: '${COMMON_LIB_F4VR_PATH_SELECTED}'")
 
 # >>> Build flags / LTO
 add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
-set(Boost_USE_STATIC_RUNTIME OFF CACHE BOOL "")
-set(Boost_USE_STATIC_LIBS ON)
 set(CMAKE_INTERPROCEDURAL_OPTIMIZATION ON)
 set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_DEBUG OFF)
 
@@ -194,24 +192,19 @@ target_compile_definitions(${PROJECT_NAME}
     F4CF_VERSION="${PROJECT_VERSION}"
 )
 
-# Public headers for consumers (switch base to ${ROOT_DIR}/include if you have one)
-# If you use CMake 3.23+, you can propagate headers with FILE_SET:
-if(CMAKE_VERSION VERSION_GREATER_EQUAL "3.23")
-  target_sources(${PROJECT_NAME}
-    PUBLIC
-      FILE_SET HEADERS
-      BASE_DIRS ${F4CF_PUBLIC_HEADER_BASE}
-      FILES ${headers}
-  )
-endif()
+# The public headers, included by their path under src/ ("core/ModBase.h"), by the framework and the mods
+target_sources(${PROJECT_NAME}
+  PUBLIC
+    FILE_SET HEADERS
+    BASE_DIRS ${F4CF_PUBLIC_HEADER_BASE}
+    FILES ${headers}
+)
 
 # Include dirs
 target_include_directories(${PROJECT_NAME}
   PUBLIC
-    ${F4CF_PUBLIC_HEADER_BASE}       # expose your public headers to consumers
+    ${F4CF_PUBLIC_HEADER_BASE}
     ${BUILD_DIR}/include             # Version.h
-  PRIVATE
-    ${SOURCE_DIR}
 )
 
 
@@ -232,7 +225,7 @@ function(f4cf_embed_font font output namespace symbol)
   source_group("Generated Files" FILES "${source}")
 endfunction()
 
-# the text font of src/render/TextFont.cpp
+# the text font of src/core/render/TextFont.cpp
 f4cf_embed_font("${SOURCE_DIR}/core/render/fonts/Roboto-Medium.ttf" EmbeddedTextFont.cpp f4cf::render::internal TEXT_FONT_TTF)
 # stb_truetype rasterizes it - vendored rather than taken from the imgui port, so text still builds
 # with F4CF_WITH_IMGUI_UI off
@@ -242,7 +235,7 @@ target_include_directories(${PROJECT_NAME} PRIVATE "${ROOT_DIR}/external/stb")
 target_link_libraries(${PROJECT_NAME}
   PUBLIC
     CommonLibF4::CommonLibF4
-    # D3D11 + runtime shader compiler for the debug-draw overlay (src/debug); PUBLIC so consumer
+    # D3D11 + runtime shader compiler for the overlays and the ImGui canvases (src/*/render, src/core/imgui); PUBLIC so consumer
     # DLLs linking this static lib pick them up
     d3d11
     d3dcompiler
@@ -252,7 +245,7 @@ target_link_libraries(${PROJECT_NAME}
 find_package(cpptrace CONFIG REQUIRED)
 target_link_libraries(${PROJECT_NAME} PRIVATE cpptrace::cpptrace)
 
-# >>> toml++ (via vcpkg) for common/TomlEditor. Compiled once into the framework (src/common/TomlImpl.cpp), so the
+# >>> toml++ (via vcpkg) for core/common/TomlEditor. Compiled once into the framework (src/core/common/TomlImpl.cpp), so the
 # framework and every mod that links it include its declarations only: TOML_HEADER_ONLY=0 is PUBLIC.
 find_path(TOMLPLUSPLUS_INCLUDE_DIR "toml++/toml.hpp")
 if(NOT TOMLPLUSPLUS_INCLUDE_DIR)
@@ -284,7 +277,7 @@ if(F4CF_WITH_IMGUI_UI)
   # NOTE: do NOT add IMGUI_DISABLE_OBSOLETE_FUNCTIONS / _KEYIO here. vcpkg builds the port with
   # ImGui's defaults, and those macros resize ImGuiIO::KeysData - defining them on our side only
   # would give us a different sizeof(ImGuiIO) than the library we link against.
-  # windowscodecs: the devbench snapshot of the canvases is written as a PNG through WIC (src/imgui/ImGuiSnapshot.cpp)
+  # windowscodecs: the devbench snapshot of the canvases is written as a PNG through WIC (src/core/imgui/ImGuiSnapshot.cpp)
   target_link_libraries(${PROJECT_NAME} PUBLIC imgui::imgui windowscodecs)
   target_compile_definitions(${PROJECT_NAME} PUBLIC F4CF_WITH_IMGUI_UI=1)
   # the bold and italic faces of the canvas font, beside the text font (src/core/imgui/ImGuiFonts.cpp)
@@ -412,13 +405,6 @@ target_compile_options(${PROJECT_NAME}
 
     /W4 # Warning level
     "$<$<CONFIG:Release,Tracy>:/Zc:inline;/JMC-;/Ob3>"
-)
-
-target_link_options(${PROJECT_NAME}
-  PRIVATE
-    /WX
-    "$<$<CONFIG:DEBUG>:/INCREMENTAL;/OPT:NOREF;/OPT:NOICF>"
-    "$<$<CONFIG:Release,Tracy>:/INCREMENTAL:NO;/OPT:REF;/OPT:ICF;/DEBUG:FULL>"
 )
 
 # >>> Fix a warning with /Ob2 being overridden with /Ob3
