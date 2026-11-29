@@ -14,5 +14,3 @@ using namespace std::literals;
 using namespace f4cf;
 
 #define DLLEXPORT __declspec(dllexport)
-
-#include "Version.h"

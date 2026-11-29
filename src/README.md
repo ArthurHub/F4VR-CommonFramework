@@ -116,7 +116,7 @@ designated initializers in the order of the fields:
 | Field | Default | What it does |
 |-------|---------|--------------|
 | `f4seName`, `logFileName` | the mod's name (empty) | The name reported to F4SE, and the log file's. |
-| `trampolineAllocationSize` | 256 | Bytes of trampoline for the mod's hooks. |
+| `trampolineAllocationSize` | 256 | Bytes of trampoline for the mod's own hooks, 14 for each `write_call` or `write_branch`. The framework's hooks have theirs beside it. |
 | `setupMainGameLoop` | `false` | Install the frame hook that runs `onFrameUpdate()`. |
 | `setupMainGameLoopLate` | `false` | Install the frame hook at game loaded, so this mod's frame runs before every other's (FRIK, which updates the skeleton). |
 | `preloadRendering` | `false` | VR: build the font (from plugin load, in the background) and the render pipeline (at game loaded) ahead, instead of stalling the first frame that draws (~0.1 s). On for a mod that draws panels, activation-sphere icons or overlays. Nothing on flat yet. |

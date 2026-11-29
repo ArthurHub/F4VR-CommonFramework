@@ -145,8 +145,10 @@ namespace f4cf
             _messaging = F4SE::GetMessagingInterface();
             _messaging->RegisterListener(onF4SEMessage);
 
-            // allocate enough space for patches and hooks
-            F4SE::AllocTrampoline(_settings.trampolineAllocationSize);
+            // the mod's hooks' and the framework's: the main loop, the overlays' player-space pass, the scene depth capture
+            // and the console capture take a 14-byte jump each, a mod using them or not
+            constexpr int FRAMEWORK_TRAMPOLINE_SIZE = 64;
+            F4SE::AllocTrampoline(_settings.trampolineAllocationSize + FRAMEWORK_TRAMPOLINE_SIZE);
 
             logger::info("Load Mod...");
             onModLoaded(f4se);

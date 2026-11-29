@@ -8,7 +8,7 @@ namespace my_mod
     class MyMod : public ModBase
     {
     public:
-        // 64 bytes of trampoline: the main loop, the overlays' player-space pass and the scene depth capture take 14 each
+        // 64 bytes of trampoline for the mod's own hooks, 14 each; the framework's hooks have theirs beside it
         MyMod()
             : ModBase(Version::PROJECT, Version::NAME, &g_config, { .trampolineAllocationSize = 64, .setupMainGameLoop = true })
         {}

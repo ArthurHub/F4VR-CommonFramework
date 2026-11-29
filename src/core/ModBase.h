@@ -53,7 +53,7 @@ namespace f4cf
             std::string f4seName;
             // the log file's name; empty is the mod's name
             std::string logFileName;
-            // size of memory allocation for trampolines
+            // bytes of trampoline for the mod's own hooks; the framework allocates its own hooks' beside it
             int trampolineAllocationSize = 256;
             // if to set up hook to call onFrameUpdate on every game frame
             bool setupMainGameLoop = false;

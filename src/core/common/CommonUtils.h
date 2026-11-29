@@ -20,6 +20,7 @@ namespace f4cf::common
     std::string normalizeConfigToken(std::string_view text);
 
     // Resource related functions
+    HMODULE ownModule();
     std::optional<std::string> getEmbeddedResourceAsStringIfExists(WORD resourceId);
     std::string getEmbededResourceAsString(const std::string& module, WORD resourceId);
     void createFileFromResourceIfNotExists(const std::string& filePath, const std::string& module, WORD resourceId, bool fixNewline);

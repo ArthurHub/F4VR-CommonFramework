@@ -14,6 +14,11 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   config members never change while the game thread reads them. A mod without the frame hook has it applied on the
   watcher's thread, as before; an override still loads on its setter's thread
   ([config README](../src/core/config/README.md#loads-and-their-threads)).
+- **The framework's hooks have a trampoline of their own**: `ModBase` allocates 64 bytes for its hooks (the main loop,
+  the overlays' player-space pass, the scene depth capture, the console capture) beside `trampolineAllocationSize`,
+  which is the mod's own hooks' now. The framework finds the mod's DLL, whose embedded resources it reads, by an address
+  in it rather than by the mod's name, and has no `Version.h` of its own. **Upgrading:** a mod that counted the
+  framework's hooks in `trampolineAllocationSize` can lower it by them.
 - **`ModBase` needs a config**: a mod that gives it none is logged and not loaded, where it crashed on its first load.
   `preloadRendering` builds nothing on flat, whose canvases read the font file themselves.
 - **`MY_GAMES_PATH` and `BASE_PATH` are `inline`**: one value for the DLL, where each file that included
@@ -79,8 +84,7 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 - **The game console**: `game::console` copies every line the console prints, from the first `startCapture()`, with
   the lines waiting in its buffer, into a numbered ring that any thread reads, and `executeCommand` gives a command to
   the game, which runs it on a later frame, its output coming into the ring then. It chains onto another plugin's hook of the same call
-  ([game README](../src/core/game/README.md#console)). **Upgrading:** a mod that captures has 14 bytes of trampoline free
-  for it in `ModBase::Settings`.
+  ([game README](../src/core/game/README.md#console)).
 - CommonLibF4VR: `VRHookSites::ConsolePrintAddString`, and the console's functions tagged for VR.
 - **A list's details, leads and rule**: `ListExtras` has a muted `details` text at each option's right (a count),
   `leads` in the room of its mark (a load-order index, shown on the chosen option in place of the check), and

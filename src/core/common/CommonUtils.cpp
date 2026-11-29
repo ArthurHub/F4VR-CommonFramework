@@ -5,8 +5,6 @@
 #include <fstream>
 #include <shlobj_core.h>
 
-#include "Version.h"
-
 namespace
 {
     bool isPathForbiddenAscii(const unsigned char c)
@@ -134,13 +132,23 @@ namespace f4cf::common
     }
 
     /**
-     * Find dll embedded resource by id and return its data as string if exists.
+     * The module this code is linked into: the mod's DLL, as the framework is a static library, or a test executable.
+     * Found by an address in it, so it needs no name and is never the game's exe.
+     */
+    HMODULE ownModule()
+    {
+        HMODULE module = nullptr;
+        GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, reinterpret_cast<LPCWSTR>(&ownModule), &module);
+        return module;
+    }
+
+    /**
+     * Find an embedded resource of the mod's DLL by id and return its data as string if exists.
      * Return null if the resource is not found.
      */
     std::optional<std::string> getEmbeddedResourceAsStringIfExists(const WORD resourceId)
     {
-        // Must specify the dll to read its resources and not the exe
-        const HMODULE hModule = GetModuleHandleA((std::string(Version::PROJECT) + ".dll").c_str());
+        const HMODULE hModule = ownModule();
         const HRSRC hRes = FindResource(hModule, MAKEINTRESOURCE(resourceId), RT_RCDATA);
         if (!hRes) {
             return std::nullopt;

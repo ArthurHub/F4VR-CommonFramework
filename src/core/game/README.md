@@ -86,8 +86,8 @@ for (const auto& line : game::console::lines().since(after)) { ... }  // a frame
 ```
 
 - **Copied at the call, on demand.** `startCapture` redirects the call in `ConsoleLog::Print` that hands each line to
-  `AddString` (`RE::VRHookSites::ConsolePrintAddString`), through the mod's trampoline: 14 bytes of it must be free,
-  so a mod that captures allocates them in `ModBase::Settings`. It is installed on the first call, not at load, so a
+  `AddString` (`RE::VRHookSites::ConsolePrintAddString`), through the trampoline `ModBase` allocates for the
+  framework's hooks. It is installed on the first call, not at load, so a
   game that never asks pays nothing; a failed install is logged once and not tried again. On flat there is no call site
   yet: `startCapture` logs it and returns false, and `executeCommand` still gives the command.
 - **Chained.** Another plugin's hook of the same call, another framework mod's too, is called through, and the log

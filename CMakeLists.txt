@@ -126,12 +126,6 @@ add_subdirectory(${COMMON_LIB_F4VR_PATH_SELECTED} "CommonLibF4" EXCLUDE_FROM_ALL
 # NOTE: Ensure your vcpkg manifest pins the CLF4-compatible baseline (e.g. "builtin-baseline": "5cd4931b18d49c77074703cf293a7837ac7506fa")
 
 
-# >>> Version stamping
-configure_file(${ROOT_DIR}/cmake/version.rc.in ${BUILD_DIR}/version.rc @ONLY)
-configure_file(${ROOT_DIR}/cmake/Version.h.in  ${BUILD_DIR}/include/Version.h @ONLY)
-source_group(TREE ${BUILD_DIR} FILES ${BUILD_DIR}/include/Version.h)
-
-
 # >>> Sources
 file(GLOB_RECURSE headers CONFIGURE_DEPENDS "${SOURCE_DIR}/*.h")
 file(GLOB_RECURSE sources CONFIGURE_DEPENDS "${SOURCE_DIR}/*.cpp")
@@ -160,8 +154,6 @@ endforeach()
 source_group(TREE ${ROOT_DIR} FILES ${headers} ${sources} ${inls})
 
 set(resource_files
-  ${BUILD_DIR}/include/Version.h
-  ${BUILD_DIR}/version.rc
   "${ROOT_DIR}/.clang-format"
   "${ROOT_DIR}/.editorconfig"
 )
@@ -186,9 +178,8 @@ target_compile_features(${PROJECT_NAME} PUBLIC cxx_std_23)
 target_compile_definitions(${PROJECT_NAME}
   PRIVATE
     _UNICODE
-    # The framework's own version, for framework code. Version::NAME can't be it: the mod generates a
-    # Version.h with the same inline variables, and the linker keeps one definition of them for the
-    # whole DLL, which in practice is the mod's.
+    # The framework's own version, for framework code. The framework has no Version.h: the mod's defines
+    # Version:: for the whole DLL, and the framework reads none of it.
     F4CF_VERSION="${PROJECT_VERSION}"
 )
 
@@ -204,7 +195,6 @@ target_sources(${PROJECT_NAME}
 target_include_directories(${PROJECT_NAME}
   PUBLIC
     ${F4CF_PUBLIC_HEADER_BASE}
-    ${BUILD_DIR}/include             # Version.h
 )
 
 
