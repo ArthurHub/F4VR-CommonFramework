@@ -88,6 +88,10 @@ controls::drawTextIn(box, "Medium", controls::get().colors().accent, 0.5f);
 - **Disabled:** inside `ImGui::BeginDisabled`, the frames, marks and `drawText` are faded. A `TextPiece` is drawn in
   its color as given, so a caller passes `ImGui::GetColorU32(color)` for a faded piece.
 - **Popups:** `popupTop` places a popup under its box, over it, or at the bottom of its window, never above its top.
+- **A result's mark:** `ResultMark` keeps a row's last result as the mark after its label, from `Marks.h`: `set` it
+  as a run returns (Info done, Warning refused, Error failed), `follow` the ray over the row each frame, and give
+  `mark()` to the row. The info mark goes once the ray leaves the row after being on it; a warning or an error stays
+  until the next result.
 
 ## Icons
 

@@ -10,6 +10,44 @@
 namespace f4cf::imgui::controls
 {
     /**
+     * Keeps a new result's mark, unread: Info for one done, Warning for one refused, Error for one failed; None clears.
+     */
+    void ResultMark::set(const Mark mark)
+    {
+        _mark = mark;
+        _pointed = false;
+        _read = false;
+    }
+
+    /**
+     * Follows the ray over the row in a frame: a result is read once the ray was on the row and left it.
+     */
+    void ResultMark::follow(const bool pointed)
+    {
+        if (_mark == Mark::None) {
+            return;
+        }
+        if (pointed) {
+            _pointed = true;
+        } else if (_pointed) {
+            _read = true;
+        }
+    }
+
+    /**
+     * The mark the row shows: the info mark until it is read, a warning or an error mark until the next result.
+     */
+    Mark ResultMark::mark() const
+    {
+        return _mark == Mark::Info && _read ? Mark::None : _mark;
+    }
+
+    void ResultMark::clear()
+    {
+        set(Mark::None);
+    }
+
+    /**
      * The mark of an error, around a point: a triangle filled in the error color with an `!` in it in the color on
      * it, drawn in a box of 20 by 18.
      */

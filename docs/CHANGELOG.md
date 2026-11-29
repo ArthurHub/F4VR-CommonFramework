@@ -30,6 +30,9 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   ([controls README](../src/imgui/controls/README.md#controls-with-their-label)).
 - **A labelled dropdown's extras**: `labelledDropdown` takes the list's `ListExtras` (counts, leads, a rule), shows the
   chosen option's count in its closed box, and tells the option the ray is on in the open list, for a help line.
+- **A result's mark**: `ResultMark` keeps a row's last result as the mark after its label, the info mark until the ray
+  leaves the row after being on it, a warning or an error until the next, as a button row's run
+  ([controls README](../src/imgui/controls/README.md#drawing)).
 - **An action's row**: `labelledAction` is an amount over round stops with the action's button in the slider's value
   place ("Add 25"), or a plain button there, a long press on it typing an exact amount on the keyboard where asked
   ([controls README](../src/imgui/controls/README.md#controls-with-their-label)).

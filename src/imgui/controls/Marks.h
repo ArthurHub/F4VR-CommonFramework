@@ -46,6 +46,26 @@ namespace f4cf::imgui::controls
     // the strokes of a drawn icon, as its design draws it in a box of 24
     constexpr float ICON_THICKNESS = 2.5f;
 
+    /**
+     * A row's last result as the mark after its label, as a button row's run: the info mark of one that is done until it
+     * is read, as the ray leaves the row after being on it, so one that comes back while the ray is on the row is read
+     * as it leaves; the warning mark of one refused and the error mark of one failed, which stay until the next. The
+     * caller sets it as a run returns, follows the ray over the row each frame, and gives `mark()` to the row.
+     */
+    class ResultMark
+    {
+    public:
+        void set(Mark mark);
+        void follow(bool pointed);
+        [[nodiscard]] Mark mark() const;
+        void clear();
+
+    private:
+        Mark _mark = Mark::None;
+        bool _pointed = false;
+        bool _read = false;
+    };
+
     void drawWarningMark(const ImVec2& center);
     void drawErrorMark(const ImVec2& center);
     void drawInfoMark(const ImVec2& center);
