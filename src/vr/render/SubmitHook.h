@@ -7,7 +7,7 @@ namespace f4cf::render::internal
 {
     /**
      * Record the calling thread as the game thread, for the Submit hook's check of the thread it is called on.
-     * ModBase calls it from its first frame.
+     * The framework calls it from its first frame (GameRuntimeVR.cpp).
      */
     void noteGameThread();
 }

@@ -24,7 +24,7 @@ namespace f4cf::input
      * StartHaptics/UpdateHaptics). Pulses are scaled to the measured frame delta so a given
      * intensity holds the same duty cycle - and therefore the same feel - at any frame rate.
      *
-     * Driven by ModBase: update() is called every frame alongside VRControllers.update(), advancing
+     * Driven by the framework (GameRuntimeVR.cpp): update() is called every frame alongside VRControllers.update(), advancing
      * each hand's active pattern and firing that frame's pulse. trigger() also fires the first pulse
      * immediately so one-frame feedback (e.g. a Tick) never gets lost. A new trigger on a hand
      * replaces whatever was playing on it. Main thread only.

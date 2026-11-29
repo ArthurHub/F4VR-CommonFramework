@@ -1,7 +1,7 @@
 # `src/` — FO4 Common Framework source
 
-The source of the **FO4 Common Framework**, a static library for
-[Fallout 4 VR](https://store.steampowered.com/app/611660/) F4SE plugins on
+The source of the **FO4 Common Framework**, a static library for F4SE plugins of
+[Fallout 4 VR](https://store.steampowered.com/app/611660/) and flat Fallout 4 on
 [CommonLibF4VR](https://github.com/ArthurHub/CommonLibF4VR). A new mod starts from
 [`mod-template/`](../mod-template/) ([creating a new mod](../docs/creating-a-new-mod.md)); this page is
 how its three core pieces fit, and a map of the subsystems, each with a README of its own.
@@ -42,8 +42,8 @@ void Config::loadConfigInternal(const toml::table& config)
 }
 ```
 
-- **The file:** `Documents\My Games\Fallout4VR\Mods_Config\<ModName>\<ModName>.toml`, written from the
-  embedded default on the first run. A broken file is logged with its line, and the values stay.
+- **The file:** `Documents\My Games\Fallout4VR\Mods_Config\<ModName>\<ModName>.toml` (`Fallout4` on flat), written
+  from the embedded default on the first run. A broken file is logged with its line, and the values stay.
 - **Hot reload:** `loadConfigInternal` runs again on each change of the file, on the file watcher's
   thread (or an override setter's), so it **only reads values**.
 - **Engine work after a load** goes in a subscriber, which runs on the game thread before the next
@@ -124,8 +124,8 @@ designated initializers in the order of the fields:
 
 ## Logging
 
-Initialized in `onF4SEPluginLoad`. The log rotates at `Documents\My Games\Fallout4VR\F4SE\<logFileName>.log`,
-and its level and pattern are `[Debug]`'s `iLogLevel` and `sLogPattern`, live
+Initialized in `onF4SEPluginLoad`. The log rotates at `Documents\My Games\Fallout4VR\F4SE\<logFileName>.log`
+(`Fallout4` on flat), and its level and pattern are `[Debug]`'s `iLogLevel` and `sLogPattern`, live
 ([debug settings](../docs/debug-config.md)).
 
 ```cpp
@@ -145,16 +145,17 @@ VR-only files of the game utilities, beside `core/game/`. A header is included b
 | Folder / file | Namespace | What it is |
 | ------------- | --------- | ---------- |
 | [`ModBase`](core/ModBase.h) | `f4cf` | The base of every mod: the F4SE lifecycle, logging, the frame hook. |
+| [`GameRuntime.h`](core/GameRuntime.h) | `f4cf` | What `ModBase` does differently in each game, one side per build: [`GameRuntimeVR.cpp`](vr/GameRuntimeVR.cpp) (the controllers, the VR UI, debug draw), [`GameRuntimeFlat.cpp`](flat/GameRuntimeFlat.cpp) (the frame tick's place, the game's input queue). |
 | [`core/config/`](core/config/README.md) | `f4cf`, `f4cf::config` | `ConfigBase`: TOML with hot reload, layout-keeping saves, session overrides, migration. |
 | [`Logger.h`](core/Logger.h) | `f4cf::logger` | spdlog, and the rate-limited `logger::sample`. |
 | [`core/common/`](core/common/README.md) | `f4cf::common` | Math (quaternions, matrices, transforms) and utilities (strings, files, resources, time). |
-| [`vr/input/`](vr/input/README.md) | `f4cf::input` | Controller input, taking input from the game, haptics, bindings. |
+| [`vr/input/`](vr/input/README.md) | `f4cf::input` | VR's controller input, taking input from the game, haptics; the bindings and haptic patterns as values in `core/input/`. |
 | [`vr/vrui/`](vr/vrui/README.md) | `f4cf::vrui` | The in-world VR UI: panels, buttons, toggles, containers. |
-| [`core/imgui/`](core/imgui/README.md) | `f4cf::imgui` | Dear ImGui on world-space quads: a `Canvas`, and `UIImGuiPanel` for a vrui layout; the theme and the VR keyboard. |
+| [`core/imgui/`](core/imgui/README.md) | `f4cf::imgui` | Dear ImGui canvases and the theme: on VR world-space quads, `UIImGuiPanel` for a vrui layout, the wand pointer and the VR keyboard; on flat rectangles of the screen with the game's cursor. |
 | [`core/imgui/controls/`](core/imgui/controls/README.md) | `f4cf::imgui::controls` | A panel's controls in the theme's look, and their targets for devbench. |
-| [`core/render/`](core/render/README.md) | `f4cf::render` | Overlay drawing: lines, fills, images and text over the VR view, the Submit hook, occlusion. |
+| [`core/render/`](core/render/README.md) | `f4cf::render` | Overlay drawing: the text font and textures; on VR lines, fills and images over the view, the Submit hook, occlusion; on flat the game's UI pass. |
 | [`vr/debug/`](vr/debug/README.md) | `f4cf::debug` | Immediate-mode in-world debug draw, labels, a watch table; the debug adjuster of `[Debug] sAdjustTarget`. |
-| [`core/game/`](core/game/README.md) | `f4cf::game` | Game state: nodes, skeleton, player nodes, menus, Scaleform, activation spheres, Papyrus. |
+| [`core/game/`](core/game/README.md) | `f4cf::game` | Game state: nodes, player nodes, menus, Scaleform, the console, Papyrus; VR's skeleton, wands and activation spheres; flat's game input and hidden menu. |
 | [`core/devbench/`](core/devbench/README.md) | `f4cf::devbench` | The mod's devbench tool: actions an agent or script calls in the running game. |
 | [`core/modsconfig/`](core/modsconfig/README.md) | `mods_config::api` | The mod's Mods Config FO4 VR client: functions, states, quick launch, live preview. |
 | [`core/perf/`](core/perf/README.md) | `f4cf::perf` | Hot-path timing that nests into a tree, read on demand. |

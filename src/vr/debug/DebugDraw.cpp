@@ -689,7 +689,7 @@ namespace f4cf::debug
     }
 
     /**
-     * Frame-boundary producer step, driven by ModBase before the mod's onFrameUpdate: absorb config
+     * Frame-boundary producer step, driven by the framework (GameRuntimeVR.cpp) before the mod's onFrameUpdate: absorb config
      * changes, poll the hotkey, clear the last frame's command list, and re-emit unexpired timed
      * shapes. A no-op (single atomic read) until the first draw call ever.
      */
@@ -751,7 +751,7 @@ namespace f4cf::debug
     }
 
     /**
-     * Frame-boundary publish step, driven by ModBase after the mod's onFrameUpdate: lay out the
+     * Frame-boundary publish step, driven by the framework (GameRuntimeVR.cpp) after the mod's onFrameUpdate: lay out the
      * watch table, lazily install the renderer once there is something to draw, and swap the frame
      * to the render thread. A no-op until the first draw call ever.
      */

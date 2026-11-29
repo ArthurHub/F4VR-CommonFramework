@@ -23,7 +23,7 @@ namespace f4cf::game
     public:
         static void alignTo(std::string_view key, const RE::NiPoint3& worldForward);
 
-        // Driven by ModBase at each frame start: ends the corrections not renewed in the last frame.
+        // Driven by the framework (GameRuntimeVR.cpp) at each frame start: ends the corrections not renewed in the last frame.
         static void onFrameStart();
 
     private:

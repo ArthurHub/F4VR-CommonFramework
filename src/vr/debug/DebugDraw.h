@@ -36,7 +36,7 @@ namespace f4cf::debug
      *   (event flashes: "show a red sphere where the hit landed for 2s").
      * - All inputs are game-world coordinates (NiPoint3/NiTransform); physics callers convert via
      *   havokToGame() first.
-     * - Game thread only (drive from ModBase's onFrameUpdate); rendering happens on the render
+     * - Game thread only (draw from the mod's onFrameUpdate); rendering happens on the render
      *   thread from a double-buffered snapshot.
      *
      * Zero cost until used: no hook is installed and the per-frame driver early-returns until the
@@ -153,7 +153,7 @@ namespace f4cf::debug
          */
         static RE::NiPoint3 havokToGame(const RE::NiPoint3& point);
 
-        // --- per-frame driver, called by ModBase only (no-ops until the first draw call) ---
+        // --- per-frame driver, called by the framework only, GameRuntimeVR.cpp (no-ops until the first draw call) ---
         static void onFrameStart();
         static void onFrameEnd();
 

@@ -70,7 +70,7 @@ namespace f4cf::render
          * Registers no layer, so nothing draws and the hook stays dormant until one publishes.
          *
          * False when the D3D device or the OpenVR compositor is not up yet; the first
-         * ensureInstalled() then does the work as it would have without a preload. ModBase calls
+         * ensureInstalled() then does the work as it would have without a preload. The framework calls
          * this on game loaded when Settings::preloadRendering is set.
          */
         static bool preload();

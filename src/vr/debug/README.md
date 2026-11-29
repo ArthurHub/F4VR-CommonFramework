@@ -42,7 +42,7 @@ void MyMod::onFrameUpdate()
 - **Immediate mode:** the list clears every frame, so the shapes' state lives in your update. No handles,
   no `remove()`.
 - **`sec > 0` persists** a shape that long, for a one-shot event such as where a hit landed.
-- **Game thread only,** from `onFrameUpdate`; `ModBase` drives the frame.
+- **Game thread only,** from `onFrameUpdate`; the framework drives the frame.
 - **Game-world coordinates:** convert physics positions first with `DebugDraw::havokToGame(p)`.
 - **`distanceScaled`** (`point`, `sphere`, `box`): `false` is the true world size, `true` an apparent size
   that stays the same on screen at any range. A `capsule` or `cone` has no single anchor and stays true.

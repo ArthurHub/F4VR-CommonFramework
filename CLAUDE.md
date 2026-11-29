@@ -1,9 +1,10 @@
 # CLAUDE.md
 
-FO4 Common Framework is a **static library** for Fallout 4 VR F4SE plugins, on
+The FO4 Common Framework is a **static library** for F4SE plugins of Fallout 4 VR and flat Fallout 4, on
 [CommonLibF4VR](https://github.com/ArthurHub/CommonLibF4VR): the plugin lifecycle (`ModBase`), TOML
-config with hot-reload, VR controller input, VR UI, an overlay renderer (lines, text, images, Dear
-ImGui), devbench and Mods Config FO4 VR integration, perf timing, and game-state utilities. Its
+config with hot-reload, Dear ImGui panels, devbench and Mods Config FO4 VR integration, perf timing,
+game-state utilities, and in VR the controller input, the VR UI and an overlay renderer (lines, text,
+images). A build is for one game (`F4CF_RUNTIME`). Its
 version and every change a mod sees are in [`docs/CHANGELOG.md`](docs/CHANGELOG.md). A mod starts
 from [`mod-template/`](mod-template/), following [`docs/creating-a-new-mod.md`](docs/creating-a-new-mod.md).
 
@@ -78,14 +79,15 @@ overrides `onModLoaded` (F4SE load: Papyrus, hooks), `onGameLoaded` (once), `onG
 | Folder | Namespace | What it is | Read |
 |--------|-----------|------------|------|
 | `src/core/ModBase.*`, `core/Logger.h` | `f4cf`, `f4cf::logger` | Lifecycle, `ModBase::Settings`, spdlog logging | [src/README.md](src/README.md) |
+| `src/core/GameRuntime.h`, `core/MainLoopHook.h` | `f4cf` | What `ModBase` does per game (`vr/GameRuntimeVR.cpp`, `flat/GameRuntimeFlat.cpp`), the frame hook at the site it gives | [src/README.md](src/README.md) |
 | `src/core/config/` | `f4cf`, `f4cf::config` | `ConfigBase`: TOML load/save, hot-reload, overrides, migration | [src/core/config/README.md](src/core/config/README.md), [docs/debug-config.md](docs/debug-config.md) |
-| `src/vr/input/` | `f4cf::input` | Controller input (`VRControllers`), suppression (`VRControllersSuppress`), haptics (`VRHaptics`), bindings | [src/vr/input/README.md](src/vr/input/README.md), [docs/input-binding.md](docs/input-binding.md) |
+| `src/vr/input/`, `core/input/` | `f4cf::input` | VR: controller input (`VRControllers`), suppression (`VRControllersSuppress`), haptics (`VRHaptics`); both: the bindings and haptic patterns as values | [src/vr/input/README.md](src/vr/input/README.md), [docs/input-binding.md](docs/input-binding.md) |
 | `src/vr/vrui/` | `f4cf::vrui` | VR UI: drawn panels and buttons, layout, `g_uiManager`, binding prompts | [src/vr/vrui/README.md](src/vr/vrui/README.md) |
-| `src/core/render/` | `f4cf::render` | Overlay drawing: the shared Submit hook, primitives, text, textures, scene-depth occlusion | [src/core/render/README.md](src/core/render/README.md), [docs/tech/scene-depth-occlusion.md](docs/tech/scene-depth-occlusion.md) |
+| `src/core/render/` | `f4cf::render` | Overlay drawing: the draw callbacks, the text font, textures; VR's shared Submit hook, primitives and scene-depth occlusion; flat's host in the UI pass | [src/core/render/README.md](src/core/render/README.md), [docs/tech/scene-depth-occlusion.md](docs/tech/scene-depth-occlusion.md) |
 | `src/core/imgui/` | `f4cf::imgui` | Dear ImGui canvases on world-space quads, the wand pointer, the VR keyboard; on flat, canvases on the screen with the game's cursor | [src/core/imgui/README.md](src/core/imgui/README.md), [docs/tech/vr-keyboard.md](docs/tech/vr-keyboard.md) |
 | `src/core/imgui/controls/` | `f4cf::imgui::controls` | A panel's small controls in one look: text, marks and icons, frames, in the `imgui::Theme`; their targets for devbench | [src/core/imgui/controls/README.md](src/core/imgui/controls/README.md) |
-| `src/vr/debug/` | `f4cf::debug` | Immediate-mode in-world debug draw (`debug::dd()`) | [src/vr/debug/README.md](src/vr/debug/README.md) |
-| `src/core/game/` | `f4cf::game` | Game state: nodes, skeleton, menus, Scaleform, player rotation, activation spheres, Papyrus through CommonLibF4VR; no addresses of its own, those are CommonLibF4VR's | [src/core/game/README.md](src/core/game/README.md), [docs/activation-spheres.md](docs/activation-spheres.md) |
+| `src/vr/debug/` | `f4cf::debug` | Immediate-mode in-world debug draw (`debug::dd()`), the debug adjuster | [src/vr/debug/README.md](src/vr/debug/README.md), [docs/debug-config.md](docs/debug-config.md) |
+| `src/core/game/` | `f4cf::game` | Game state: nodes, menus, Scaleform, the console, Papyrus through CommonLibF4VR; VR's skeleton, player rotation, wands and activation spheres; flat's game input queue and hidden menu. No addresses of its own, those are CommonLibF4VR's | [src/core/game/README.md](src/core/game/README.md), [docs/activation-spheres.md](docs/activation-spheres.md) |
 | `src/core/common/` | `f4cf::common` | Math (quaternions, matrices), utilities, `TomlEditor` | [src/core/common/README.md](src/core/common/README.md) |
 | `src/core/devbench/` | `f4cf::devbench` | The mod's devbench tool: actions an agent calls in the running game | [src/core/devbench/README.md](src/core/devbench/README.md) |
 | `src/core/modsconfig/` | `mods_config::api` | The mod's Mods Config FO4 VR client and its config previews | [src/core/modsconfig/README.md](src/core/modsconfig/README.md) |
@@ -95,9 +97,10 @@ overrides `onModLoaded` (F4SE load: Papyrus, hooks), `onGameLoaded` (once), `onG
 
 Most bugs here come from running code on the wrong **thread** or from a **lifetime** that ends too soon.
 
-- **Render thread**: a `render` draw callback runs in the game's player-space pass, or at Submit for
+- **Render thread**: a `render` draw callback runs, in VR, in the game's player-space pass, or at Submit for
   debug draw: the game thread during play, and the loading screen's thread at Submit while one is up
-  (the pass doesn't run then). It never touches nodes, forms or config, never calls OpenVR, and
+  (the pass doesn't run then); on flat, in the game's UI pass, on the thread that draws it. It never touches
+  nodes, forms or config, never calls OpenVR, and
   restores anything it binds beyond `ScopedPipelineState`. A producer fills a `render::PrimitiveDraw`
   on the game thread and `publish()`es it.
 - **Config load thread**: `loadConfigInternal()` runs on the file watcher's thread or the override

@@ -123,7 +123,7 @@ namespace f4cf::render
         // screen's own thread while one is up (checkSubmitThread).
         std::atomic<std::uint64_t> s_hookRuns{ 0 };
         std::atomic<bool> s_fenced{ false };
-        // the game thread, noted by ModBase's first frame; 0 until then
+        // the game thread, noted by the framework's first frame; 0 until then
         std::atomic<DWORD> s_gameThreadId{ 0 };
         std::atomic<bool> s_loggedGameThreadSubmit{ false };
         // the other threads Submit was called on, each logged once; a thread past these is not logged

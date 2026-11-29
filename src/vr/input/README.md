@@ -20,7 +20,7 @@ runtimes, are in [`core/input/`](../../core/input/): `InputBinding.h` (with `DIS
 | [`VRControllersSuppressor`](VRControllersSuppressor.h) | `VRControllersSuppress` | Hides physical buttons/axes from the game (and other mods) while your DLL still reads the raw press. |
 | [`VRControllersHaptic`](VRControllersHaptic.h) | `VRHaptics` | Haptic feedback: sustained buzzes, a library of named patterns (double-click, ramps, heartbeat, ...), custom sequences. |
 
-`ModBase` drives all three each frame; a mod only calls the read, suppress and trigger methods.
+The framework drives all three each frame; a mod only calls the read, suppress and trigger methods.
 
 ## Hands & buttons
 
@@ -222,7 +222,7 @@ VRControllersSuppress.release("MyMod");
 
 Convenience: `suppressAll` / `setAllSuppressed` / `setAllAxesSuppressed` (per-hand and both-hands),
 `isSuppressed(hand, button)` (aggregate) vs `isSuppressedBy(key, …)`, and `reset()` to wipe every
-owner (used by `ModBase` on save reload).
+owner (used by the framework on save reload).
 
 The same hook can also **invert** an axis: `setAxisInverted(key, hand, axis, true)` makes the game read
 its `.x` and `.y` negated, owner-keyed like suppression (`release(key)` and `reset()` drop it too).
