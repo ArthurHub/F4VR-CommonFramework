@@ -24,6 +24,8 @@ namespace f4cf::imgui::controls
         Quiet,
         // the confirming button of a dangerous confirmation: a solid error fill
         Danger,
+        // an action that cannot be undone, which asks first: an error outline, a solid error fill while pressed
+        Destructive,
     };
 
     // a cell of a switcher, which has two

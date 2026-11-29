@@ -18,7 +18,7 @@ current ImGui window, inside a canvas's content.
 | [`Text.h`](Text.h) | One line of text cut with an ellipsis, a text with a suffix, underlined ranges, and `TextPiece`s wrapped as one text. |
 | [`TextRange.h`](TextRange.h) | `TextRange` and `TextAlign`, plain std, so game-free code that finds or lays out text has them without ImGui. |
 | [`Marks.h`](Marks.h) | The warning, error and info marks, the dot, the check, the Reset and Undo icons, and the arrows. |
-| [`Buttons.h`](Buttons.h) | `button` in its `ButtonLook` (primary, secondary, quiet, danger), `iconButton`, and the switcher, which only draws. |
+| [`Buttons.h`](Buttons.h) | `button` in its `ButtonLook` (primary, secondary, quiet, danger, destructive), `iconButton`, and the switcher, which only draws. |
 | [`Dialogs.h`](Dialogs.h) | `beginDialog`, a modal dialog in the middle of the display, `dialogButtons` along its bottom, and `beginRowPopup`, the popup that opens on a row. |
 | [`Icons.h`](Icons.h) | `drawIcon`: the drawn icons as one set, a button's and the panel's, each scaled from its design box. |
 | [`Choices.h`](Choices.h) | The stepper, the dropdown's box, and the list of options a dropdown opens, with its suffixes, header line and action entry. |
@@ -131,6 +131,10 @@ if (controls::beginDialog("Delete?", asked, controls::Tone::Error)) {
 
 - **A press** is ImGui's: a button returns `true` as the trigger is released on it, and never inside `BeginDisabled`.
   The caller gives the press its pulse.
+- **The looks:** `Danger` is a solid error fill, only for the verb of a dangerous confirmation. `Destructive` is an
+  action that cannot be undone and asks first: outlined in the error color, with the look under the ray while the ray
+  is on it, and a solid error fill with the text on it while pressed, as the error's text on the pressed fill is too
+  faint. A row's button (`labelledAction`, `labelledButton`) looks the same in the `Error` tone.
 - **A dialog** is open while `asked` is true and closes as it turns false, as after Back. Its border is in its tone's
   color, and it draws its own popup background, rounding and scrim, so it looks the same in a panel of any ImGui style.
 - **Boxes:** a control is given its box, or `dialogButtons` fills `boxes`, so the caller can record where each one is
@@ -337,7 +341,8 @@ their own between the edit and the draw, as a pending value, builds them from th
   chosen option's detail in its closed box and its text without the leading spaces that indent it in the list, and
   writes the option the ray is on in the open list to `pointed`, where given, for a help line.
 - **`labelledAction`** is an action's row: with `stops`, a slider over them fills the column with the action's button
-  in its value's place, the button's text saying the amount (`buttonText`), in the row's tone and in the detail size
+  in its value's place, the button's text saying the amount (`buttonText`), its frame and text in the row's tone (the
+  `Error` tone for a destructive action, as the `Destructive` look) and its text in the detail size
   where the body size does not fit; with none, the button stands alone in the value's place and a press anywhere on the
   row is its. A press on the button returns the amount; with `exact`, one held `LONG_PRESS_SECONDS` types an exact
   amount instead, the button a whole-number field until Done returns it. While it is typed, `typing` is true and the

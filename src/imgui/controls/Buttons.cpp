@@ -9,9 +9,10 @@ namespace f4cf::imgui::controls
     /**
      * A button in its box, with its label in the middle. The primary button is a solid accent fill, with its label in
      * the color on it, a glow under the ray, and an outline while it is pressed. The danger button is a solid error
-     * fill, with a ring under the ray. The others have the frame of a button that is a part of a row, and a quiet one
-     * has no outline while the ray is not on it. Inside `BeginDisabled` it is faded and is not pressed. A target of
-     * kind `button` by its label. Returns whether it was pressed.
+     * fill, with a ring under the ray. The destructive button is outlined in the error color, and a solid error fill
+     * while it is pressed. The others have the frame of a button that is a part of a row, and a quiet one has no outline
+     * while the ray is not on it. Inside `BeginDisabled` it is faded and is not pressed. A target of kind `button` by its
+     * label. Returns whether it was pressed.
      */
     bool button(const char* label, const ImRect& box, const ButtonLook look)
     {
@@ -33,6 +34,9 @@ namespace f4cf::imgui::controls
             if (pointed || held) {
                 drawButtonRing(box, colors.error);
             }
+        } else if (look == ButtonLook::Destructive) {
+            drawTextIn(box, label, drawButtonFrame(box, pointed, held, Tone::Error), 0.5f);
+            return pressed;
         } else if (look == ButtonLook::Secondary || pointed || held) {
             drawButtonFrame(box, pointed, held);
         }

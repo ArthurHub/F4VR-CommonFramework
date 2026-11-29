@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <format>
@@ -352,6 +353,36 @@ TEST_CASE("Controls labelled: an action's button runs it with the slider's amoun
     context.press(rows, onLabel("Refill"));
 
     CHECK(ran == std::vector<int>{ 10, -1 });
+}
+
+TEST_CASE("Controls labelled: an action's row in the error tone is pressed as any, its button outlined in the error color")
+{
+    TestContext context;
+    std::size_t stop = 0;
+    int runs = 0;
+    std::vector<ImU32> colors;
+    const auto rows = [&] {
+        auto* drawList = ImGui::GetWindowDrawList();
+        const int first = drawList->VtxBuffer.Size;
+        const auto pressed = labelledAction("Remove every item",
+            stop,
+            { .buttonText =
+                    [](int) {
+                        return std::string("Remove");
+                    } },
+            { .tone = Tone::Error });
+        runs += pressed.amount ? 1 : 0;
+        colors.clear();
+        for (int i = first; i < drawList->VtxBuffer.Size; ++i) {
+            colors.push_back(drawList->VtxBuffer[i].col);
+        }
+    };
+    context.frame(rows);
+    CHECK(std::ranges::find(colors, ImGui::GetColorU32(get().colors().error)) != colors.end());
+
+    context.press(rows, onLabel("Remove every item"));
+    CHECK(runs == 1);
+    CHECK(context.pulsed);
 }
 
 TEST_CASE("Controls labelled: a long press on an action's button types an exact amount, and runs nothing as it is let go")

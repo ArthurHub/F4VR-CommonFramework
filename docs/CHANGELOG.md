@@ -9,6 +9,10 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## 0.8.0 — 2026-11-27
 
+- **A destructive button**: `ButtonLook::Destructive`, outlined in the error color and a solid error fill while
+  pressed, for an action that cannot be undone and asks first; a row's button (`labelledAction`, `labelledButton`) has
+  its frame in the row's tone too, so the `Error` tone draws it the same way
+  ([controls README](../src/imgui/controls/README.md#buttons-and-dialogs)).
 - **F4SE's messages**: `ModBase::onF4SEMessage(msg)` gets every F4SE message after the lifecycle hooks, as a
   plugin has one listener per sender and `ModBase` holds it: a post-save's name, for a mod that waits for a save it
   asked for. Optional: the default does nothing.

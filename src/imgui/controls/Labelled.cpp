@@ -281,8 +281,9 @@ namespace f4cf::imgui::controls
      * and a press anywhere on the row is the button's. A press on the button returns the amount the slider shows, with
      * its pulse; with `exact`, a press held on it `LONG_PRESS_SECONDS` types an exact amount instead, on the framework's
      * keyboard, the button a whole-number field until Done, which returns the typed amount, or Back. `stop` is the
-     * slider's place among the stops, written as a drag is let go or a step moves it. The button's text is in the row's
-     * tone, in the detail size where the body size does not fit.
+     * slider's place among the stops, written as a drag is let go or a step moves it. The button's frame and text are in
+     * the row's tone (an error tone for a destructive action), its text in the detail size where the body size does not
+     * fit.
      */
     ActionPressed labelledAction(const std::string_view label, std::size_t& stop, const ActionAmount& amount, const Labelled& row)
     {
@@ -349,12 +350,12 @@ namespace f4cf::imgui::controls
         if (labelled.row.shown) {
             const float controlLeft = hasSlider ? drawSlider(sliderId, labelled.right, labelled.pos.y, sliderRow, sliderValue, range, Tone::Normal, {}, layout) : button.Min.x;
             if (!pressed.typing) {
-                drawButtonFrame(button, onButton, pressingButton && onButton);
+                const auto textColor = drawButtonFrame(button, onButton, pressingButton && onButton, row.tone);
                 const auto text = amount.buttonText ? amount.buttonText(value) : std::string();
                 const float fontSize = textWidth(text) + theme.space2 * 2.0f > button.GetWidth() ? theme.detailFontSize : theme.bodyFontSize;
                 ImGui::PushFont(nullptr, fontSize);
                 const float left = button.Min.x + (std::max)(0.0f, (button.GetWidth() - textWidth(text)) * 0.5f);
-                drawText(left, button.Max.x, button.Min.y, button.GetHeight(), get().tone(row.tone).color, text);
+                drawText(left, button.Max.x, button.Min.y, button.GetHeight(), textColor, text);
                 ImGui::PopFont();
             }
             labelled.drawLabel(controlLeft);
@@ -394,8 +395,9 @@ namespace f4cf::imgui::controls
     }
 
     /**
-     * A row of a button at the cursor: the button at its right, as wide as its icon and its text, in the tone's color.
-     * The whole row is pressed, with its pulse. Returns whether it was pressed.
+     * A row of a button at the cursor: the button at its right, as wide as its icon and its text, its frame and text in
+     * the tone's color (an error tone for a destructive action). The whole row is pressed, with its pulse. Returns
+     * whether it was pressed.
      */
     bool labelledButton(const std::string_view label, const std::string_view buttonText, const Labelled& row, const Icon icon)
     {
@@ -409,8 +411,7 @@ namespace f4cf::imgui::controls
             const float iconRoom = icon != Icon::None ? ICON_SIZE + theme.space2 : 0.0f;
             const float width = std::ceil(iconRoom + textWidth(buttonText) + theme.space4 * 2.0f);
             const auto box = controlBox(labelled.right - width, labelled.pos.y, width);
-            const auto color = get().tone(row.tone).color;
-            drawButtonFrame(box, labelled.enabled && labelled.row.pointed, labelled.enabled && labelled.row.held);
+            const auto color = drawButtonFrame(box, labelled.enabled && labelled.row.pointed, labelled.enabled && labelled.row.held, row.tone);
             const float left = box.Min.x + theme.space4;
             if (icon != Icon::None) {
                 drawIcon(icon, ImVec2(left + ICON_SIZE * 0.5f, box.GetCenter().y), color);

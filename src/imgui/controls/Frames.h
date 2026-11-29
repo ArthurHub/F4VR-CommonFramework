@@ -20,6 +20,7 @@ namespace f4cf::imgui::controls
     void drawDashedOutline(const ImVec2& min, const ImVec2& max, ImU32 color);
     void drawFrame(const ImRect& box, Tone tone = Tone::Normal);
     void drawButtonFrame(const ImRect& box, bool pointed, bool held);
+    ImU32 drawButtonFrame(const ImRect& box, bool pointed, bool held, Tone tone);
     void drawButtonRing(const ImRect& box, ImU32 color);
     void drawStepButton(const ImRect& box, Arrow arrow, bool enabled, bool pointed, bool held, float arrowScale = 1.0f);
     void drawSelectedBar(const ImVec2& min, const ImVec2& max);
