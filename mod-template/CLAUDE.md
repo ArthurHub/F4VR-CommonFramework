@@ -44,7 +44,7 @@ Behavior in the game is tested by hand, in the game.
 - `onModLoaded()`: F4SE load; register Papyrus functions and install hooks.
 - `onGameLoaded()`: once, when the game finishes loading.
 - `onGameSessionLoaded()`: on a new game and on every save load.
-- `onFrameUpdate()`: every frame while the player is loaded.
+- `onFrameUpdate()`: every frame, at the main menu and while a game loads too: it returns early while `game::isPlayerLoaded()` is false.
 
 | Component  | Files                                                 | Responsibility                                                                    |
 | ---------- | ----------------------------------------------------- | --------------------------------------------------------------------------------- |

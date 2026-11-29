@@ -14,6 +14,10 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   config members never change while the game thread reads them. A mod without the frame hook has it applied on the
   watcher's thread, as before; an override still loads on its setter's thread
   ([config README](../src/core/config/README.md#loads-and-their-threads)).
+- **Small API fixes**: `game::isPlayerLoaded()` is whether the player's 3D is loaded, which a mod's `onFrameUpdate`
+  checks, as it runs at the main menu and while a game loads too; the template's docs said otherwise.
+  `vrui::uiManager().detachElement` releases safely by default, as every call passed. `getEmbededResourceAsString` is
+  spelled `getEmbeddedResourceAsString`. **Upgrading:** the template's `onFrameUpdate` checks `isPlayerLoaded()`.
 - **`Hand::Any` in every button query**: `input::controllers()`'s button queries (`isPressed`, `isPressHeldDown`,
   `isTap`, ...) are true on either hand for `Hand::Any`, and the suppressor's setters and queries act on both hands,
   where both read the right hand only. **Upgrading:** removed, as nothing calls them: `getControllerState_DEPRECATED`

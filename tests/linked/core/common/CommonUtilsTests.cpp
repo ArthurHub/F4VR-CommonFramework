@@ -184,8 +184,8 @@ TEST_CASE("CommonUtils: a path in the user's Documents folder")
 TEST_CASE("CommonUtils: a resource embedded in the module is read as text")
 {
     // no DLL of this name is loaded, so the resources are read from this executable
-    REQUIRE(common::getEmbededResourceAsString("F4CFTests", INI_RESOURCE_ID).find("[Main]") != std::string::npos);
-    REQUIRE_THROWS_AS(common::getEmbededResourceAsString("F4CFTests", NO_RESOURCE_ID), std::runtime_error);
+    REQUIRE(common::getEmbeddedResourceAsString("F4CFTests", INI_RESOURCE_ID).find("[Main]") != std::string::npos);
+    REQUIRE_THROWS_AS(common::getEmbeddedResourceAsString("F4CFTests", NO_RESOURCE_ID), std::runtime_error);
 
     REQUIRE(common::getEmbeddedResourceAsStringIfExists(INI_RESOURCE_ID).value_or("").find("[Main]") != std::string::npos);
     REQUIRE_FALSE(common::getEmbeddedResourceAsStringIfExists(NO_RESOURCE_ID));

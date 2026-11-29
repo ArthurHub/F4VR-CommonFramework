@@ -171,7 +171,7 @@ namespace f4cf::common
     /**
      * Find dll embedded resource by id and return its data as string.
      */
-    std::string getEmbededResourceAsString(const std::string& module, const WORD resourceId)
+    std::string getEmbeddedResourceAsString(const std::string& module, const WORD resourceId)
     {
         // Must specify the dll to read its resources and not the exe
         const HMODULE hModule = GetModuleHandleA((module + ".dll").c_str());
@@ -204,7 +204,7 @@ namespace f4cf::common
         }
 
         logger::info("Creating '{}' file from resource id: {}...", filePath.c_str(), resourceId);
-        auto data = getEmbededResourceAsString(module, resourceId);
+        auto data = getEmbeddedResourceAsString(module, resourceId);
 
         if (fixNewline) {
             // Remove all \r to ensure it uses only \n for new lines as ini library creates empty lines

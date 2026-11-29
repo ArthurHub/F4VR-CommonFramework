@@ -72,7 +72,7 @@ namespace f4cf
      */
     toml::table ConfigBase::loadEmbeddedDefault() const
     {
-        auto parsed = common::parseToml(common::getEmbededResourceAsString(_module, _defaultConfigEmbeddedResourceId), "the embedded default config");
+        auto parsed = common::parseToml(common::getEmbeddedResourceAsString(_module, _defaultConfigEmbeddedResourceId), "the embedded default config");
         if (!parsed) {
             logger::error("Config: {}", parsed.error());
             throw std::runtime_error("The embedded default config is not TOML: " + parsed.error());
@@ -749,7 +749,7 @@ namespace f4cf
         }
 
         // the default config of the new version
-        common::TomlEditor latest(common::getEmbededResourceAsString(_module, _defaultConfigEmbeddedResourceId), fileName());
+        common::TomlEditor latest(common::getEmbeddedResourceAsString(_module, _defaultConfigEmbeddedResourceId), fileName());
         if (!latest.ok()) {
             throw std::runtime_error("The embedded default config is not TOML: " + latest.error());
         }

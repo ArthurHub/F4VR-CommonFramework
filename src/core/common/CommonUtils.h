@@ -22,7 +22,7 @@ namespace f4cf::common
     // Resource related functions
     HMODULE ownModule();
     std::optional<std::string> getEmbeddedResourceAsStringIfExists(WORD resourceId);
-    std::string getEmbededResourceAsString(const std::string& module, WORD resourceId);
+    std::string getEmbeddedResourceAsString(const std::string& module, WORD resourceId);
     void createFileFromResourceIfNotExists(const std::string& filePath, const std::string& module, WORD resourceId, bool fixNewline);
 
     // Filesystem related functions

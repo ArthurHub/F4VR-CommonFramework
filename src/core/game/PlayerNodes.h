@@ -2,11 +2,23 @@
 
 #include "GameUtils.h"
 
+// The player and its nodes. The ones that read the player's 3D (getEquippedWeaponData, getCommonNode, getWeaponNode,
+// getCameraPosition and VRPlayerNodes.h's) do not check for it: call them while isPlayerLoaded() is true.
 namespace f4cf::game
 {
     inline RE::PlayerCharacter* getPlayer()
     {
         return RE::PlayerCharacter::GetSingleton();
+    }
+
+    /**
+     * Whether the player's 3D is loaded, and its nodes with it: false at the main menu and while a game loads. A mod's
+     * onFrameUpdate runs on every frame, these too, so it checks this before it reads the player.
+     */
+    inline bool isPlayerLoaded()
+    {
+        const auto player = getPlayer();
+        return player && player->loadedData;
     }
 
     inline RE::NiNode* getWorldRootNode()

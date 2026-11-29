@@ -63,6 +63,10 @@ change there reaches every mod.
   calls often gets a short facade (`debug::dd()`).
 - **A stateless seam with a side per game** stays free functions, declared in `core/` and defined once in each
   runtime's folder (`core/imgui/ImGuiRuntime.h`): with no state to keep, a class would only wrap them.
+- **A new public API**, as the old one is not all like it yet: stateless helpers are free functions in a namespace,
+  not a struct of statics; names are camelCase; a string parameter that is only read is `std::string_view`, and
+  `const std::string&` where it is kept or handed to a C API; a getter matches its class's neighbors (`getX()` or
+  `x()`); a `bool` parameter every caller passes the same way gets that as its default.
 
 ## Docs
 

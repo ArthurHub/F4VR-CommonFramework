@@ -80,9 +80,8 @@ namespace my_mod
      */
     void MyMod::onFrameUpdate()
     {
-        const auto player = RE::PlayerCharacter::GetSingleton();
-        if (!player || !player->loadedData) {
-            logger::sample(3000, "no player data - noop");
+        // every frame, at the main menu and while a game loads too, where there is no player to read
+        if (!game::isPlayerLoaded()) {
             return;
         }
 

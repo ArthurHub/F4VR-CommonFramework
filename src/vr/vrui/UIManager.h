@@ -35,7 +35,7 @@ namespace f4cf::vrui
         void onFrameUpdate();
         void setHandPointingHandler(HandPointingHandler handler);
         void attachElement(const std::shared_ptr<UIElement>& element, RE::NiNode* attachNode);
-        void detachElement(const std::shared_ptr<UIElement>& element, bool releaseSafe);
+        void detachElement(const std::shared_ptr<UIElement>& element, bool releaseSafe = true);
 
         void attachPresetToPrimaryWandTop(const std::shared_ptr<UIElement>& element, RE::NiPoint3 offset);
         void attachPresetToPrimaryWandLeft(const std::shared_ptr<UIElement>& element, RE::NiPoint3 offset);

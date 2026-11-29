@@ -7,6 +7,7 @@
 #include "core/ModBase.h"
 #include "core/common/MatrixUtils.h"
 #include "core/game/GameUtils.h"
+#include "core/game/PlayerNodes.h"
 #include "core/input/InputBindingParser.h"
 #include "core/perf/Perf.h"
 #include "vr/input/VRControllersSuppressor.h"
@@ -92,8 +93,7 @@ namespace f4cf::vrui
         if (_frameUpdated) {
             return;
         }
-        const auto player = RE::PlayerCharacter::GetSingleton();
-        if (!player || !player->loadedData) {
+        if (!game::isPlayerLoaded()) {
             return;
         }
         _frameUpdated = true;
