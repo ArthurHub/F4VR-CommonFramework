@@ -18,6 +18,26 @@ namespace f4cf::imgui
     inline constexpr float CANVAS_PADDING_PIXELS = 8.0f;
 
     /**
+     * Canvas pixels per vrui unit - the same for every UIImGuiPanel, deliberately.
+     *
+     * A panel states its size once, in vrui units like every other element, and its canvas's pixel
+     * resolution follows from this, so the two can never disagree and squash the content.
+     *
+     * It is not a per-panel knob because it is not a sharpness knob - that is setSupersample. The
+     * font has one fixed pixel size, so this ratio decides how much of the panel a line of text
+     * covers: raising it does not draw the same text more finely, it draws it SMALLER. Held fixed,
+     * it gives every panel the same relation between its size and its text: 48px of font is one
+     * vrui unit to the em, so at the default 21px a row of text takes about 0.44 of a unit.
+     *
+     * The knob for how big the text looks is the theme's body font size (Theme::bodyFontSize),
+     * which moves the text without touching the layout.
+     *
+     * A canvas on the flat screen, which has no vrui units, takes a theme's panel edge at this ratio
+     * (dressCanvas), so it has the edge of a VR panel of the same theme.
+     */
+    inline constexpr float CANVAS_PIXELS_PER_UNIT = 48.0f;
+
+    /**
      * Space between a canvas's content and its edge, one value per side, in layout pixels.
      *
      * Aggregate-initialised in CSS order - { top, right, bottom, left }. This is vrui::UIPadding's

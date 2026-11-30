@@ -236,3 +236,41 @@ TEST_CASE("Theme: the body font size is clamped")
     theme.applyTo(style);
     CHECK(common::fEqual(style.FontSizeBase, MAX_FONT_SIZE_PIXELS));
 }
+
+TEST_CASE("Theme: a scaled theme has every size times the factor, its fonts at whole pixels")
+{
+    Theme theme;
+    const auto big = scaled(theme, 1.5f);
+
+    CHECK(common::fEqual(big.controlHeight, 72.0f));
+    CHECK(common::fEqual(big.frameBorderSize, 3.0f));
+    CHECK(common::fEqual(big.space2, 12.0f));
+    CHECK(common::fEqual(big.panelBorderUnits, 0.075f));
+    // 26 x 1.5 = 39, 21 x 1.5 = 31.5, 18 x 1.5 = 27
+    CHECK(common::fEqual(big.titleFontSize, 39.0f));
+    CHECK(common::fEqual(big.bodyFontSize, 32.0f));
+    CHECK(common::fEqual(big.detailFontSize, 27.0f));
+}
+
+TEST_CASE("Theme: a scaled theme keeps its colors and its disabled opacity")
+{
+    const auto theme = probeTheme();
+    const auto half = scaled(theme, 0.5f);
+
+    for (const auto& field : themeFields()) {
+        if (field.color) {
+            CHECK(sameColor(half.*field.color, theme.*field.color));
+        }
+    }
+    CHECK(common::fEqual(half.disabledOpacity, theme.disabledOpacity));
+}
+
+TEST_CASE("Theme: a theme scaled by 1 is the same theme, and no size goes under its field's least")
+{
+    const auto theme = probeTheme();
+    CHECK(sameTheme(scaled(theme, 1.0f), theme));
+
+    const auto tiny = scaled(theme, 0.001f);
+    CHECK(common::fEqual(tiny.controlHeight, 1.0f));
+    CHECK(common::fEqual(tiny.bodyFontSize, 1.0f));
+}

@@ -111,6 +111,15 @@ _canvas->setPlacement([this](imgui::CanvasPlacement& out) {
   game's.
 - **Placement:** `screenX` and `screenY` in place of the world fields, which are VR-only. Occlusion and
   curving are VR's.
+- **Its look:** `imgui::dressCanvas(*_canvas, theme)` gives it the theme's panel look, its edge, corner and padding
+  from the theme's vrui units at `CANVAS_PIXELS_PER_UNIT`, as a VR panel of the same theme has them.
+- **At any resolution:** a canvas sized by the screen draws its content in `imgui::scaled(theme, factor)`, the theme
+  with every size times the factor and its fonts at whole pixels, so it lays out the same on any screen:
+
+```cpp
+const float height = static_cast<float>(render::screenSize().height) * 0.66f;
+controls::get().setTheme(imgui::scaled(myDesignTheme(), height / 768.0f)); // 768: its height at scale 1
+```
 
 ### Input on flat
 
@@ -256,7 +265,10 @@ panel->setStyle(imgui::panelStyle(controls::get().theme())); // vr/imgui/ImGuiTh
   edge, held keys and caret the accent, their text the color on the accent. Its key grays, width and tilt stay.
 - **A panel's look** is `panelStyle(theme)`, which the mod gives its panel: the content and edge in the accent,
   the background the glass. It and `keyboardStyle` are VR's parts, free functions of
-  [`ImGuiThemeVR.h`](../../vr/imgui/ImGuiThemeVR.h).
+  [`ImGuiThemeVR.h`](../../vr/imgui/ImGuiThemeVR.h). A canvas on the flat screen takes the same look with
+  `dressCanvas(canvas, theme)` ([a canvas on the flat screen](#a-canvas-on-the-flat-screen)).
+- **`scaled(theme, factor)`** is the theme at another size: every size, the spacing and the panel's edge times the
+  factor, the font sizes rounded to whole pixels; the colors and the disabled opacity stay.
 - **The pointer** is not the theme's: a ray is the player's to set, in `PointerStyle`.
 - **`themeFields()`** lists every field by its name and member, with a number's range, for code that reads or sets
   a theme field by field. `themeJson(theme)` is a theme as JSON, each field by its name, a color as `[r, g, b, a]`

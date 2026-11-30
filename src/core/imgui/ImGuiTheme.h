@@ -23,6 +23,7 @@ namespace f4cf::imgui
      *
      *     controls::get().setTheme(myDesignTheme());
      *     panel->setStyle(imgui::panelStyle(controls::get().theme())); // vr/imgui/ImGuiThemeVR.h
+     *     imgui::dressCanvas(*canvas, controls::get().theme());      // a canvas on the flat screen
      */
     struct Theme
     {
@@ -133,4 +134,9 @@ namespace f4cf::imgui
 
     nlohmann::json themeJson(const Theme& theme);
     std::expected<Theme, std::string> themeWithFields(const Theme& theme, const nlohmann::json& fields);
+
+    Theme scaled(const Theme& theme, float factor);
+
+    class Canvas;
+    void dressCanvas(Canvas& canvas, const Theme& theme);
 }
