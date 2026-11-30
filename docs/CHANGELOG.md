@@ -13,6 +13,10 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   Settings, after the game's categories, and calls `onPress` on the game thread when it is pressed
   ([game README](../src/core/game/README.md#files)). `ScaleformUtils` adds a native function as an AS3 event listener,
   and finds and splices a list's entry by its `index`.
+- **Mods Config FO4 on flat**: the client header finds the menu of the running game, `ModsConfigFO4VR` in VR and
+  `ModsConfigFO4` on flat, and the config previews' owner is that name. **Upgrading:** a mod that names the menu's
+  DLL or F4SE plugin calls `modsConfigDll()` or `modsConfigF4SEName()`, in place of the constants
+  `MODS_CONFIG_FO4_DLL` and `MODS_CONFIG_FO4_F4SE_NAME`.
 - **The config spec checker**: `tools/config-spec-check/ModsConfigSpecCheck.exe`, Mods Config FO4 VR's own reading of a
   config spec with no game, checks the mod's `spec.json` against the config it ships: what the menu would report, a
   missing key, and a value that is not its setting's default ([README](../tools/config-spec-check/README.md)). The

@@ -138,7 +138,7 @@ The calls, what may pass between the DLLs and the versions are in the client hea
 
 A `live` setting kept in the mod's own config file is previewed with no code of the mod's.
 `ConfigPreviews`, which `ModBase` subscribes to the client, turns the menu's changes into session
-overrides, under the owner `ModsConfigFO4VR`:
+overrides, under the owner `modsConfigF4SEName()`, `ModsConfigFO4VR` in VR and `ModsConfigFO4` on flat:
 
 - **A preview** sets the override of the value's path (`Main` and `fScale` for `["Main", "fScale"]`), and
   the config reloads as for a change of the file.

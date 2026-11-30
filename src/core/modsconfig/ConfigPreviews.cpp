@@ -108,7 +108,7 @@ namespace f4cf::modsconfig
     void ConfigPreviews::apply(const config::ConfigKey& key, const mods_config::api::Change& change, const bool reload) const
     {
         if (change.discard) {
-            _config.clearConfigOverrides(OWNER, { key }, reload);
+            _config.clearConfigOverrides(mods_config::api::modsConfigF4SEName(), { key }, reload);
             return;
         }
         const auto value = std::visit(
@@ -117,7 +117,7 @@ namespace f4cf::modsconfig
             },
             change.value);
         // a refused value is in the log, with why, and the mod keeps the value it had
-        (void)_config.setConfigOverrides(OWNER, { config::ConfigEntry{ key.section, key.key, value } }, reload);
+        (void)_config.setConfigOverrides(mods_config::api::modsConfigF4SEName(), { config::ConfigEntry{ key.section, key.key, value } }, reload);
     }
 
     /**
@@ -133,7 +133,7 @@ namespace f4cf::modsconfig
             }
         }
         if (!keys.empty()) {
-            _config.clearConfigOverrides(OWNER, keys);
+            _config.clearConfigOverrides(mods_config::api::modsConfigF4SEName(), keys);
         }
     }
 

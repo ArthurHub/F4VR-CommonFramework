@@ -326,13 +326,13 @@ namespace f4cf
         using mods_config::api::ModsConfigFO4ApiV1;
         const int err = mods_config::api::ModsConfigFO4Client::get().connect(name, minVersion);
         if (err == 0) {
-            logger::info("Connected to Mods Config FO4 VR (v{}, API v{}) as client '{}'", ModsConfigFO4ApiV1::inst->getModVersion(), ModsConfigFO4ApiV1::inst->getVersion(), name);
+            logger::info("Connected to Mods Config FO4 (v{}, API v{}) as client '{}'", ModsConfigFO4ApiV1::inst->getModVersion(), ModsConfigFO4ApiV1::inst->getVersion(), name);
         } else if (err == 5) {
-            logger::warn("Mods Config FO4 VR did not take the client '{}': its log says why", name);
+            logger::warn("Mods Config FO4 did not take the client '{}': its log says why", name);
         } else if (err == 4) {
-            logger::warn("Mods Config FO4 VR is installed, but its API is older than version {}, which the mod needs: the mod has no client of its menu", minVersion);
+            logger::warn("Mods Config FO4 is installed, but its API is older than version {}, which the mod needs: the mod has no client of its menu", minVersion);
         } else {
-            logger::info("Mods Config FO4 VR is not available (error {}), so the mod has no client of its menu", err);
+            logger::info("Mods Config FO4 is not available (error {}), so the mod has no client of its menu", err);
         }
     }
 

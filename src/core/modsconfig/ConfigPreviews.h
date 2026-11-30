@@ -21,9 +21,6 @@ namespace f4cf::modsconfig
     class ConfigPreviews
     {
     public:
-        // the owner of the overrides, which no other caller of the config uses
-        static constexpr auto OWNER = "ModsConfigFO4VR";
-
         explicit ConfigPreviews(ConfigBase& config)
             : _config(config)
         {}

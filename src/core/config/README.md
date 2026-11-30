@@ -111,7 +111,8 @@ requests, debug draw, scene depth) are in [`docs/debug-config.md`](../../../docs
   caller whose members have the values already, as a mod's own UI that hands its edits to Mods Config
   FO4 VR. That costs a few lookups, so it can run every frame.
 - Every override has an owner, the first argument of each call, and an owner clears only its own.
-  The devbench tool's is `devbench`, Mods Config FO4 VR's live preview is `ModsConfigFO4VR`, and a
+  The devbench tool's is `devbench`, Mods Config FO4's live preview is its F4SE plugin name,
+  `modsConfigF4SEName()` (`ModsConfigFO4VR` in VR, `ModsConfigFO4` on flat), and a
   mod's API passes its caller's name. With two owners on one key the one set last applies, and the
   other again when it is cleared.
 - A set takes each value in the type the file has for its key and keeps it as it applies, which

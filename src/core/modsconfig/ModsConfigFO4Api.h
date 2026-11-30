@@ -15,11 +15,14 @@
 #include <vector>
 
 // ----------------------------------------------------------------------------------------
-// Mods Config FO4 VR's native API, for the DLL of a mod that has a config spec, or a config UI of its own.
+// Mods Config FO4's native API, for the DLL of a mod that has a config spec, or a config UI of its own.
 // Copy this whole file into your project AS IS.
 //
+// One API in both games: Mods Config FO4 VR in Fallout 4 VR and Mods Config FO4 in Fallout 4. The header finds the one
+// of the running game, so a client DLL built for both games works in each.
+//
 // Two layers. What passes between the DLLs is two interfaces of virtual functions: ModsConfigFO4ApiV1, which Mods
-// Config VR implements, and IClient, which a client implements and registers once. The menu asks the client by name
+// Config FO4 implements, and IClient, which a client implements and registers once. The menu asks the client by name
 // for its functions, states, options and the content of its pages. Their arguments are plain: whole numbers, float, bool, enums, UTF-8 texts
 // that end with a zero, and pointers. No std:: type crosses: each DLL has its own heap, and its own layout of them.
 // What the host passes is valid during the call, so copy what you keep. What you pass the host copies before the
@@ -49,7 +52,7 @@
 //     // each frame: light the zone of a group of the config spec with "id": "grabZone" while the ray is on its rows
 //     const bool highlight = modsConfig.isPointedAt("grabZone");
 //
-//     // from F4SE's kPostLoad on, when every plugin's DLL is loaded: 0 while Mods Config FO4 VR is there
+//     // from F4SE's kPostLoad on, when every plugin's DLL is loaded: 0 while Mods Config FO4 is there
 //     const int err = modsConfig.connect("MyMod");
 // }
 
@@ -65,15 +68,37 @@ namespace mods_config::api
     // and a struct only grows at its end, so a host of a later version takes a client of this one.
     inline constexpr std::uint32_t MODS_CONFIG_FO4_API_VERSION = 2;
 
-    // the host's DLL, and the function it exports that gives the API
-    inline constexpr auto MODS_CONFIG_FO4_DLL = "ModsConfigFO4VR.dll";
+    // the function the host's DLL exports that gives the API
     inline constexpr auto MODS_CONFIG_FO4_GET_API = "ModsConfigFO4API_GetApiV1";
 
-    // Mods Config FO4 VR's F4SE plugin name, the sender of its F4SE messages, which a plugin registers a listener for from
-    // kPostLoad on, as F4SE takes a listener of a sender that is loaded
-    inline constexpr auto MODS_CONFIG_FO4_F4SE_NAME = "ModsConfigFO4VR";
+    /**
+     * Whether the running game is Fallout 4 VR, by its exe, checked once.
+     */
+    inline bool isFallout4VR()
+    {
+        static const bool vr = GetModuleHandleA("Fallout4VR.exe") != nullptr;
+        return vr;
+    }
 
-    // The type of the F4SE message Mods Config FO4 VR sends after a Save of a config spec wrote something, to each F4SE
+    /**
+     * The host's DLL in the running game: "ModsConfigFO4VR.dll" in Fallout 4 VR, "ModsConfigFO4.dll" in Fallout 4.
+     */
+    inline const char* modsConfigDll()
+    {
+        return isFallout4VR() ? "ModsConfigFO4VR.dll" : "ModsConfigFO4.dll";
+    }
+
+    /**
+     * The host's F4SE plugin name in the running game, "ModsConfigFO4VR" or "ModsConfigFO4": the sender of its F4SE
+     * messages, which a plugin registers a listener for from kPostLoad on, as F4SE takes a listener of a sender that is
+     * loaded, and the owner of its previews.
+     */
+    inline const char* modsConfigF4SEName()
+    {
+        return isFallout4VR() ? "ModsConfigFO4VR" : "ModsConfigFO4";
+    }
+
+    // The type of the F4SE message Mods Config FO4 sends after a Save of a config spec wrote something, to each F4SE
     // plugin of its `f4sePluginRequirements`. Its data is the config spec's `modName`, UTF-8 text that ends with a
     // zero, and is valid during the listener's call. It does not say what changed: a client's `onSaved` does.
     inline constexpr std::uint32_t MODS_CONFIG_FO4_SAVED_MESSAGE = 1;
@@ -349,7 +374,7 @@ namespace mods_config::api
         // Since version 2. Gives the overrides of a setting, as the menu reads the mod's values: values set in place of
         // the setting's own for the game session, as by another mod, so a change of it is saved but does nothing while
         // one is there. Give every override the client knows: the menu leaves out its own previews, those under its
-        // name, MODS_CONFIG_FO4_F4SE_NAME. Nothing for a setting with none
+        // name, modsConfigF4SEName(). Nothing for a setting with none
         virtual void giveOverrides(const SettingView* setting, IOverrides* overrides) = 0;
 
         // Since version 2. Gives the content of a page of its config spec with `contentFromClientCallback`, by the
@@ -362,7 +387,7 @@ namespace mods_config::api
     };
 
     /**
-     * Mods Config FO4 VR's side of the API, which its DLL exports.
+     * Mods Config FO4's side of the API, which its DLL exports.
      */
     class ModsConfigFO4ApiV1
     {
@@ -373,7 +398,7 @@ namespace mods_config::api
         virtual std::uint32_t getVersion() const = 0;
 
         /**
-         * Mods Config FO4 VR's own version, as "1.0.0".
+         * Mods Config FO4's own version, as "1.0.0".
          */
         virtual const char* getModVersion() const = 0;
 
@@ -441,8 +466,8 @@ namespace mods_config::api
         virtual void closeMenu(bool discardChanges) const = 0;
 
         /**
-         * Finds Mods Config FO4 VR's DLL and gets its API. Returns 0 when the API is there, and else:
-         * 1 for a game with no Mods Config FO4 VR, 2 for one that does not export the API, 3 for one that gives none,
+         * Finds the running game's Mods Config FO4 DLL, modsConfigDll(), and gets its API. Returns 0 when the API is
+         * there, and else: 1 for a game with no Mods Config FO4, 2 for one that does not export the API, 3 for one that gives none,
          * and 4 for an API older than minVersion.
          */
         [[nodiscard]] static int initialize(const std::uint32_t minVersion = MODS_CONFIG_FO4_API_VERSION)
@@ -450,7 +475,7 @@ namespace mods_config::api
             if (inst) {
                 return 0;
             }
-            const auto dll = GetModuleHandleA(MODS_CONFIG_FO4_DLL);
+            const auto dll = GetModuleHandleA(modsConfigDll());
             if (!dll) {
                 return 1;
             }
@@ -689,7 +714,7 @@ namespace mods_config::api
      * The client of the mod's DLL, one in the DLL: an IClient over the mod's lambdas. It connects under the mod's name,
      * which is matched to the config spec whose `modName` it is, and answers the menu with what the mod adds, at any
      * time: its functions, states, options of choices, content of pages, quick launch entries and handlers of the menu's events. While
-     * Mods Config FO4 VR is not installed nothing is called.
+     * Mods Config FO4 is not installed nothing is called.
      */
     class ModsConfigFO4Client final : public IClient
     {

@@ -75,7 +75,7 @@ TEST_CASE("ConfigPreviews: a preview of a setting of the mod's config file overr
 
     previews.onChange(scale);
     CHECK(config.scale == 2.5f);
-    CHECK(hasOverrideOf(config, ConfigPreviews::OWNER, "fScale"));
+    CHECK(hasOverrideOf(config, mods_config::api::modsConfigF4SEName(), "fScale"));
     CHECK(readFile(path) == USER_FILE);
 
     auto discard = scale;
@@ -112,7 +112,7 @@ TEST_CASE("ConfigPreviews: a preview of a setting of the mod's config file overr
         previews.onSaved({ .settings = { scale }, .files = {}, .revision = 1 });
         CHECK(config.scale == 2.5f);
         CHECK(config.mode == 3);
-        CHECK_FALSE(hasOverrideOf(config, ConfigPreviews::OWNER, "fScale"));
+        CHECK_FALSE(hasOverrideOf(config, mods_config::api::modsConfigF4SEName(), "fScale"));
         CHECK(hasOverrideOf(config, "devbench", "iMode"));
     }
 }
@@ -132,7 +132,7 @@ TEST_CASE("ConfigPreviews: a change the mod handed over is recorded with no relo
     const Change scale{ .id = "fScale", .fileName = "config", .filePath = path, .path = { "Main", "fScale" }, .previous = 1.0f, .value = 2.5f, .handedOver = true };
     previews.onChange(scale);
     CHECK(config.mode == 3);
-    CHECK(hasOverrideOf(config, ConfigPreviews::OWNER, "fScale"));
+    CHECK(hasOverrideOf(config, mods_config::api::modsConfigF4SEName(), "fScale"));
 
     // a later load keeps the value handed over, and has the file's for the one that was not
     REQUIRE(config.loadConfigValues());
@@ -167,7 +167,7 @@ TEST_CASE("ConfigPreviews: every override of a setting of the mod's config file 
     // the menu's own preview is told too: the menu leaves it out
     const auto overrides = previews.overridesOf(scale);
     REQUIRE(overrides.size() == 2);
-    CHECK(overrides[0].owner == ConfigPreviews::OWNER);
+    CHECK(overrides[0].owner == mods_config::api::modsConfigF4SEName());
     CHECK(f4cf::common::fEqual(std::get<float>(overrides[0].value), 2.5f));
     CHECK(overrides[1].owner == "OtherMod");
     CHECK(f4cf::common::fEqual(std::get<float>(overrides[1].value), 2.0f));
