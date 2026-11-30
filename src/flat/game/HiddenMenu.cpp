@@ -23,6 +23,22 @@ namespace f4cf::game
     }
 
     /**
+     * Load the movie of a menu of the game, by that menu's name ("MainMenu" for `Interface/MainMenu.swf`), with the game's
+     * own LoadMovie, and hide it. F4SE hooks that LoadMovie, so the plugins' Scaleform callbacks run on the movie, as they
+     * do on that menu's. The name is this menu's, for the logs.
+     */
+    HiddenMenu::HiddenMenu(const std::string& name, const char* gameMovie)
+    {
+        inputEventHandlingEnabled = false;
+        auto* scaleform = RE::BSScaleformManager::GetSingleton();
+        if (scaleform && scaleform->LoadMovie(*this, uiMovie, gameMovie) && uiMovie) {
+            uiMovie->SetVisible(false);
+        } else {
+            logger::error("Menu {} could not load the movie of {}", name, gameMovie);
+        }
+    }
+
+    /**
      * Keep the movie hidden as the menu is drawn.
      */
     void HiddenMenu::PreDisplay()
