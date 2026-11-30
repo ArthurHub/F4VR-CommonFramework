@@ -4,7 +4,12 @@
 
 namespace
 {
+    // VR resamples a quad as the headset sees it; flat draws a canvas 1:1 unless the mod scales it
+#ifdef ENABLE_FALLOUT_VR
     float s_supersample = 1.5f;
+#else
+    float s_supersample = 1.0f;
+#endif
 }
 
 namespace f4cf::imgui

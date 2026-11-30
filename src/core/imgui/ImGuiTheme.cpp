@@ -260,25 +260,6 @@ namespace f4cf::imgui
     }
 
     /**
-     * The theme at another size: every size, the spacing and a panel's edge times the factor, the font sizes rounded to
-     * whole pixels, which keeps their glyphs sharp. The colors and the disabled opacity stay. A canvas on the screen
-     * scales its theme with its own size, so it lays out the same at any resolution.
-     */
-    Theme scaled(const Theme& theme, const float factor)
-    {
-        auto result = theme;
-        for (const auto& field : THEME_FIELDS) {
-            if (field.number && field.number != &Theme::disabledOpacity) {
-                result.*field.number = (std::max)(field.least, theme.*field.number * factor);
-            }
-        }
-        for (const auto font : { &Theme::titleFontSize, &Theme::bodyFontSize, &Theme::detailFontSize }) {
-            result.*font = (std::max)(LEAST_PIXEL, std::round(result.*font));
-        }
-        return result;
-    }
-
-    /**
      * Gives a canvas the theme's look of a panel, as panelStyle gives a VR panel: the accent for its text and its edge,
      * the glass behind it, and the edge, corner and padding of the theme's vrui units at CANVAS_PIXELS_PER_UNIT.
      */

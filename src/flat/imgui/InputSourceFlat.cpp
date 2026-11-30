@@ -9,6 +9,7 @@
 
 #include "ImGuiCursorLogic.h"
 #include "core/ModBase.h"
+#include "core/imgui/ImGuiCanvas.h"
 #include "core/imgui/ImGuiWindowKeys.h"
 #include "flat/game/GameInput.h"
 #include "flat/game/HiddenMenu.h"
@@ -214,7 +215,10 @@ namespace f4cf::imgui::internal
                 const float y = cursor ? static_cast<float>(cursor->cursorPosY) : -FLT_MAX;
                 const PointerTarget* on = canvasAt(targets, x, y);
                 if (on) {
-                    io.AddMousePosEvent(on->displayX + x - on->topLeft.x, on->displayY + y - on->topLeft.y);
+                    // the canvas's layout pixels, from the screen's: a canvas drawn at a scale is that much larger
+                    const float screenWidth = on->topRight.x - on->topLeft.x;
+                    const float toLayout = screenWidth > 0.0f ? static_cast<float>(on->canvas->pixelWidth()) / screenWidth : 1.0f;
+                    io.AddMousePosEvent(on->displayX + (x - on->topLeft.x) * toLayout, on->displayY + (y - on->topLeft.y) * toLayout);
                 } else {
                     io.AddMousePosEvent(-FLT_MAX, -FLT_MAX);
                 }

@@ -87,9 +87,10 @@ namespace f4cf::imgui
      * the canvas's centre. Scale is ignored - size comes from the world extents below, so canvas
      * pixels and world size are set independently (together they are the canvas's legibility).
      *
-     * Flat: the canvas's top-left corner on the screen, in the screen's pixels (render::screenSize). It is drawn
-     * at its own pixel size, one canvas pixel to one screen pixel, so a canvas that takes a share of the screen
-     * sets its pixel size to that share. The corner is rounded to a whole pixel, which keeps the text sharp.
+     * Flat: the canvas's top-left corner on the screen, in the screen's pixels (render::screenSize), and the scale it
+     * is drawn at: its pixel size times the scale, 1:1 at 1. A canvas laid out at one size for every screen takes a
+     * share of the screen by its scale, with setSupersample at the same scale so its text is rasterized at the
+     * screen's pixels. Its corners are rounded to whole pixels, which keeps the text sharp.
      */
     struct CanvasPlacement
     {
@@ -108,6 +109,7 @@ namespace f4cf::imgui
 #else
         float screenX = 0.0f;
         float screenY = 0.0f;
+        float screenScale = 1.0f;
 #endif
 
         // false still lays the content out and measures it, but shows nothing this frame - how a canvas

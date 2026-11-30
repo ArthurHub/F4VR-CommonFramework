@@ -17,8 +17,8 @@ namespace f4cf::imgui
     inline constexpr float MAX_SUPERSAMPLE = 4.0f;
 
     /**
-     * How many atlas pixels each layout pixel is rasterized with, per axis (default 1.5), clamped
-     * to MIN_SUPERSAMPLE..MAX_SUPERSAMPLE.
+     * How many atlas pixels each layout pixel is rasterized with, per axis (default 1.5 in VR, 1 on flat),
+     * clamped to MIN_SUPERSAMPLE..MAX_SUPERSAMPLE.
      *
      * ImGui lays every canvas out at 1x, so the font sizes, style metrics and pixel sizes in content
      * code mean the same at any factor; only the detail changes. The atlas texture is
@@ -26,9 +26,9 @@ namespace f4cf::imgui
      * 1.5, 16MB at 2 - and past the headset's own resolution a larger factor adds nothing visible.
      * The texture of a dedicated canvas is the canvas's own pixels times this on each side.
      *
-     * Process-wide, and read when the first canvas draws, since the atlas texture is built from it then
-     * and ImGui is set to rasterize at it: set it before that - later calls do nothing. Flat ignores it: a
-     * canvas is drawn 1:1 on the screen, where a larger texture would only be shrunk back.
+     * Process-wide, and read as each frame of the canvases begins: a change makes the textures again at the
+     * new size and bakes the glyphs again, so it is for a setting, not for every frame. On flat a canvas is
+     * drawn 1:1 at 1; one drawn at a placement's screenScale sets this to the same scale.
      */
     void setSupersample(float factor);
 }

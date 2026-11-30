@@ -94,14 +94,30 @@ namespace f4cf::imgui::internal
         return instance;
     }
 
-    void Layer::latchAtlasScale()
+    /**
+     * The atlas texture's side and the scale from layout to texture pixels, from the runtime's factor as a frame of the
+     * canvases begins. A changed factor makes the textures again at their new size, as the renderer makes a texture of a
+     * new size, and both contexts rasterize at the new scale, so ImGui bakes the glyphs again.
+     */
+    void Layer::updateAtlasScale()
     {
-        if (_atlasTextureSize > 0) {
+        const int size = static_cast<int>(std::ceil(static_cast<float>(ATLAS_WIDTH) * atlasFactor()));
+        if (size == _atlasTextureSize) {
             return;
         }
-        const float factor = atlasFactor();
-        _atlasTextureSize = static_cast<int>(std::ceil(static_cast<float>(ATLAS_WIDTH) * factor));
+        _atlasTextureSize = size;
         _atlasScale = static_cast<float>(_atlasTextureSize) / static_cast<float>(ATLAS_WIDTH);
+        if (!_contextReady) {
+            return;
+        }
+        ImGui::GetIO().DisplayFramebufferScale = ImVec2(_atlasScale, _atlasScale);
+        if (_ownContext) {
+            ImGuiContext* main = ImGui::GetCurrentContext();
+            ImGui::SetCurrentContext(_ownContext);
+            ImGui::GetIO().DisplayFramebufferScale = ImVec2(_atlasScale, _atlasScale);
+            ImGui::SetCurrentContext(main);
+        }
+        logger::info("ImGui canvases rasterized at {:.2f}x", _atlasScale);
     }
 
     Layer::FrameDisplay Layer::atlasDisplay() const
@@ -505,7 +521,7 @@ namespace f4cf::imgui::internal
             return;
         }
 
-        latchAtlasScale();
+        updateAtlasScale();
         if (!Renderer::get().ensureInstalled() || !ensureContext()) {
             if (!_contextReady && !_loggedContextFailed) {
                 _loggedContextFailed = true;

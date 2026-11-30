@@ -127,9 +127,10 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 - **ImGui canvases on flat**: a canvas is a rectangle of the screen, drawn 1:1 at its pixel size and rasterized
   at 1x. `CanvasPlacement` has `screenX` and `screenY`, its top-left corner in screen pixels, in place of the
   world fields, which are VR-only; `render::screenSize()` is the screen's size
-  ([imgui README](../src/core/imgui/README.md#a-canvas-on-the-flat-screen)). `imgui::scaled(theme, factor)` is a theme
-  at another size, its fonts at whole pixels, for a canvas sized by the screen, and `imgui::dressCanvas(canvas, theme)`
-  gives a canvas the theme's panel look, as `panelStyle` gives a VR panel. `CANVAS_PIXELS_PER_UNIT` moves to
+  ([imgui README](../src/core/imgui/README.md#a-canvas-on-the-flat-screen)). `screenScale` in the placement draws a
+  canvas at a scale, and `imgui::setSupersample`, 1 on flat, rasterizes it at the same scale; a change of it is
+  followed at the next frame, on both runtimes, where it was read once. `imgui::dressCanvas(canvas, theme)` gives a
+  canvas the theme's panel look, as `panelStyle` gives a VR panel. `CANVAS_PIXELS_PER_UNIT` moves to
   `core/imgui/ImGuiCanvas.h`.
 - **ImGui input on flat**: an interactive canvas takes the game's cursor, the mouse buttons and wheel and the keys
   and typed text, while a menu of the framework's own, `F4CF_<mod name>_Input`, shows the cursor and the game's input

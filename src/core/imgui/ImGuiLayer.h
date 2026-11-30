@@ -164,7 +164,7 @@ namespace f4cf::imgui::internal
 
         Layer() = default;
 
-        void latchAtlasScale();
+        void updateAtlasScale();
         FrameDisplay atlasDisplay() const;
         FrameDisplay canvasDisplay(const Canvas& canvas, PassTarget target) const;
         bool ensureContext();
@@ -179,9 +179,9 @@ namespace f4cf::imgui::internal
         // the canvases that exist, in the order they were made
         std::vector<Canvas*> _canvases;
 
-        // The atlas texture's side and the scale from layout to texture pixels, fixed on the first
-        // frame a canvas draws: the texture is built from them and ImGui rasterizes at the scale, so
-        // they cannot follow a later setSupersample. The scale is taken from the whole-pixel texture
+        // The atlas texture's side and the scale from layout to texture pixels, from setSupersample as a
+        // frame of the canvases begins: the texture is made at that side and ImGui rasterizes at the scale,
+        // both again when it changes. The scale is taken from the whole-pixel texture
         // size rather than the requested factor, so the scaled frame lands exactly on what the quads'
         // UVs address.
         // A dedicated canvas, and the own context's canvas, are rasterized at the same scale, each into a texture

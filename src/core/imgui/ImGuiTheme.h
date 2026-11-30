@@ -135,8 +135,6 @@ namespace f4cf::imgui
     nlohmann::json themeJson(const Theme& theme);
     std::expected<Theme, std::string> themeWithFields(const Theme& theme, const nlohmann::json& fields);
 
-    Theme scaled(const Theme& theme, float factor);
-
     class Canvas;
     void dressCanvas(Canvas& canvas, const Theme& theme);
 }

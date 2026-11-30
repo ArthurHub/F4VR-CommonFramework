@@ -2,15 +2,18 @@
 
 #include <cmath>
 
-// Flat's side of where the canvases are drawn: a rectangle of the screen, 1:1 at the canvas's pixel size.
+#include "core/imgui/ImGuiSettings.h"
+
+// Flat's side of where the canvases are drawn: a rectangle of the screen, the canvas's pixel size at its placement's scale.
 namespace f4cf::imgui::internal
 {
     /**
-     * 1: a canvas is drawn 1:1 on the screen, where a larger texture would only be shrunk back and soften the text.
+     * The supersample factor the mod set, 1 unless it scales its canvases: a canvas drawn at a scale is rasterized at
+     * the same scale, so each of its texture's pixels is one screen pixel.
      */
     float atlasFactor()
     {
-        return 1.0f;
+        return supersample();
     }
 
     /**
@@ -22,15 +25,15 @@ namespace f4cf::imgui::internal
     }
 
     /**
-     * The canvas's corners on the screen, in its pixels, from the placement's corner, at the canvas's own size, on whole
-     * pixels so each canvas pixel lands on one screen pixel.
+     * The canvas's corners on the screen, in its pixels, from the placement's corner, at the canvas's size times the
+     * placement's scale, on whole pixels so the texture's pixels land on the screen's.
      */
     void placeQuad(CanvasQuad& quad, const CanvasPlacement& placement, const int width, const int height, const RE::NiPoint3&)
     {
         const float left = std::round(placement.screenX);
         const float top = std::round(placement.screenY);
-        const auto right = left + static_cast<float>(width);
-        const auto bottom = top + static_cast<float>(height);
+        const auto right = left + std::round(static_cast<float>(width) * placement.screenScale);
+        const auto bottom = top + std::round(static_cast<float>(height) * placement.screenScale);
         quad.topLeft = RE::NiPoint3(left, top, 0.0f);
         quad.topRight = RE::NiPoint3(right, top, 0.0f);
         quad.bottomRight = RE::NiPoint3(right, bottom, 0.0f);

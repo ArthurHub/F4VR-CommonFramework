@@ -105,20 +105,21 @@ _canvas->setPlacement([this](imgui::CanvasPlacement& out) {
 });
 ```
 
-- **Drawn 1:1:** one canvas pixel is one screen pixel, so its pixel size is its size on the screen; a canvas
-  that takes a share of the screen sets its pixel size from `render::screenSize()`. The corner is rounded to
-  a whole pixel, and the atlas is rasterized at 1x, `setSupersample` aside, so the text is as sharp as the
-  game's.
-- **Placement:** `screenX` and `screenY` in place of the world fields, which are VR-only. Occlusion and
+- **Drawn 1:1** at a `screenScale` of 1, the default: one canvas pixel is one screen pixel, so its pixel size is its
+  size on the screen. The corners are rounded to whole pixels, and the atlas is rasterized at `setSupersample`, 1 on
+  flat, so the text is as sharp as the game's.
+- **Placement:** `screenX`, `screenY` and `screenScale` in place of the world fields, which are VR-only. Occlusion and
   curving are VR's.
 - **Its look:** `imgui::dressCanvas(*_canvas, theme)` gives it the theme's panel look, its edge, corner and padding
   from the theme's vrui units at `CANVAS_PIXELS_PER_UNIT`, as a VR panel of the same theme has them.
-- **At any resolution:** a canvas sized by the screen draws its content in `imgui::scaled(theme, factor)`, the theme
-  with every size times the factor and its fonts at whole pixels, so it lays out the same on any screen:
+- **At any resolution:** a canvas laid out at one size takes a share of the screen by `screenScale`, which draws it
+  at its pixel size times the scale, and `imgui::setSupersample` at the same scale rasterizes it at the screen's
+  pixels, so its text stays sharp. Its layout is the same on every screen:
 
 ```cpp
-const float height = static_cast<float>(render::screenSize().height) * 0.66f;
-controls::get().setTheme(imgui::scaled(myDesignTheme(), height / 768.0f)); // 768: its height at scale 1
+const float scale = static_cast<float>(render::screenSize().height) * 0.66f / 768.0f; // 768: its pixel height
+imgui::setSupersample(scale);
+out.screenScale = scale; // in the placement
 ```
 
 ### Input on flat
@@ -267,8 +268,6 @@ panel->setStyle(imgui::panelStyle(controls::get().theme())); // vr/imgui/ImGuiTh
   the background the glass. It and `keyboardStyle` are VR's parts, free functions of
   [`ImGuiThemeVR.h`](../../vr/imgui/ImGuiThemeVR.h). A canvas on the flat screen takes the same look with
   `dressCanvas(canvas, theme)` ([a canvas on the flat screen](#a-canvas-on-the-flat-screen)).
-- **`scaled(theme, factor)`** is the theme at another size: every size, the spacing and the panel's edge times the
-  factor, the font sizes rounded to whole pixels; the colors and the disabled opacity stay.
 - **The pointer** is not the theme's: a ray is the player's to set, in `PointerStyle`.
 - **`themeFields()`** lists every field by its name and member, with a number's range, for code that reads or sets
   a theme field by field. `themeJson(theme)` is a theme as JSON, each field by its name, a color as `[r, g, b, a]`
@@ -371,9 +370,10 @@ vrui::uiManager().attachPresetToWorldAtHMD(panel, 350.0f);
 | ---- | ----- | --------------- |
 | pixel size (`Canvas`) / vrui size (`UIImGuiPanel`) | per canvas | its pixels and its size in the world: how legible it is |
 | the theme's `bodyFontSize` (21, 16 to 128) | process | how big text looks, not the layout; follows a new theme |
-| `setSupersample` (1.5, 1 to 4) | process | how finely it is rasterized; layout is always 1x |
+| `setSupersample` (1.5 in VR, 1 on flat; 1 to 4) | process | how finely it is rasterized; layout is always 1x |
 
-- **Set the supersample before the first canvas draws:** it is read then, and later calls do nothing.
+- **The supersample is a setting:** it is read as each frame begins, and a change makes the textures again and
+  bakes the glyphs again at the next frame, so it changes with a setting, not every frame.
 - **Other text sizes:** `ImGui::PushFont(nullptr, size)`. ImGui rasterizes each size at the supersample,
   so every size is sharp.
 - **Memory:** the atlas is 1024 times the supersample on each side, ~9 MB at 1.5, 16 MB at 2, made when
