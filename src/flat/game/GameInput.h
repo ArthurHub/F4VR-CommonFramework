@@ -15,6 +15,7 @@ namespace f4cf::game
      * Escape), a mouse button 256 and up, the wheel 264 up and 265 down. Gamepad buttons are not read.
      *
      *     if (game::GameInput::get().wasPressed(0x79)) { toggleMenu(); }
+     *     for (const auto& press : game::GameInput::get().pressedKeys()) { bindKey(press.keyCode, press.modifiers); }
      */
     class GameInput
     {
@@ -30,13 +31,29 @@ namespace f4cf::game
         static constexpr std::uint32_t WHEEL_UP = 264;
         static constexpr std::uint32_t WHEEL_DOWN = 265;
 
-        bool wasPressed(std::uint32_t keyCode) const;
+        // the keys held with a press, as bits of `KeyPress::modifiers`: MCM's bits of a hotkey's modifiers
+        static constexpr std::uint32_t MODIFIER_SHIFT = 1 << 0;
+        static constexpr std::uint32_t MODIFIER_CONTROL = 1 << 1;
+        static constexpr std::uint32_t MODIFIER_ALT = 1 << 2;
 
-        // Internal: a button going down or up in the queue.
+        /**
+         * A key or mouse button that went down: its F4SE code, and the Shift, Ctrl and Alt held as it did.
+         */
+        struct KeyPress
+        {
+            std::uint32_t keyCode = 0;
+            std::uint32_t modifiers = 0;
+        };
+
+        bool wasPressed(std::uint32_t keyCode) const;
+        std::vector<KeyPress> pressedKeys() const;
+
+        // Internal: a button going down or up in the queue, with the modifiers held as it went down.
         struct ButtonEdge
         {
             std::uint32_t keyCode = 0;
             bool down = false;
+            std::uint32_t modifiers = 0;
         };
 
         // Internal: GameRuntime and the ImGui input source call these, on the game thread.

@@ -64,6 +64,24 @@ namespace f4cf::game
                 return false;
             }
         }
+
+        /**
+         * The Shift, Ctrl and Alt held now, as MCM reads them for a hotkey's key: by the keyboard's state, either side's.
+         */
+        std::uint32_t heldModifiers()
+        {
+            std::uint32_t modifiers = 0;
+            if (GetAsyncKeyState(VK_SHIFT) & 0x8000) {
+                modifiers |= GameInput::MODIFIER_SHIFT;
+            }
+            if (GetAsyncKeyState(VK_CONTROL) & 0x8000) {
+                modifiers |= GameInput::MODIFIER_CONTROL;
+            }
+            if (GetAsyncKeyState(VK_MENU) & 0x8000) {
+                modifiers |= GameInput::MODIFIER_ALT;
+            }
+            return modifiers;
+        }
     }
 
     /**
@@ -75,6 +93,21 @@ namespace f4cf::game
         return std::ranges::any_of(_frameEdges, [keyCode](const ButtonEdge& edge) {
             return edge.down && edge.keyCode == keyCode;
         });
+    }
+
+    /**
+     * The keys and mouse buttons that went down in the queue the frame reads, in their order, each with the Shift, Ctrl and
+     * Alt held as it did: for a key a mod binds, as MCM binds a hotkey. The wheel's notches are in it too. Game thread.
+     */
+    std::vector<GameInput::KeyPress> GameInput::pressedKeys() const
+    {
+        std::vector<KeyPress> presses;
+        for (const auto& edge : _frameEdges) {
+            if (edge.down) {
+                presses.push_back({ .keyCode = edge.keyCode, .modifiers = edge.modifiers });
+            }
+        }
+        return presses;
     }
 
     /**
@@ -168,7 +201,7 @@ namespace f4cf::game
                 continue;
             }
             if (button->QJustPressed()) {
-                _pendingEdges.push_back({ .keyCode = *keyCode, .down = true });
+                _pendingEdges.push_back({ .keyCode = *keyCode, .down = true, .modifiers = heldModifiers() });
             } else if (button->QReleased()) {
                 _pendingEdges.push_back({ .keyCode = *keyCode, .down = false });
             }
