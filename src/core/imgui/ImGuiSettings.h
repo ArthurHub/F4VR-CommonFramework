@@ -10,10 +10,11 @@ namespace f4cf::imgui
     inline constexpr float MAX_FONT_SIZE_PIXELS = 128.0f;
 
     /**
-     * The range setSupersample clamps to: 1 is no supersampling, and at 4 the atlas texture is
-     * already 64MB and well past what a headset can resolve.
+     * The range setSupersample clamps to: 1 is no supersampling, under 1 is for a flat canvas drawn
+     * smaller than its layout (CanvasPlacement::screenScale), rasterized at the screen's pixels, and at 4
+     * the atlas texture is already 64MB and well past what a headset can resolve.
      */
-    inline constexpr float MIN_SUPERSAMPLE = 1.0f;
+    inline constexpr float MIN_SUPERSAMPLE = 0.5f;
     inline constexpr float MAX_SUPERSAMPLE = 4.0f;
 
     /**

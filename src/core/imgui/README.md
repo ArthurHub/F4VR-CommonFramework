@@ -370,7 +370,7 @@ vrui::uiManager().attachPresetToWorldAtHMD(panel, 350.0f);
 | ---- | ----- | --------------- |
 | pixel size (`Canvas`) / vrui size (`UIImGuiPanel`) | per canvas | its pixels and its size in the world: how legible it is |
 | the theme's `bodyFontSize` (21, 16 to 128) | process | how big text looks, not the layout; follows a new theme |
-| `setSupersample` (1.5 in VR, 1 on flat; 1 to 4) | process | how finely it is rasterized; layout is always 1x |
+| `setSupersample` (1.5 in VR, 1 on flat; 0.5 to 4) | process | how finely it is rasterized; layout is always 1x |
 
 - **The supersample is a setting:** it is read as each frame begins, and a change makes the textures again and
   bakes the glyphs again at the next frame, so it changes with a setting, not every frame.

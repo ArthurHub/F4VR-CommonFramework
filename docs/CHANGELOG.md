@@ -128,7 +128,7 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   at 1x. `CanvasPlacement` has `screenX` and `screenY`, its top-left corner in screen pixels, in place of the
   world fields, which are VR-only; `render::screenSize()` is the screen's size
   ([imgui README](../src/core/imgui/README.md#a-canvas-on-the-flat-screen)). `screenScale` in the placement draws a
-  canvas at a scale, and `imgui::setSupersample`, 1 on flat, rasterizes it at the same scale; a change of it is
+  canvas at a scale, and `imgui::setSupersample`, 1 on flat and down to 0.5, rasterizes it at the same scale; a change of it is
   followed at the next frame, on both runtimes, where it was read once. `imgui::dressCanvas(canvas, theme)` gives a
   canvas the theme's panel look, as `panelStyle` gives a VR panel. `CANVAS_PIXELS_PER_UNIT` moves to
   `core/imgui/ImGuiCanvas.h`.
