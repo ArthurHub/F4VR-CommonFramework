@@ -31,3 +31,17 @@ repos:
       - id: check-added-large-files
         exclude: ^data/
         args: [--maxkb=2048]
+
+  # The config spec, read as Mods Config FO4 VR reads it, against the config the mod ships: what the menu would report,
+  # a missing key, and a value that is not its setting's default. The framework carries the checker
+  # (external/F4VR-CommonFramework/tools/config-spec-check/); it runs on Windows, so the Linux CI skips it and the build
+  # runs it.
+  - repo: local
+    hooks:
+      - id: config-spec-check
+        name: config spec matches the config
+        entry: external/F4VR-CommonFramework/tools/config-spec-check/ModsConfigSpecCheck.exe data/mod/ModsConfigFO4/Config/MyMod --data data/mod --file config=data/config/MyMod.toml
+        # a path from the repository's root, which "system" does not find on Windows
+        language: script
+        pass_filenames: false
+        files: ^data/(mod|config)/

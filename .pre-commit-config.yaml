@@ -21,3 +21,5 @@ repos:
       - id: end-of-file-fixer
       - id: check-yaml
       - id: check-added-large-files
+        # the config spec checker, which Mods Config FO4 VR builds (tools/config-spec-check/README.md)
+        exclude: ^tools/config-spec-check/ModsConfigSpecCheck\.exe$

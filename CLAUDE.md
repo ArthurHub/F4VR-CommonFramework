@@ -53,7 +53,8 @@ change there reaches every mod.
 - `pre-commit run --files <changed files>` formats with clang-format (180 columns, 4-space indent,
   CRLF, `T* p`) and runs the repo's checks. After cloning, `pre-commit install` once.
 - Vendored verbatim, so never edited or reformatted: `src/core/devbench/DevBenchAPI.h/.cpp` and
-  `src/core/modsconfig/ModsConfigFO4Api.h`.
+  `src/core/modsconfig/ModsConfigFO4Api.h`. `tools/config-spec-check/ModsConfigSpecCheck.exe` is Mods Config FO4 VR's
+  build, copied here by its `update_framework_spec_check` target, which the template's pre-commit runs.
 - The binding prompt icons in `mod-template/data/mod/Textures/MyMod/f4cf/bindings/` are drawn by
   `tools/gen_binding_icons.py` (Pillow and NumPy): change the script and run it, never the icons.
 - **State that exists once** is a class with one instance, not free functions over file-level statics: a

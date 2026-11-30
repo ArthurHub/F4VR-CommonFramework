@@ -68,8 +68,11 @@ cmake --build --preset package          # a versioned .7z in build/package/, rea
 
 - **Profiling:** the `tracy` preset is a Release build whose perf sites are also [Tracy](https://github.com/wolfpld/tracy) zones.
 - **Code style:** [pre-commit](https://pre-commit.com/) runs clang-format for C++ and Prettier for JSON (`.prettierrc.json`;
-  JSON under `data/config/` keeps its layout). Run `pre-commit install` once after cloning.
-- **CI:** the same checks, a Release build and the unit tests run on GitHub for each push and pull request to `main`.
+  JSON under `data/config/` keeps its layout), and checks the config spec against the shipped config with the framework's
+  [config spec checker](external/F4VR-CommonFramework/tools/config-spec-check/README.md). Run `pre-commit install` once
+  after cloning.
+- **CI:** the same checks, a Release build, the unit tests and the config spec check run on GitHub for each push and
+  pull request to `main`.
 
 ## Support
 

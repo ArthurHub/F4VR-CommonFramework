@@ -69,7 +69,7 @@ TODO: add a row for each component as the mod grows.
 
 `data/mod/` is the mod's game `Data` tree, packaged beside the DLL. `Meshes\MyMod\f4cf\` and `Textures\MyMod\f4cf\` hold the framework's assets (activation sphere, binding icons, shared VR UI icons): ship them as they came, and copy them again from `external/F4VR-CommonFramework/mod-template/` when updating the framework. The mod's own assets go beside them.
 
-`data/mod/ModsConfigFO4/Config/MyMod/spec.json` is the mod's page in Mods Config FO4 VR, a config spec of the settings in the TOML. A key added to, renamed in or removed from the TOML changes its row there, with the same default ([the config spec guide](https://github.com/ArthurHub/F4VR-Mods-Config/blob/main/docs/for-mod-authors/README.md)).
+`data/mod/ModsConfigFO4/Config/MyMod/spec.json` is the mod's page in Mods Config FO4 VR, a config spec of the settings in the TOML. A key added to, renamed in or removed from the TOML changes its row there, with the same default, which pre-commit's `config-spec-check` checks ([the config spec guide](https://github.com/ArthurHub/F4VR-Mods-Config/blob/main/docs/for-mod-authors/README.md)).
 
 ## Framework
 

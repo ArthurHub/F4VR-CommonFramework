@@ -53,8 +53,10 @@ You now have a complete mod that builds. It came with:
   and the package name, so bump it there and nowhere else.
 - **`CMakeUserPresets.json`:** your machine's paths, git-ignored.
 - **Code style and CI:** `.pre-commit-config.yaml` runs clang-format for C++, Prettier for JSON outside
-  `data/config/`, and basic checks, on each commit. `.github/workflows/` runs them on GitHub and commits
-  the fixes, and builds and tests Release, on each push and pull request to `main`.
+  `data/config/`, basic checks, and the [config spec checker](../tools/config-spec-check/README.md), which reads
+  `spec.json` as Mods Config FO4 VR does against `data/config/MyMod.toml`, on each commit. `.github/workflows/` runs
+  them on GitHub and commits the fixes, and builds and tests Release and checks the config spec, on each push and pull
+  request to `main`. A rename of the mod renames the paths of the checker's hook and of its build step too.
 - **`CLAUDE.md`:** guidance for Claude Code. Fill in its TODOs as the mod grows, or delete it.
 
 ## 3. Rename `MyMod`

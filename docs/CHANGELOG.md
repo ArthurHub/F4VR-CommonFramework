@@ -9,6 +9,12 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## 0.8.0 — unreleased
 
+- **The config spec checker**: `tools/config-spec-check/ModsConfigSpecCheck.exe`, Mods Config FO4 VR's own reading of a
+  config spec with no game, checks the mod's `spec.json` against the config it ships: what the menu would report, a
+  missing key, and a value that is not its setting's default ([README](../tools/config-spec-check/README.md)). The
+  template's pre-commit runs it as `config-spec-check`, and its build workflow on Windows, as the Linux maintenance job
+  skips it. **Upgrading:** copy the `config-spec-check` hook into the mod's `.pre-commit-config.yaml`, the `SKIP` of
+  `maintenance.yml` and the "Check the config spec" step of `build.yml`, with the mod's paths.
 - **`game::runOnGameThread(task)`** hands work from any thread to the game thread, run at the start of the mod's next
   frame, before `onFrameUpdate`. It needs the frame hook, and refuses tasks while the mod's frame is stopped. devbench's
   game-thread actions go through it, and fail at once while the frame is stopped, where they waited for their timeout
