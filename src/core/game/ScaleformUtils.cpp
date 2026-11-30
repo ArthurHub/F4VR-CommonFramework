@@ -2,6 +2,8 @@
 
 #include "ScaleformUtils.h"
 
+#include "core/common/CommonUtils.h"
+
 using namespace RE::Scaleform;
 
 /**
@@ -183,5 +185,64 @@ namespace f4cf::game
         }
 
         return false;
+    }
+
+    /**
+     * Adds a native function as an AS3 event listener of the target, `target.addEventListener(eventName, handler)`.
+     * The movie holds the function for as long as it lives, and Scaleform's count of the handler starts at 1, so a handler
+     * that is a static or a member of an object that lives as long as the mod is never deleted by it.
+     */
+    bool addScaleformEventListener(GFx::Movie* movie, GFx::Value& target, const char* eventName, GFx::FunctionHandler* handler)
+    {
+        GFx::Value function;
+        movie->CreateFunction(&function, handler);
+        const GFx::Value args[]{ GFx::Value(eventName), function };
+        return target.Invoke("addEventListener", nullptr, args, std::size(args));
+    }
+
+    /**
+     * A Scaleform number, whichever of its number types it is held as; none for a value of another type.
+     */
+    std::optional<double> getScaleformNumber(const GFx::Value& value)
+    {
+        if (value.IsInt()) {
+            return value.GetInt();
+        }
+        if (value.IsUInt()) {
+            return value.GetUInt();
+        }
+        if (value.IsNumber()) {
+            return value.GetNumber();
+        }
+        return std::nullopt;
+    }
+
+    /**
+     * The position in a list's `entryList` of the entry whose `index` member is the given one, as the game's
+     * BSScrollingList entries are told apart: their action follows their `index`, not their position.
+     */
+    std::optional<std::uint32_t> findScaleformListEntry(const GFx::Value& entries, const std::int32_t index)
+    {
+        for (std::uint32_t i = 0, size = entries.GetArraySize(); i < size; ++i) {
+            GFx::Value entry;
+            GFx::Value entryIndex;
+            if (entries.GetElement(i, &entry) && entry.IsObject() && entry.GetMember("index", &entryIndex)) {
+                const auto number = getScaleformNumber(entryIndex);
+                if (number && common::fEqual(static_cast<float>(*number), static_cast<float>(index))) {
+                    return i;
+                }
+            }
+        }
+        return std::nullopt;
+    }
+
+    /**
+     * Puts an entry into an AS3 array at the given position, `entries.splice(slot, 0, entry)`. A list shows it after its
+     * `InvalidateData()`.
+     */
+    bool spliceScaleformListEntry(GFx::Value& entries, const std::uint32_t slot, const GFx::Value& entry)
+    {
+        const GFx::Value args[]{ GFx::Value(static_cast<double>(slot)), GFx::Value(0.0), entry };
+        return entries.Invoke("splice", nullptr, args, std::size(args));
     }
 }

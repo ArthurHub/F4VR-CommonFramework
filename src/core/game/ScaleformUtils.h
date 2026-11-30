@@ -22,4 +22,9 @@ namespace f4cf::game
     void invokeScaleformDispatchEvent(RE::Scaleform::GFx::Movie* root, const std::string& path, const char* eventName);
 
     bool findAndWorkOnScaleformElement(RE::Scaleform::GFx::Value* elm, const std::string& name, const std::function<void(RE::Scaleform::GFx::Value&)>& doWork);
+
+    bool addScaleformEventListener(RE::Scaleform::GFx::Movie* movie, RE::Scaleform::GFx::Value& target, const char* eventName, RE::Scaleform::GFx::FunctionHandler* handler);
+    std::optional<double> getScaleformNumber(const RE::Scaleform::GFx::Value& value);
+    std::optional<std::uint32_t> findScaleformListEntry(const RE::Scaleform::GFx::Value& entries, std::int32_t index);
+    bool spliceScaleformListEntry(RE::Scaleform::GFx::Value& entries, std::uint32_t slot, const RE::Scaleform::GFx::Value& entry);
 }
