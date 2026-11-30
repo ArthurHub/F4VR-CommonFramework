@@ -9,6 +9,10 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## 0.8.0 — unreleased
 
+- **A pause menu entry on flat**: `game::PauseMenuEntry::get().add(text, onPress)` puts the mod's entry in the pause menu's
+  Settings, after the game's categories, and calls `onPress` on the game thread when it is pressed
+  ([game README](../src/core/game/README.md#files)). `ScaleformUtils` adds a native function as an AS3 event listener,
+  and finds and splices a list's entry by its `index`.
 - **The config spec checker**: `tools/config-spec-check/ModsConfigSpecCheck.exe`, Mods Config FO4 VR's own reading of a
   config spec with no game, checks the mod's `spec.json` against the config it ships: what the menu would report, a
   missing key, and a value that is not its setting's default ([README](../tools/config-spec-check/README.md)). The
