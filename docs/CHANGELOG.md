@@ -22,6 +22,7 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   ([f4vr README](../src/f4vr/README.md#console)). **Upgrading:** a mod that captures has 14 bytes of trampoline free
   for it in `ModBase::Settings`.
 - CommonLibF4VR: `VRHookSites::ConsolePrintAddString`, and the console's functions tagged for VR.
+- CommonLibF4VR: the player's god mode and immortality (`PlayerCharacter::SetGodMode`, `SetImmortal`, `IsImmortal` on VR), no clip (`TES::IsCollisionDisabled`, `ToggleCollision`), the level (`RaiseLevelTo`), perk points (`SetPerkCount`), `Actor::RestoreFullHealthAndConditions`, and a derived value computed again (`ActorValueStorage::RemoveBaseActorValue` with `Actor::ClearCachedActorValues`), tested on VR.
 - **A list's details, leads and rule**: `ListExtras` has a muted `details` text at each option's right (a count),
   `leads` in the room of its mark (a load-order index, shown on the chosen option in place of the check), and
   `ruleAfter`, a rule that sets the options up to it apart; `drawDropdown` takes a `detail` at its right, before the
