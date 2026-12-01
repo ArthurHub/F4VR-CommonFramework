@@ -24,6 +24,7 @@ rules, and is drawn under the game's menus. The font is the framework's, so an I
 | [`InputSource.h`](InputSource.h) | Internal: what the canvases are used with, one side per runtime: the pointer, thumbstick and VR keyboard (`InputSourceVR.cpp`), or the game's cursor, mouse and keys (`InputSourceFlat.cpp`). |
 | [`ImGuiWindowKeys.h`](ImGuiWindowKeys.h) | Internal: the game window's key messages to ImGui, while a canvas takes input, on both runtimes. |
 | [`ImGuiCursorLogic.h`](../../flat/imgui/ImGuiCursorLogic.h) | Flat: the canvas under the cursor, unit tested. |
+| [`CanvasWindowLogic.h`](../../flat/imgui/CanvasWindowLogic.h) | Flat: a window canvas's grips, drag and place on the screen, unit tested; the API is [`CanvasWindow.h`](../../flat/imgui/CanvasWindow.h). |
 | [`ImGuiKeyboardLogic.h`](../../vr/imgui/ImGuiKeyboardLogic.h) | The keyboard's logic, unit tested: its pages, the key a point hits, Shift, Caps, a held key's repeat, the strokes ImGui is given. |
 | [`ImGuiTheme.h`](ImGuiTheme.h) | `Theme`: a mod's look in one value, for the controls, ImGui's style, the keyboard and a panel's edge. |
 | [`controls/`](controls/README.md) | The small controls of a panel, in one look: text, drawn marks and icons, frames, and the theme they are drawn in. |
@@ -145,6 +146,33 @@ content is written as on VR.
   (`ButtonBarMenu`) is not one. The log says each time the canvases take the input or give it up, and why.
 - **Two mods:** each framework mod opens its own input menu and stops the queue while its canvases take the
   input; two mods' interactive canvases shown at once both take it.
+
+### A window on flat
+
+`imgui::setWindow(canvas, window)`, in [`flat/imgui/CanvasWindow.h`](../../flat/imgui/CanvasWindow.h), makes an
+interactive canvas a window the player moves and resizes with the mouse. The placement still says where it is; the
+canvas hands the mod the rectangle a drag leaves, and the mod keeps it. Called again, it replaces the window.
+
+```cpp
+imgui::setWindow(*_canvas, { .minSize = { .width = 768.0f, .height = 480.0f },
+    .onChanged = [this](const imgui::CanvasRect& rect) { keepWindowRect(rect); }, // screen pixels
+    .dragsAllowed = [this] { return !isWaitingForKey(); } });
+```
+
+- **Move:** a left press on the canvas that no item takes (a gap between rows, a pane's background, the
+  padding) moves it while the button is held. A press on an item, with a popup or dialog open, or while
+  `dragsAllowed` says no, is the content's.
+- **Resize:** a press on the grip of a bottom corner, in a square of `WINDOW_GRIP_HIT_PIXELS` (32). The grip fills
+  the corner inside the border, along its curve, to `WINDOW_GRIP_PIXELS` (32) along each side and past the curve
+  by the border at least, as Dear ImGui draws a window's: in the theme's `rule` color, in the `accent` while a press would take it or its drag lasts. The left grip keeps the right edge in place. The
+  canvas's pixel size follows at the placement's `screenScale`, so a larger window has more room for its
+  content at the same scale, laid out again each frame of the drag. An item over a grip takes the press first.
+- **On the screen:** the canvas is drawn at least `minSize` (at the scale), at most the screen, and wholly on
+  it, moved in from an edge it is past: also when its placement gives a place or size it can't take.
+- **`onChanged`** runs on the game thread as the next frame starts after the button is let go, with the
+  rectangle the canvas was drawn at, its width and height its pixel size times the scale. Until then the
+  drag holds the canvas's place and size; after it, the placement gives them again, so the mod gives the
+  kept rectangle from the callback on.
 
 ## Interactive canvases
 

@@ -7,6 +7,7 @@
 
 #include <imgui.h>
 
+#include "CanvasWindow.h"
 #include "ImGuiCursorLogic.h"
 #include "core/ModBase.h"
 #include "core/imgui/ImGuiCanvas.h"
@@ -377,6 +378,7 @@ namespace f4cf::imgui::internal
     void InputSource::onCanvasRemoved(const Canvas* canvas)
     {
         CursorInput::get().onCanvasRemoved(canvas);
+        forgetWindow(canvas);
     }
 
     /**

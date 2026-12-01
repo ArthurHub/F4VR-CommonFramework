@@ -119,6 +119,12 @@ namespace f4cf::imgui::internal
     /**
      * The keyboard in the theme's colors.
      */
+    void InputSource::placeWindow(Canvas&, CanvasPlacement&)
+    {}
+
+    void InputSource::drawWindow(const Canvas&, const CanvasPlacement&, float, float)
+    {}
+
     void InputSource::applyTheme(const Theme& theme)
     {
         keyboard().setStyle(keyboardStyle(theme, keyboard().style()));

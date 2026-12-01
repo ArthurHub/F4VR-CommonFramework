@@ -407,6 +407,9 @@ namespace f4cf::imgui::internal
             }
             ImGui::EndChild(); // unconditional: ImGui asserts on an unmatched BeginChild
             ImGui::PopClipRect();
+
+            // a window's grips, and the press that starts its drag, once the content has taken its own presses
+            InputSource::get().drawWindow(*entry.canvas, entry.placement, static_cast<float>(entry.x), static_cast<float>(entry.y));
         }
         ImGui::End();
         ImGui::PopStyleColor();
@@ -547,6 +550,7 @@ namespace f4cf::imgui::internal
             for (Canvas* canvas : active) {
                 CanvasPlacement placement;
                 if (canvas->isDedicated() && !canvas->hasOwnContext() && resolvePlacement(canvas, placement)) {
+                    InputSource::get().placeWindow(*canvas, placement);
                     display = canvasDisplay(*canvas, PassTarget::Dedicated);
                     packed.push_back(packCanvas(canvas, placement, display, 0, 0, viewer));
                     break;
@@ -561,6 +565,7 @@ namespace f4cf::imgui::internal
                     if (canvas->isDedicated() || canvas->hasOwnContext() || !resolvePlacement(canvas, placement)) {
                         continue;
                     }
+                    InputSource::get().placeWindow(*canvas, placement);
                     int x = 0;
                     int y = 0;
                     if (!packer.place(canvas->pixelWidth(), canvas->pixelHeight(), x, y)) {

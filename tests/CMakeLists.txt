@@ -27,6 +27,7 @@ add_executable(${PROJECT_NAME}_tests
   core/config/ConfigReloadSubscribersTests.cpp
   core/config/ConfigValueParsersTests.cpp
   core/config/ConfigValueTests.cpp
+  flat/imgui/CanvasWindowLogicTests.cpp
   flat/imgui/ImGuiCursorLogicTests.cpp
   core/game/ConsoleLinesTests.cpp
   core/game/GameThreadTests.cpp
@@ -50,6 +51,7 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/core/config/Overrides.cpp
   ${SOURCE_DIR}/core/config/ReloadSubscribers.cpp
   ${SOURCE_DIR}/core/config/ValueParsers.cpp
+  ${SOURCE_DIR}/flat/imgui/CanvasWindowLogic.cpp
   ${SOURCE_DIR}/flat/imgui/ImGuiCursorLogic.cpp
   ${SOURCE_DIR}/core/game/ConsoleLines.cpp
   ${SOURCE_DIR}/core/game/GameThread.cpp

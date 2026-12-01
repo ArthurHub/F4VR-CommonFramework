@@ -5,6 +5,7 @@
 namespace f4cf::imgui
 {
     class Canvas;
+    struct CanvasPlacement;
     struct Theme;
 }
 
@@ -53,6 +54,11 @@ namespace f4cf::imgui::internal
         void afterFrame();
         void onCanvasRemoved(const Canvas* canvas);
         void onFocusLost();
+
+        // a canvas that is a window on flat (Canvas::setWindow): its placement as its drag has it, and its grips and the
+        // press that starts a drag, in its ImGui window after its content. Nothing on VR.
+        void placeWindow(Canvas& canvas, CanvasPlacement& placement);
+        void drawWindow(const Canvas& canvas, const CanvasPlacement& placement, float displayX, float displayY);
         void applyTheme(const Theme& theme);
         float thumbstickSide() const;
 
