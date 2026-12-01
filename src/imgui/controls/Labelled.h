@@ -66,22 +66,31 @@ namespace f4cf::imgui::controls
 
     /**
      * An action's amount: the round stops its slider moves over, none or one for a plain button, the button's text for
-     * an amount, as "Add 25", and whether a long press on the button types an exact amount off the stops.
+     * an amount, as "Add 25", whether a long press on the button types an exact amount off the stops, a second
+     * button's text, as "Discover" before "Go", none where empty, and whether a press anywhere on the row is the
+     * button's: the last two for a plain button's row only.
      */
     struct ActionAmount
     {
         std::span<const int> stops;
         std::function<std::string(int amount)> buttonText;
         bool exact = false;
+        std::string_view secondText;
+
+        // a plain button's row is pressed anywhere, its slot and its second button aside; false, only on the button
+        bool wholeRow = true;
     };
 
     /**
-     * What an action's row gave in a frame: the amount a press runs the action with, and whether its exact amount is
-     * typed, while the caller draws its row wherever it is, as a text input needs.
+     * What an action's row gave in a frame: the amount a press runs the action with, whether its second button was
+     * pressed, whether the ray is on that button, and whether its exact amount is typed, while the caller draws its row
+     * wherever it is, as a text input needs.
      */
     struct ActionPressed
     {
         std::optional<int> amount;
+        bool second = false;
+        bool onSecond = false;
         bool typing = false;
     };
 

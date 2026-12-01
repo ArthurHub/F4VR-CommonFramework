@@ -345,7 +345,9 @@ their own between the edit and the draw, as a pending value, builds them from th
   in its value's place, the button's text saying the amount (`buttonText`), its frame and text in the row's tone (the
   `Error` tone for a destructive action, as the `Destructive` look) and its text in the detail size
   where the body size does not fit; with none, the button stands alone in the value's place and a press anywhere on the
-  row is its. A press on the button returns the amount; with `exact`, one held `LONG_PRESS_SECONDS` types an exact
+  row is its, or with `wholeRow` off only a press on the button. Such a plain row may have a second button (`secondText`), as wide, before it, as Discover before Go: a
+  press that starts and ends on it is its own (`second`), not the row's, and `onSecond` says the ray is on it, for a
+  help line; it is a `button` target, `<the row's key>/<its text>`. A press on the button returns the amount; with `exact`, one held `LONG_PRESS_SECONDS` types an exact
   amount instead, the button a whole-number field until Done returns it. While it is typed, `typing` is true and the
   caller draws the row also scrolled out, as for `labelledText`. The slider's place among the stops is the caller's.
 - **`labelledText`** is called for a row scrolled out too, as `textEdit` needs; a dropdown's list is drawn while it is

@@ -290,7 +290,9 @@ namespace f4cf::imgui::controls
      * keyboard, the button a whole-number field until Done, which returns the typed amount, or Back. `stop` is the
      * slider's place among the stops, written as a drag is let go or a step moves it. The button's frame and text are in
      * the row's tone (an error tone for a destructive action), its text in the detail size where the body size does not
-     * fit.
+     * fit. A plain button's row is pressed anywhere, or with `wholeRow` off only on its button. It may have a second
+     * button, as wide, `space2` before it: a press that starts and ends on it is its own and not the row's, with its
+     * pulse; the ray on it points it, not the main button. It is a `button` target, `<the row's key>/<its text>`.
      */
     ActionPressed labelledAction(const std::string_view label, std::size_t& stop, const ActionAmount& amount, const Labelled& row)
     {
@@ -301,9 +303,16 @@ namespace f4cf::imgui::controls
         const auto layout = columnSlider();
         const auto button = controlBox(labelled.right - layout.valueWidth, labelled.pos.y, layout.valueWidth);
         const bool hasSlider = amount.stops.size() > 1;
-        // a row with a slider is pressed on its button; a plain one anywhere, its slot aside
-        const bool onButton = labelled.enabled && labelled.row.pointed && (!hasSlider || button.Contains(io.MousePos));
-        const bool startedOnButton = !hasSlider || button.Contains(io.MouseClickedPos[ImGuiMouseButton_Left]);
+        // a plain button's row may have a second button before it, whose presses are its own
+        const bool hasSecond = !hasSlider && !amount.secondText.empty();
+        const auto second = controlBox(button.Min.x - theme.space2 - layout.valueWidth, labelled.pos.y, layout.valueWidth);
+        const bool onSecond = hasSecond && labelled.enabled && labelled.row.pointed && second.Contains(io.MousePos);
+        const bool startedOnSecond = hasSecond && second.Contains(io.MouseClickedPos[ImGuiMouseButton_Left]);
+        // a row with a slider is pressed on its button, and so is a plain one that is not pressed on the whole row; a
+        // plain one anywhere, its slot and its second button aside
+        const bool onButtonOnly = hasSlider || !amount.wholeRow;
+        const bool onButton = labelled.enabled && labelled.row.pointed && !onSecond && (!onButtonOnly || button.Contains(io.MousePos));
+        const bool startedOnButton = onButtonOnly ? button.Contains(io.MouseClickedPos[ImGuiMouseButton_Left]) : !startedOnSecond;
         const auto id = ImGui::GetID("action");
         if (labelled.row.started) {
             g_pressedAction = startedOnButton ? id : 0;
@@ -344,6 +353,11 @@ namespace f4cf::imgui::controls
             pressed.amount = value;
             get().pulse();
         }
+        if (labelled.row.pressed && startedOnSecond && onSecond) {
+            pressed.second = true;
+            get().pulse();
+        }
+        pressed.onSecond = onSecond;
         if (startTyping || get().isTextEdited(typedId)) {
             const auto typed = textEdit(typedId, button, startTyping, "", { .chars = TextChars::Integer, .maxLength = EXACT_MAX_LENGTH });
             pressed.typing = startTyping || get().isTextEdited(typedId);
@@ -365,7 +379,13 @@ namespace f4cf::imgui::controls
                 drawText(left, button.Max.x, button.Min.y, button.GetHeight(), textColor, text);
                 ImGui::PopFont();
             }
-            labelled.drawLabel(controlLeft);
+            if (hasSecond) {
+                const auto secondColor = drawButtonFrame(second, onSecond, labelled.row.held && onSecond && startedOnSecond, row.tone);
+                drawTextIn(second, amount.secondText, secondColor, 0.5f);
+                const auto key = row.key.empty() ? label : row.key;
+                targets().add(target::BUTTON, std::format("{}/{}", key, amount.secondText), second);
+            }
+            labelled.drawLabel(hasSecond ? second.Min.x : controlLeft);
         }
         return pressed;
     }

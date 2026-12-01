@@ -401,6 +401,80 @@ TEST_CASE("Controls labelled: an action's button runs it with the slider's amoun
     CHECK(ran == std::vector<int>{ 10, -1 });
 }
 
+TEST_CASE("Controls labelled: a second button before a plain action's takes its own press, and the row's press elsewhere is the main button's")
+{
+    TestContext context;
+    std::size_t stop = 0;
+    int goes = 0;
+    int discovers = 0;
+    bool onSecond = false;
+    const auto rows = [&] {
+        const auto pressed = labelledAction("Concord",
+            stop,
+            { .buttonText =
+                    [](int) {
+                        return std::string("Go");
+                    },
+                .secondText = "Discover" },
+            { .key = "marker" });
+        goes += pressed.amount ? 1 : 0;
+        discovers += pressed.second ? 1 : 0;
+        onSecond = pressed.onSecond;
+    };
+    context.frame(rows);
+    std::optional<ImRect> second;
+    for (const auto& kept : targets().targets()) {
+        if (kept.kind == target::BUTTON && kept.key == "marker/Discover") {
+            second = kept.rect;
+        }
+    }
+    REQUIRE(second);
+    // the second button stands before the main one, in the value's place
+    constexpr SliderLayout LAYOUT;
+    CHECK(second->Max.x < rowOf("marker").Max.x - LAYOUT.valueWidth);
+
+    context.press(rows, second->GetCenter());
+    CHECK(discovers == 1);
+    CHECK(goes == 0);
+    CHECK(context.pulsed);
+    context.frame(rows, second->GetCenter());
+    CHECK(onSecond);
+
+    context.press(rows, onLabel("marker"));
+    context.press(rows, onActionButton("marker"));
+    CHECK(goes == 2);
+    CHECK(discovers == 1);
+}
+
+TEST_CASE("Controls labelled: a plain action's row not pressed on the whole row runs only on its button, with a second button or not")
+{
+    TestContext context;
+    std::size_t stop = 0;
+    int goes = 0;
+    int discovers = 0;
+    const auto goText = [](int) {
+        return std::string("Go");
+    };
+    const auto rows = [&] {
+        const auto alone = labelledAction("Alone", stop, { .buttonText = goText, .wholeRow = false });
+        goes += alone.amount ? 1 : 0;
+        const auto paired = labelledAction("Paired", stop, { .buttonText = goText, .secondText = "Discover", .wholeRow = false });
+        goes += paired.amount ? 1 : 0;
+        discovers += paired.second ? 1 : 0;
+    };
+    context.frame(rows);
+
+    context.press(rows, onLabel("Alone"));
+    context.press(rows, onLabel("Paired"));
+    CHECK(goes == 0);
+    CHECK_FALSE(context.pulsed);
+
+    context.press(rows, onActionButton("Alone"));
+    context.press(rows, onActionButton("Paired"));
+    CHECK(goes == 2);
+    CHECK(discovers == 0);
+}
+
 TEST_CASE("Controls labelled: an action's row in the error tone is pressed as any, its button outlined in the error color")
 {
     TestContext context;
