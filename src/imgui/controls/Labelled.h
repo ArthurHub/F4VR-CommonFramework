@@ -25,8 +25,8 @@ namespace f4cf::imgui::controls
 
     /**
      * How a labelled row looks: a mark after its label, the tone of its value, disabled, the ranges of its label a
-     * search found, which are underlined, the amber dot after its label while its value is changed, the room of a
-     * slot at its right, and its key.
+     * search found, which are underlined, the amber dot after its label while its value is changed, a tag after them,
+     * the room of a slot at its right, and its key.
      */
     struct Labelled
     {
@@ -35,6 +35,10 @@ namespace f4cf::imgui::controls
         bool disabled = false;
         std::span<const TextRange> found;
         bool dot = false;
+
+        // a short word in a tag after the label, its mark and its dot, as "Not discovered": the label is cut before it,
+        // so it always shows; none where empty
+        std::string_view tag;
 
         // room kept at the row's right, its control standing before it, for a mod's own control there (a reset, a
         // favorite's star): a press that starts in it is not the row's, and the ray on it does not point the control

@@ -73,17 +73,24 @@ namespace
         }
 
         /**
-         * The label, from the row's left to `space3` before its control, and the amber dot `space2` after it and its
-         * mark where the row has one.
+         * The label, from the row's left to `space3` before its control, the amber dot `space2` after it and its
+         * mark where the row has one, and its tag `space2` after those, the label cut so the dot and the tag show.
          */
         void drawLabel(const float controlLeft) const
         {
             const auto& theme = get().theme();
             const float dotRoom = _look.dot ? DOT_WIDTH + theme.space2 : 0.0f;
-            const float width = drawRowLabel(pos, controlLeft - theme.space3 - dotRoom, _label, _look.mark, _look.found);
+            const float tagRoom = _look.tag.empty() ? 0.0f : tagWidth(_look.tag) + theme.space2;
+            const float width = drawRowLabel(pos, controlLeft - theme.space3 - dotRoom - tagRoom, _label, _look.mark, _look.found);
+            const float middle = pos.y + theme.controlHeight * 0.5f;
+            float after = pos.x + headingTextInset() + width;
             if (_look.dot) {
-                const float dotLeft = pos.x + headingTextInset() + width + theme.space2;
-                drawDot(ImVec2(dotLeft + DOT_WIDTH * 0.5f, pos.y + theme.controlHeight * 0.5f), get().colors().warning);
+                const float dotLeft = after + theme.space2;
+                drawDot(ImVec2(dotLeft + DOT_WIDTH * 0.5f, middle), get().colors().warning);
+                after = dotLeft + DOT_WIDTH;
+            }
+            if (!_look.tag.empty()) {
+                drawTag(after + (width > 0.0f || _look.dot ? theme.space2 : 0.0f), middle, _look.tag);
             }
         }
 

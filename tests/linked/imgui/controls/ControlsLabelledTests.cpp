@@ -17,7 +17,9 @@
 #include "imgui/ImGuiFonts.h"
 #include "imgui/controls/Controls.h"
 #include "imgui/controls/Labelled.h"
+#include "imgui/controls/Rows.h"
 #include "imgui/controls/Targets.h"
+#include "imgui/controls/Text.h"
 #include "vrcf/VRControllersHaptic.h"
 
 using namespace f4cf;
@@ -307,6 +309,50 @@ TEST_CASE("Controls labelled: a press in a row's slot is not the row's, one besi
 
     context.press(rows, onLabel("setting.enabled"));
     CHECK(on);
+}
+
+TEST_CASE("Controls labelled: a tag follows the label, which is cut before it so the tag shows before the control")
+{
+    TestContext context;
+    const std::string longLabel(200, 'W');
+    std::string_view label = "Boston Airport";
+    std::string_view tag = "Not discovered";
+    // the outline's vertices of the last row, in the frame border's color: the tag's alone, as a value has no frame
+    std::vector<float> outlineXs;
+    const auto rows = [&] {
+        auto* drawList = ImGui::GetWindowDrawList();
+        const int first = drawList->VtxBuffer.Size;
+        labelledValue(label, "12", { .tag = tag });
+        outlineXs.clear();
+        for (int i = first; i < drawList->VtxBuffer.Size; ++i) {
+            if (drawList->VtxBuffer[i].col == ImGui::GetColorU32(get().colors().frameBorder)) {
+                outlineXs.push_back(drawList->VtxBuffer[i].pos.x);
+            }
+        }
+    };
+    const auto& theme = get().theme();
+    // the left of the value's box, at the row's right
+    const auto valueLeft = [&] {
+        return rowOf(label).Max.x - (std::min)(textWidth("12") + theme.space3, CONTROL_COLUMN_WIDTH);
+    };
+
+    context.frame(rows);
+    REQUIRE_FALSE(outlineXs.empty());
+    const auto row = rowOf(label);
+    const float labelEnd = row.Min.x + headingTextInset() + textWidth(label);
+    CHECK((std::ranges::min)(outlineXs) >= labelEnd);
+    CHECK((std::ranges::max)(outlineXs) <= valueLeft());
+
+    // a label too long for the row is cut, and the tag still ends before the value
+    label = longLabel;
+    context.frame(rows);
+    REQUIRE_FALSE(outlineXs.empty());
+    CHECK((std::ranges::max)(outlineXs) <= valueLeft());
+
+    // no tag, no outline
+    tag = {};
+    context.frame(rows);
+    CHECK(outlineXs.empty());
 }
 
 namespace

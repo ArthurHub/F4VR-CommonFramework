@@ -328,7 +328,8 @@ their own between the edit and the draw, as a pending value, builds them from th
   control at the row's right in `CONTROL_COLUMN_WIDTH`, which a slider with its value's box, a stepper, a dropdown and
   a text input each fill; a switcher, a button and a value are as wide as they are. `Labelled` gives the row its
   mark, the `tone` of its value, `disabled`, the ranges of its label a search `found`, which are underlined, and `dot`,
-  the amber dot after its label while its value is changed. Its `slot` keeps room at the row's right for a mod's own
+  the amber dot after its label while its value is changed, and a `tag` after them, a short word as "Not discovered"
+  for which the label is cut so it shows. Its `slot` keeps room at the row's right for a mod's own
   control there, as a reset or a favorite's star: the row's control stands before it, a press that starts in it is not
   the row's, and the ray on it does not point the control, so the mod presses and draws what is in it. Its `key`
   is its ID and its target's key, as a setting's id, where the label alone would not do.

@@ -9,6 +9,9 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## 0.8.0 — 2026-11-27
 
+- **A row's tag**: `Labelled::tag`, a short word in a tag after a labelled row's label, its mark and its dot, as
+  "Not discovered"; the label is cut before it, so it always shows
+  ([controls README](../src/imgui/controls/README.md#controls-with-their-label)).
 - **A destructive button**: `ButtonLook::Destructive`, outlined in the error color and a solid error fill while
   pressed, for an action that cannot be undone and asks first; a row's button (`labelledAction`, `labelledButton`) has
   its frame in the row's tone too, so the `Error` tone draws it the same way
