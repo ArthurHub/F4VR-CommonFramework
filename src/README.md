@@ -96,7 +96,7 @@ F4CF_PLUGIN_EXPORTS() // F4SE's entry points: logging and config, then onModLoad
 `F4CF_PLUGIN_EXPORTS()` writes the DLL's three exports, each handing F4SE's call to `ModBase::get()`:
 `F4SEPlugin_Query`, `F4SEPlugin_Load`, and `F4SEPlugin_Version`, the version data F4SE for 1.10.980 and later loads a
 plugin by in place of the query, constant-initialized from the mod's `Version.h`, as F4SE reads it before any of the
-DLL's code runs. `onF4SEPluginLoad` then sets up the logging that the query would have. A flat build runs on 1.10.163 and 1.10.984, a
+DLL's code runs. `onF4SEPluginLoad` then sets up the logging that the query would have. A flat build runs on 1.10.163, 1.10.984 and 1.11.240, a
 VR build on 1.2.72.
 
 `onGameSessionUnloading` runs at F4SE's pre-load of a save and before a new game, while the old world, if any, is still

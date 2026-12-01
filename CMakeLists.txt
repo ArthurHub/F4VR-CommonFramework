@@ -100,7 +100,7 @@ if(F4CF_WITH_TRACY)
   mark_as_advanced(CMAKE_MAP_IMPORTED_CONFIG_TRACY)
 endif()
 
-# >>> The game the build is for. VR: Fallout 4 VR. FLAT: flat Fallout 4, 1.10.163 and 1.10.984 in one build. CommonLibF4VR
+# >>> The game the build is for. VR: Fallout 4 VR. FLAT: flat Fallout 4, 1.10.163, 1.10.984 and 1.11.240 in one build. CommonLibF4VR
 # compiles each game's struct layouts in, so one build runs in one game only, and the VR-only files stay out of FLAT.
 set(F4CF_RUNTIME "VR" CACHE STRING "The game the build is for: VR (Fallout 4 VR) or FLAT (flat Fallout 4)")
 set_property(CACHE F4CF_RUNTIME PROPERTY STRINGS VR FLAT)
@@ -113,10 +113,12 @@ message(">>> Runtime: ${F4CF_RUNTIME}")
 set(F4SE_SUPPORT_XBYAK ON CACHE BOOL "" FORCE)
 if(F4CF_RUNTIME STREQUAL "VR")
   set(ENABLE_FALLOUT_NG OFF CACHE BOOL "" FORCE)
+  set(ENABLE_FALLOUT_AE OFF CACHE BOOL "" FORCE)
   set(ENABLE_FALLOUT_F4 OFF CACHE BOOL "" FORCE)
   set(ENABLE_FALLOUT_VR ON  CACHE BOOL "" FORCE)
 else()
   set(ENABLE_FALLOUT_NG ON  CACHE BOOL "" FORCE)
+  set(ENABLE_FALLOUT_AE ON  CACHE BOOL "" FORCE)
   set(ENABLE_FALLOUT_F4 ON  CACHE BOOL "" FORCE)
   set(ENABLE_FALLOUT_VR OFF CACHE BOOL "" FORCE)
 endif()

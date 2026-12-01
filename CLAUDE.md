@@ -16,7 +16,7 @@ from [`mod-template/`](mod-template/), following [`docs/creating-a-new-mod.md`](
   `CMakeLists.txt`. Build with `cmake --build build --config Release`, test with
   `ctest --test-dir build -C Release`.
 - CMake options:
-  - `F4CF_RUNTIME` (VR): `VR` or `FLAT` (flat Fallout 4, 1.10.163 and 1.10.984). `FLAT` builds CommonLibF4VR for
+  - `F4CF_RUNTIME` (VR): `VR` or `FLAT` (flat Fallout 4, 1.10.163, 1.10.984 and 1.11.240). `FLAT` builds CommonLibF4VR for
     flat and links no OpenVR. `src/core/` and `tests/core/` are both runtimes', `vr/` VR's and `flat/` flat's, and a
     build leaves out the other runtime's folder; a file of `core/` guards its few VR lines with
     `#ifdef ENABLE_FALLOUT_VR`. An API with a side per runtime has a file of each in the runtime folders: `GameRuntime`

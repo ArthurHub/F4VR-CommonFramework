@@ -9,7 +9,7 @@ The FO4 Common Framework gives mod authors a ready-made foundation so they can f
 instead of the plumbing: plugin lifecycle management, TOML config with hot-reload, Dear ImGui panels, a
 large set of game-state utilities, and in Fallout 4 VR controller input and an in-world VR UI widget
 system with its own overlay renderer. Mods link it as a static library and start from the included
-`mod-template/`. A build is for one game: Fallout 4 VR, or flat Fallout 4 (1.10.163 and 1.10.984).
+`mod-template/`. A build is for one game: Fallout 4 VR, or flat Fallout 4 (1.10.163, 1.10.984 and 1.11.240).
 
 ## Table of Contents
 
@@ -88,8 +88,8 @@ unit tests run with `ctest --test-dir build -C Release`.
 
 Build options:
 
-- `F4CF_RUNTIME` (`VR`): the game the build is for, `VR` (Fallout 4 VR) or `FLAT` (flat Fallout 4, 1.10.163 and
-  1.10.984 in one build). One build runs in one game. `src/core/` is both games', `src/vr/` Fallout 4 VR's and
+- `F4CF_RUNTIME` (`VR`): the game the build is for, `VR` (Fallout 4 VR) or `FLAT` (flat Fallout 4, 1.10.163,
+  1.10.984 and 1.11.240 in one build). One build runs in one game. `src/core/` is both games', `src/vr/` Fallout 4 VR's and
   `src/flat/` flat Fallout 4's, and a build leaves out the other game's folder; `FLAT` links no OpenVR.
 - `F4CF_WITH_IMGUI_UI` (`ON`): `OFF` drops the Dear ImGui UI layer and its vcpkg port.
 - `F4CF_WITH_TRACY` (`ON`): adds the `Tracy` configuration, a Release build with the Tracy profiler client.

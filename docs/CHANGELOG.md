@@ -9,6 +9,10 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## 0.8.0 — unreleased
 
+- **Fallout 4 1.11.240 on flat**: a `FLAT` build runs on 1.11.240, the current Steam build, beside 1.10.163 and
+  1.10.984. Its version data sets F4SE's 1.11.x flags, so F4SE for 1.11.x loads it, on any 1.11.x build; the IDs are
+  checked for 1.11.240 alone. CommonLibF4VR resolves an address on 1.11.x by its 1.11.x ID, or its 1.10.984 one where
+  1.11.x kept it.
 - **A splitter between the panes**: `controls::paneSplitter(id, width, minWidth, maxWidth, height, draggable)` is the gap
   between a navigation pane and the content's pane; draggable, a press on it drags the navigation pane's width, and it
   says when the drag is let go ([controls README](../src/core/imgui/controls/README.md#panes)). It can replace the
