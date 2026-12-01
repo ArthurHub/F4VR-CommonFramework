@@ -13,6 +13,9 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   Settings, after the game's categories, and calls `onPress` on the game thread when it is pressed
   ([game README](../src/core/game/README.md#files)). `ScaleformUtils` adds a native function as an AS3 event listener,
   and finds and splices a list's entry by its `index`.
+- **Warning dialogs**: `controls::dialogTitle(title, tone)` puts the tone's mark before a dialog's title, and
+  `dialogHighlight(text, tone)` sets what it warns of on a line of its own in the tone's color, beside `dialogText`
+  ([controls README](../src/core/imgui/controls/README.md#buttons-and-dialogs)).
 - **A hidden game movie with the plugins' callbacks** (flat): `game::HiddenMenu(name, "MainMenu")` loads a menu's movie of
   the game with the game's own `LoadMovie`, which F4SE hooks, so the plugins' Scaleform callbacks run on it, as MCM adds its
   `root.mcm` calls to a hidden `MainMenu.swf`.

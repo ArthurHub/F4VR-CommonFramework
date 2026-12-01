@@ -29,6 +29,9 @@ namespace f4cf::imgui::controls
     constexpr float DIALOG_BUTTON_MIN_WIDTH = 112.0f;
 
     bool beginDialog(const char* id, bool asked, Tone tone, float width = DIALOG_WIDTH);
+    void dialogTitle(std::string_view title, Tone tone = Tone::Normal);
+    void dialogText(std::string_view text);
+    void dialogHighlight(std::string_view text, Tone tone);
     int dialogButtons(std::span<const DialogButton> buttons, std::span<ImRect> boxes = {});
     bool beginRowPopup(ImGuiID id, const ImRect& row, float width, float height);
 }

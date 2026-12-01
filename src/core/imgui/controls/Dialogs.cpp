@@ -5,6 +5,7 @@
 #include <string>
 
 #include "Frames.h"
+#include "Marks.h"
 #include "Text.h"
 
 namespace
@@ -80,6 +81,46 @@ namespace f4cf::imgui::controls
             return false;
         }
         return true;
+    }
+
+    /**
+     * A dialog's title, in the title's size: after its tone's mark where it warns, the warning mark for `Warning` and the
+     * error mark for `Error`, as the dialog's frame is in that tone, so a dialog that warns is told by more than its color.
+     */
+    void dialogTitle(const std::string_view title, const Tone tone)
+    {
+        const auto mark = tone == Tone::Warning ? Mark::Warning : tone == Tone::Error ? Mark::Error : Mark::None;
+        ImGui::PushFont(nullptr, get().theme().titleFontSize);
+        if (mark != Mark::None) {
+            const auto pos = ImGui::GetCursorScreenPos();
+            drawMark(mark, ImVec2(pos.x + MARK_WIDTH * 0.5f, pos.y + ImGui::GetTextLineHeight() * 0.5f));
+            ImGui::SetCursorScreenPos(ImVec2(pos.x + MARK_WIDTH + get().theme().space2, pos.y));
+        }
+        ImGui::TextUnformatted(title.data(), title.data() + title.size());
+        ImGui::PopFont();
+    }
+
+    /**
+     * A line of a dialog's text, wrapped in its width.
+     */
+    void dialogText(const std::string_view text)
+    {
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextUnformatted(text.data(), text.data() + text.size());
+        ImGui::PopTextWrapPos();
+    }
+
+    /**
+     * What a dialog's text names, on a line of its own, set in by `space4` and in its tone's color, as the game control
+     * or the mod a warning is about: the frame's tone, so it reads as what the dialog warns of. Wrapped in its width.
+     */
+    void dialogHighlight(const std::string_view text, const Tone tone)
+    {
+        ImGui::Indent(get().theme().space4);
+        ImGui::PushStyleColor(ImGuiCol_Text, get().tone(tone).color);
+        dialogText(text);
+        ImGui::PopStyleColor();
+        ImGui::Unindent(get().theme().space4);
     }
 
     /**

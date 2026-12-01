@@ -19,7 +19,7 @@ current ImGui window, inside a canvas's content.
 | [`TextRange.h`](TextRange.h) | `TextRange` and `TextAlign`, plain std, so game-free code that finds or lays out text has them without ImGui. |
 | [`Marks.h`](Marks.h) | The warning, error and info marks, the dot, the check, the Reset and Undo icons, and the arrows. |
 | [`Buttons.h`](Buttons.h) | `button` in its `ButtonLook` (primary, secondary, quiet, danger), `iconButton`, and the switcher, which only draws. |
-| [`Dialogs.h`](Dialogs.h) | `beginDialog`, a modal dialog in the middle of the display, `dialogButtons` along its bottom, and `beginRowPopup`, the popup that opens on a row. |
+| [`Dialogs.h`](Dialogs.h) | `beginDialog`, a modal dialog in the middle of the display, its `dialogTitle` with its tone's mark, `dialogText` and `dialogHighlight`, `dialogButtons` along its bottom, and `beginRowPopup`, the popup that opens on a row. |
 | [`Icons.h`](Icons.h) | `drawIcon`: the drawn icons as one set, a button's and the panel's, each scaled from its design box. |
 | [`Choices.h`](Choices.h) | The stepper, the dropdown's box, and the list of options a dropdown opens, with its suffixes, header line and action entry. |
 | [`Sliders.h`](Sliders.h) | The slider: a track between step arrows and the box of its value, dragged by the trigger and stepped by the arrows and the thumbstick. |
@@ -114,8 +114,10 @@ controls::drawIcon(controls::Icon::Gear, ImVec2(left + 10.0f, middle), color, 20
 
 if (controls::button("Save", box, controls::ButtonLook::Primary)) { save(); }
 
-if (controls::beginDialog("Delete?", asked, controls::Tone::Error)) {
-    ImGui::TextUnformatted("Delete the preset?");
+if (controls::beginDialog("##delete", asked, controls::Tone::Error)) {
+    controls::dialogTitle("Delete the preset?", controls::Tone::Error);
+    controls::dialogText("This deletes the preset:");
+    controls::dialogHighlight("Night vision", controls::Tone::Error);
     const std::array buttons{ controls::DialogButton{ .label = "Delete", .look = controls::ButtonLook::Danger },
         controls::DialogButton{ .label = "Cancel" } };
     std::array<ImRect, 2> boxes;
@@ -129,6 +131,10 @@ if (controls::beginDialog("Delete?", asked, controls::Tone::Error)) {
   The caller gives the press its pulse.
 - **A dialog** is open while `asked` is true and closes as it turns false, as after Back. Its border is in its tone's
   color, and it draws its own popup background, rounding and scrim, so it looks the same in a panel of any ImGui style.
+- **A warning dialog** has the `Error` tone (or `Warning`): `dialogTitle` puts the tone's mark before the title, and
+  `dialogHighlight` sets what it warns of on a line of its own, set in, in a tone's color (`Warning`, amber, beside the
+  red of `Error`, keeps it apart from the warning itself). Its confirming button is
+  `ButtonLook::Danger`, and Cancel is quiet.
 - **Boxes:** a control is given its box, or `dialogButtons` fills `boxes`, so the caller can record where each one is
   (for devbench).
 - **The switcher** only draws: an off and an on cell with the one of its value marked in its tone. The row it is in
