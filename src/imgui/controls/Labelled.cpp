@@ -27,12 +27,13 @@ namespace
      * disabled as it is told. Its control's right edge is the row's, or its slot's left: a press that starts in the slot
      * is not the row's, and the ray there does not point it. Its ID and its target's key are its key, its label where it
      * has none. As it ends, a row that is shown is a `row` target, the slot included, and the row is ImGui's last item
-     * again, so the caller asks ImGui whether the ray is on it.
+     * again, so the caller asks ImGui whether the ray is on it. `pressedWhileDisabled` keeps a disabled row's presses,
+     * for a part of it that stays enabled; `enabled` is still false.
      */
     class LabelledRow
     {
     public:
-        LabelledRow(const std::string_view label, const Labelled& look, const bool pressable)
+        LabelledRow(const std::string_view label, const Labelled& look, const bool pressable, const bool pressedWhileDisabled = false)
             : _label(label),
               _key(look.key.empty() ? label : look.key),
               _look(look)
@@ -41,7 +42,7 @@ namespace
             pos = ImGui::GetCursorScreenPos();
             _rowRight = pos.x + rowWidth();
             right = _rowRight - (std::max)(look.slot, 0.0f);
-            row = addRow(pressable && !look.disabled);
+            row = addRow(pressable && (!look.disabled || pressedWhileDisabled));
             if (right < _rowRight) {
                 const ImRect slot(ImVec2(right, pos.y), ImVec2(_rowRight, pos.y + get().theme().controlHeight));
                 const auto& io = ImGui::GetIO();
@@ -292,21 +293,23 @@ namespace f4cf::imgui::controls
      * the row's tone (an error tone for a destructive action), its text in the detail size where the body size does not
      * fit. A plain button's row is pressed anywhere, or with `wholeRow` off only on its button. It may have a second
      * button, as wide, `space2` before it: a press that starts and ends on it is its own and not the row's, with its
-     * pulse; the ray on it points it, not the main button. It is a `button` target, `<the row's key>/<its text>`.
+     * pulse; the ray on it points it, not the main button. It is a `button` target, `<the row's key>/<its text>`. With
+     * `secondWhileDisabled`, it stays enabled on a disabled row, drawn undimmed, while the rest runs nothing.
      */
     ActionPressed labelledAction(const std::string_view label, std::size_t& stop, const ActionAmount& amount, const Labelled& row)
     {
         ActionPressed pressed;
-        const LabelledRow labelled(label, row, true);
+        const bool hasSlider = amount.stops.size() > 1;
+        // a plain button's row may have a second button before it, whose presses are its own
+        const bool hasSecond = !hasSlider && !amount.secondText.empty();
+        const bool secondEnabled = hasSecond && (!row.disabled || amount.secondWhileDisabled);
+        const LabelledRow labelled(label, row, true, secondEnabled);
         const auto& theme = get().theme();
         const auto& io = ImGui::GetIO();
         const auto layout = columnSlider();
         const auto button = controlBox(labelled.right - layout.valueWidth, labelled.pos.y, layout.valueWidth);
-        const bool hasSlider = amount.stops.size() > 1;
-        // a plain button's row may have a second button before it, whose presses are its own
-        const bool hasSecond = !hasSlider && !amount.secondText.empty();
         const auto second = controlBox(button.Min.x - theme.space2 - layout.valueWidth, labelled.pos.y, layout.valueWidth);
-        const bool onSecond = hasSecond && labelled.enabled && labelled.row.pointed && second.Contains(io.MousePos);
+        const bool onSecond = secondEnabled && labelled.row.pointed && second.Contains(io.MousePos);
         const bool startedOnSecond = hasSecond && second.Contains(io.MouseClickedPos[ImGuiMouseButton_Left]);
         // a row with a slider is pressed on its button, and so is a plain one that is not pressed on the whole row; a
         // plain one anywhere, its slot and its second button aside
@@ -380,8 +383,16 @@ namespace f4cf::imgui::controls
                 ImGui::PopFont();
             }
             if (hasSecond) {
+                // a second button enabled on a disabled row is drawn at the alpha from before the row's dimming
+                const bool undimmed = secondEnabled && !labelled.enabled;
+                if (undimmed) {
+                    ImGui::PushStyleVar(ImGuiStyleVar_Alpha, ImGui::GetCurrentContext()->DisabledAlphaBackup);
+                }
                 const auto secondColor = drawButtonFrame(second, onSecond, labelled.row.held && onSecond && startedOnSecond, row.tone);
                 drawTextIn(second, amount.secondText, secondColor, 0.5f);
+                if (undimmed) {
+                    ImGui::PopStyleVar();
+                }
                 const auto key = row.key.empty() ? label : row.key;
                 targets().add(target::BUTTON, std::format("{}/{}", key, amount.secondText), second);
             }

@@ -79,6 +79,10 @@ namespace f4cf::imgui::controls
 
         // a plain button's row is pressed anywhere, its slot and its second button aside; false, only on the button
         bool wholeRow = true;
+
+        // the second button is pressed, pointed and drawn as enabled while the row is disabled, as Remove on a row whose
+        // Go cannot run
+        bool secondWhileDisabled = false;
     };
 
     /**

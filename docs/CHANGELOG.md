@@ -12,7 +12,8 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 - **A second button on an action's row**: `ActionAmount::secondText` puts a second button before a plain
   `labelledAction`'s, as Discover before Go; a press on it is its own (`ActionPressed::second`, the ray on it
   `onSecond`); a press anywhere else on the row is still the main button's, or with `ActionAmount::wholeRow` off
-  only one on it
+  only one on it; with `ActionAmount::secondWhileDisabled`, the second button stays enabled on a disabled row, as
+  Remove beside a Go that cannot run
   ([controls README](../src/imgui/controls/README.md#controls-with-their-label)).
 - **A row's tag**: `Labelled::tag`, a short word in a tag after a labelled row's label, its mark and its dot, as
   "Not discovered"; the label is cut before it, so it always shows

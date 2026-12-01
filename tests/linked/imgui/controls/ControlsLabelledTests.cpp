@@ -446,6 +446,57 @@ TEST_CASE("Controls labelled: a second button before a plain action's takes its 
     CHECK(discovers == 1);
 }
 
+TEST_CASE("Controls labelled: a disabled action's row runs nothing, but its second button kept enabled takes its press")
+{
+    TestContext context;
+    std::size_t stop = 0;
+    int goes = 0;
+    int removes = 0;
+    int keptRemoves = 0;
+    bool onSecond = false;
+    const auto goText = [](int) {
+        return std::string("Go");
+    };
+    const auto rows = [&] {
+        const auto plain = labelledAction("Plain", stop, { .buttonText = goText, .secondText = "Remove" }, { .disabled = true });
+        goes += plain.amount ? 1 : 0;
+        removes += plain.second ? 1 : 0;
+        const auto kept = labelledAction("Kept", stop, { .buttonText = goText, .secondText = "Remove", .secondWhileDisabled = true }, { .disabled = true });
+        goes += kept.amount ? 1 : 0;
+        keptRemoves += kept.second ? 1 : 0;
+        onSecond = kept.onSecond;
+    };
+    context.frame(rows);
+    const auto secondOf = [](const std::string& key) {
+        for (const auto& kept : targets().targets()) {
+            if (kept.kind == target::BUTTON && kept.key == key + "/Remove") {
+                return std::optional(kept.rect);
+            }
+        }
+        return std::optional<ImRect>();
+    };
+    const auto plainSecond = secondOf("Plain");
+    const auto keptSecond = secondOf("Kept");
+    REQUIRE(plainSecond);
+    REQUIRE(keptSecond);
+
+    context.press(rows, plainSecond->GetCenter());
+    CHECK(removes == 0);
+    CHECK_FALSE(context.pulsed);
+
+    context.press(rows, onLabel("Kept"));
+    context.press(rows, onActionButton("Kept"));
+    CHECK(goes == 0);
+    CHECK(keptRemoves == 0);
+    CHECK_FALSE(context.pulsed);
+
+    context.press(rows, keptSecond->GetCenter());
+    CHECK(keptRemoves == 1);
+    CHECK(context.pulsed);
+    context.frame(rows, keptSecond->GetCenter());
+    CHECK(onSecond);
+}
+
 TEST_CASE("Controls labelled: a plain action's row not pressed on the whole row runs only on its button, with a second button or not")
 {
     TestContext context;
