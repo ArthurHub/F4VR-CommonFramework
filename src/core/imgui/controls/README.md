@@ -31,7 +31,7 @@ current ImGui window, inside a canvas's content.
 | [`Tree.h`](Tree.h) | A tree's row, set in by its level, with its arrow, name, tag, dot and count, selected or disabled, and the row of a group of its nodes. |
 | [`TitleBars.h`](TitleBars.h) | A panel's title bar: breadcrumbs that shorten to fit, and buttons at the right. |
 | [`Footers.h`](Footers.h) | A panel's footer: a rule, its buttons at the right, and the room of a help line at their left. |
-| [`Panes.h`](Panes.h) | A panel body's panes: the navigation pane, a plate with a header that stays and rows that scroll, and the content's pane beside it. |
+| [`Panes.h`](Panes.h) | A panel body's panes: the navigation pane, a plate with a header that stays and rows that scroll, the gap or splitter between, and the content's pane beside it. |
 | [`Targets.h`](Targets.h) | `controls::targets()`: where the last frame's buttons, options and a mod's rows were, and how far its lists were scrolled, for devbench. |
 
 ## Theme
@@ -426,7 +426,10 @@ if (controls::beginNavPane("Nav", NAV_WIDTH, height)) {
     controls::endNavRows();
 }
 controls::endNavPane();
-ImGui::SameLine(0.0f, controls::get().theme().space4);
+// the gap between the panes; draggable, it drags the navigation pane's width
+const auto split = controls::paneSplitter("Split", _navWidth, MIN_NAV_WIDTH, MAX_NAV_WIDTH, height, onFlat);
+_navWidth = split.width;
+if (split.released) { keepNavWidth(_navWidth); }
 if (controls::beginContentPane("Content", height, pageChanged ? std::optional(0.0f) : std::nullopt)) { drawPage(); }
 controls::endContentPane();
 ```
@@ -439,7 +442,12 @@ controls::endContentPane();
   another, or a place kept for a page.
 - **Each `end` is called whether or not its `begin` returned true**, as ImGui's `EndChild`. It records the scroll as a
   target's area: `target::TREE_AREA` and `target::PAGE_AREA` unless given another.
-- The gap between the panes is the caller's `ImGui::SameLine(0.0f, controls::get().theme().space4)`.
+- **The gap between the panes** is `paneSplitter`, `space4` wide and as high as the panes, after the navigation
+  pane and before the content's pane. A `draggable` one is a splitter: a press on it drags the navigation pane's
+  width from the width it had then by the cursor's travel, between the least and the most, with a line in the
+  `accent` in its middle while the cursor is on it or the drag lasts. It returns the width, which the caller gives
+  the navigation pane each frame, and `released` in the frame the drag is let go, when the caller keeps it. One
+  that is not draggable is only the gap, and returns the width it is given.
 
 ## Targets
 

@@ -16,6 +16,18 @@ namespace f4cf::imgui::controls
     void endNavRows(std::string_view scrollArea = target::TREE_AREA);
     void endNavPane();
 
+    /**
+     * What the splitter between the panes says: the navigation pane's width, the one given or where a drag has it, and
+     * whether the drag was let go in this frame, at that width.
+     */
+    struct SplitterDrawn
+    {
+        float width = 0.0f;
+        bool released = false;
+    };
+
+    SplitterDrawn paneSplitter(const char* id, float width, float minWidth, float maxWidth, float height, bool draggable);
+
     bool beginContentPane(const char* id, float height, std::optional<float> scrollTo = {});
     void endContentPane(std::string_view scrollArea = target::PAGE_AREA);
 }

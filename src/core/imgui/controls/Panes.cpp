@@ -1,5 +1,8 @@
 #include "Panes.h"
 
+#include <algorithm>
+#include <cmath>
+
 #include <imgui.h>
 #include <imgui_internal.h>
 
@@ -87,6 +90,45 @@ namespace f4cf::imgui::controls
     {
         ImGui::PopStyleVar();
         ImGui::EndChild();
+    }
+
+    /**
+     * The gap between a navigation pane and the content's pane, `space4` wide and as high as the panes, on their line:
+     * the caller draws it after the navigation pane and before the content's pane. A draggable one is a splitter: a
+     * press on it drags the navigation pane's width, from the width it had then by the cursor's travel, between the
+     * least and the most, and a line in the accent in its middle shows while the cursor is on it or the drag lasts. The
+     * caller gives the width it returns to the navigation pane, and keeps it when the drag is let go.
+     */
+    SplitterDrawn paneSplitter(const char* id, const float width, const float minWidth, const float maxWidth, const float height, const bool draggable)
+    {
+        const auto& theme = get().theme();
+        SplitterDrawn drawn{ .width = width };
+        ImGui::SameLine(0.0f, 0.0f);
+        const ImVec2 min = ImGui::GetCursorScreenPos();
+        if (!draggable) {
+            ImGui::Dummy(ImVec2(theme.space4, height));
+            ImGui::SameLine(0.0f, 0.0f);
+            return drawn;
+        }
+        ImGui::InvisibleButton(id, ImVec2(theme.space4, height));
+        // the width the drag started from, kept with the splitter while the drag lasts
+        auto* storage = ImGui::GetStateStorage();
+        const ImGuiID itemId = ImGui::GetItemID();
+        if (ImGui::IsItemActivated()) {
+            storage->SetFloat(itemId, width);
+        }
+        const bool active = ImGui::IsItemActive();
+        drawn.released = ImGui::IsItemDeactivated();
+        if (active || drawn.released) {
+            const float start = storage->GetFloat(itemId, width);
+            drawn.width = std::clamp(start + ImGui::GetMouseDragDelta(ImGuiMouseButton_Left, 0.0f).x, minWidth, (std::max)(minWidth, maxWidth));
+        }
+        if (active || ImGui::IsItemHovered()) {
+            const float lineLeft = std::floor(min.x + (theme.space4 - theme.frameBorderSize) * 0.5f);
+            ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(lineLeft, min.y), ImVec2(lineLeft + theme.frameBorderSize, min.y + height), get().colors().accent);
+        }
+        ImGui::SameLine(0.0f, 0.0f);
+        return drawn;
     }
 
     /**

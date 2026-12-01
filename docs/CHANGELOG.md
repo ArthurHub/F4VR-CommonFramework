@@ -9,6 +9,10 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## 0.8.0 — unreleased
 
+- **A splitter between the panes**: `controls::paneSplitter(id, width, minWidth, maxWidth, height, draggable)` is the gap
+  between a navigation pane and the content's pane; draggable, a press on it drags the navigation pane's width, and it
+  says when the drag is let go ([controls README](../src/core/imgui/controls/README.md#panes)). It can replace the
+  `ImGui::SameLine(0.0f, theme.space4)` between the panes.
 - **A window on flat**: `imgui::setWindow(canvas, { minSize, onChanged, dragsAllowed })` (`flat/imgui/CanvasWindow.h`)
   makes an interactive canvas a window the player moves by a press on its empty space and resizes by the grips of its
   bottom corners, with more room for its content at the same scale. It is drawn wholly on the screen and at least its least size, and `onChanged` hands the mod

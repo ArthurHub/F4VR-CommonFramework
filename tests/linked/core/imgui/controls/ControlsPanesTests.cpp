@@ -194,3 +194,80 @@ TEST_CASE("Controls panes: each pane records its scroll under its area")
     CHECK_FALSE(scrolled(target::TREE_AREA));
     targets().setRecording(false);
 }
+
+namespace
+{
+    constexpr float SPLIT_MIN = 200.0f;
+    constexpr float SPLIT_MAX = 500.0f;
+
+    /**
+     * What a frame of the split panes had: what the splitter said, its box, and where the content's pane began.
+     */
+    struct Split
+    {
+        SplitterDrawn drawn;
+        ImRect box;
+        float contentLeft = 0.0f;
+    };
+
+    /**
+     * A navigation pane of a width, the splitter after it, and the content's pane, in a frame with the mouse at a point
+     * and its button down or up.
+     */
+    Split drawSplit(const TestContext& context, const float width, const bool draggable, const ImVec2& mouse, const bool down)
+    {
+        auto& io = ImGui::GetIO();
+        io.AddMousePosEvent(mouse.x, mouse.y);
+        io.AddMouseButtonEvent(ImGuiMouseButton_Left, down);
+        Split split;
+        context.frame([&] {
+            beginNavPane("nav", width, PANE_HEIGHT);
+            endNavPane();
+            split.drawn = paneSplitter("split", width, SPLIT_MIN, SPLIT_MAX, PANE_HEIGHT, draggable);
+            split.box = ImRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+            split.contentLeft = ImGui::GetCursorScreenPos().x;
+            beginContentPane("content", PANE_HEIGHT);
+            endContentPane();
+        });
+        return split;
+    }
+}
+
+TEST_CASE("Controls panes: a splitter drags the navigation pane's width by the cursor's travel, within its limits")
+{
+    const TestContext context;
+    ImGui::GetIO().ConfigInputTrickleEventQueue = false;
+    const auto first = drawSplit(context, NAV_WIDTH, true, ImVec2(-100.0f, -100.0f), false);
+    CHECK(common::fEqual(first.box.GetWidth(), get().theme().space4));
+    const ImVec2 at = first.box.GetCenter();
+
+    auto split = drawSplit(context, NAV_WIDTH, true, at, true);
+    CHECK(common::fEqual(split.drawn.width, NAV_WIDTH));
+    split = drawSplit(context, split.drawn.width, true, ImVec2(at.x + 80.0f, at.y), true);
+    CHECK(common::fEqual(split.drawn.width, NAV_WIDTH + 80.0f));
+    CHECK_FALSE(split.drawn.released);
+    split = drawSplit(context, split.drawn.width, true, ImVec2(at.x - 300.0f, at.y), true);
+    CHECK(common::fEqual(split.drawn.width, SPLIT_MIN));
+    split = drawSplit(context, split.drawn.width, true, ImVec2(at.x + 400.0f, at.y), true);
+    CHECK(common::fEqual(split.drawn.width, SPLIT_MAX));
+
+    split = drawSplit(context, split.drawn.width, true, ImVec2(at.x + 400.0f, at.y), false);
+    CHECK(split.drawn.released);
+    CHECK(common::fEqual(split.drawn.width, SPLIT_MAX));
+    split = drawSplit(context, split.drawn.width, true, ImVec2(at.x + 400.0f, at.y), false);
+    CHECK_FALSE(split.drawn.released);
+}
+
+TEST_CASE("Controls panes: a splitter that is not draggable is the gap between the panes, and keeps the width")
+{
+    const TestContext context;
+    ImGui::GetIO().ConfigInputTrickleEventQueue = false;
+    const auto first = drawSplit(context, NAV_WIDTH, false, ImVec2(-100.0f, -100.0f), false);
+    CHECK(common::fEqual(first.contentLeft - first.box.Min.x, get().theme().space4));
+    const ImVec2 at = first.box.GetCenter();
+
+    drawSplit(context, NAV_WIDTH, false, at, true);
+    const auto split = drawSplit(context, NAV_WIDTH, false, ImVec2(at.x + 80.0f, at.y), true);
+    CHECK(common::fEqual(split.drawn.width, NAV_WIDTH));
+    CHECK_FALSE(split.drawn.released);
+}
