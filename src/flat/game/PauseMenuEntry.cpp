@@ -73,8 +73,8 @@ namespace f4cf::game
     }
 
     /**
-     * Adds the entry's listeners to the pause menu's movie as it opens. MCM sends a pause menu's opening of its own with no
-     * menu, which is passed by.
+     * Adds the entry's listeners to the pause menu's movie as it opens. A mod's own pause menu opening (MCM's, a config
+     * save's) can come while the pause menu is open, or with none: attach() passes both by.
      */
     RE::BSEventNotifyControl PauseMenuEntry::OpenSink::ProcessEvent(const RE::MenuOpenCloseEvent& event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*)
     {
@@ -85,8 +85,9 @@ namespace f4cf::game
     }
 
     /**
-     * Adds the listeners to the open pause menu's movie: on each frame of its root, and on a press of a row of its lists,
-     * which bubbles to its menu clip.
+     * Adds the listeners to the open pause menu's movie once: on each frame of its root, and on a press of a row of its
+     * lists, which bubbles to its menu clip. A member on the root named from the entry's index marks the movie as taken,
+     * so a second opening event for the same movie adds no second pair, which would call the mod twice for one press.
      */
     void PauseMenuEntry::attach()
     {
@@ -98,13 +99,19 @@ namespace f4cf::game
         auto* movie = menu->uiMovie.get();
         GFx::Value root;
         GFx::Value menuClip;
-        if (!movie->GetVariable(&root, "root") || !movie->GetVariable(&menuClip, MENU_PATH) || !menuClip.IsObject()) {
+        if (!movie->GetVariable(&root, "root") || !root.IsObject() || !movie->GetVariable(&menuClip, MENU_PATH) || !menuClip.IsObject()) {
             logger::warn("The pause menu has no {}: no entry '{}'", MENU_PATH, _text);
+            return;
+        }
+        const auto mark = std::format("f4cfPauseEntry_{}", _index);
+        if (root.HasMember(mark)) {
             return;
         }
         if (!addScaleformEventListener(movie, root, "enterFrame", &_frameHandler) || !addScaleformEventListener(movie, menuClip, "BSScrollingList::itemPress", &_pressHandler)) {
             logger::warn("The pause menu took no listener: no entry '{}'", _text);
+            return;
         }
+        root.SetMember(mark, GFx::Value(true));
     }
 
     /**
