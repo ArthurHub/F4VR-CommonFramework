@@ -29,4 +29,16 @@ namespace f4cf::imgui::internal
     };
 
     std::optional<CursorHit> canvasUnderCursor(std::span<const ScreenRect> canvases, float x, float y);
+
+    /**
+     * A point on the screen, in its pixels from its top left.
+     */
+    struct ScreenPoint
+    {
+        float x = 0.0f;
+        float y = 0.0f;
+    };
+
+    ScreenPoint cursorFromStick(ScreenPoint cursor, float stickX, float stickY, float deltaSeconds, const ScreenRect& bounds, float screensPerSecond);
+    float wheelFromStick(float stickX, float stickY, float deltaSeconds, float linesPerSecond);
 }

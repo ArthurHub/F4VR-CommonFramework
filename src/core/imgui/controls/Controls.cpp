@@ -243,8 +243,8 @@ namespace f4cf::imgui::controls
     }
 
     /**
-     * Reads the thumbstick of the hand that points, before the frame: how far it is pushed to a side (InputSource). None
-     * on flat.
+     * Reads the thumbstick of the hand that points, or on flat the gamepad's left stick, before the frame: how far it is
+     * pushed to a side (InputSource).
      */
     void Controls::updateInput()
     {

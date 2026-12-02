@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <atomic>
 #include <cstdint>
 #include <mutex>
@@ -10,9 +11,12 @@
 namespace f4cf::game
 {
     /**
-     * Flat: the keys and mouse buttons pressed in the game's input queue, read before anything stops them, so a mod's key
-     * is seen while an ImGui canvas takes the input as well. Codes are F4SE's: a key's virtual-key code (0x79 F10, 0x1B
-     * Escape), a mouse button 256 and up, the wheel 264 up and 265 down. Gamepad buttons are not read.
+     * Flat: the keys, mouse buttons and gamepad buttons pressed in the game's input queue, read before anything stops them,
+     * so a mod's key is seen while an ImGui canvas takes the input as well. Codes are F4SE's: a key's virtual-key code
+     * (0x79 F10, 0x1B Escape), a mouse button 256 and up, the wheel 264 up and 265 down, and a gamepad button 266 and up
+     * (`GAMEPAD_BUTTON_OFFSET`), in F4SE's order: the D-pad's up, down, left and right, Start, Back, the left and right
+     * sticks' presses, LB, RB, A, B, X, Y, LT and RT (281). A stick's push is not a button: `thumbstick` is where each
+     * stick is pushed now.
      *
      *     if (game::GameInput::get().wasPressed(0x79)) { toggleMenu(); }
      *     for (const auto& press : game::GameInput::get().pressedKeys()) { bindKey(press.keyCode, press.modifiers); }
@@ -31,6 +35,13 @@ namespace f4cf::game
         static constexpr std::uint32_t WHEEL_UP = 264;
         static constexpr std::uint32_t WHEEL_DOWN = 265;
 
+        // a gamepad button's code is this plus its place in F4SE's order: 0 the D-pad's up, 10 A, 15 RT
+        static constexpr std::uint32_t GAMEPAD_BUTTON_OFFSET = 266;
+        static constexpr std::uint32_t GAMEPAD_BUTTONS = 16;
+        static constexpr std::uint32_t GAMEPAD_A = 276;
+        static constexpr std::uint32_t GAMEPAD_B = 277;
+        static constexpr std::uint32_t GAMEPAD_RT = 281;
+
         // the keys held with a press, as bits of `KeyPress::modifiers`: MCM's bits of a hotkey's modifiers
         static constexpr std::uint32_t MODIFIER_SHIFT = 1 << 0;
         static constexpr std::uint32_t MODIFIER_CONTROL = 1 << 1;
@@ -45,8 +56,18 @@ namespace f4cf::game
             std::uint32_t modifiers = 0;
         };
 
+        /**
+         * Where a gamepad's stick is pushed, each axis from -1 to 1: right and up are positive.
+         */
+        struct StickPush
+        {
+            float x = 0.0f;
+            float y = 0.0f;
+        };
+
         bool wasPressed(std::uint32_t keyCode) const;
         std::vector<KeyPress> pressedKeys() const;
+        StickPush thumbstick(bool left) const;
 
         // Internal: a button going down or up in the queue, with the modifiers held as it went down.
         struct ButtonEdge
@@ -91,6 +112,9 @@ namespace f4cf::game
         mutable std::mutex _lock;
         std::vector<ButtonEdge> _pendingEdges;
         std::vector<ButtonEdge> _frameEdges;
+
+        // the left and right sticks' last push in the queue: the game sends one as it changes
+        std::array<StickPush, 2> _sticks{};
 
         // the events read last, by their address and time code, so each is read once: the receivers read the same queue,
         // and the game reuses an event's place for a later event, with its own time code

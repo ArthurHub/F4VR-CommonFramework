@@ -135,6 +135,12 @@ content is written as on VR.
 - **What a canvas takes:** the cursor's place on the canvas under it (the one drawn last where canvases
   overlap), the left, right and middle buttons, the wheel, and the keys and typed text of the game's window.
   A press stays on its canvas until the button is released, so a slider drags past its edge.
+- **The gamepad:** the right stick moves the game's cursor, as the mouse does, by the game's own
+  `MenuCursor::SetCursorPos`, faster the further it is pushed; the left stick scrolls what the cursor is on, as VR's
+  thumbstick does, and its push to a side steps the slider or choice under the cursor; A and RT are the left button. `imgui::setGamepadCursor({ cursorSpeed, scrollSpeed })`
+  (`flat/imgui/GamepadCursor.h`) sets the speeds at a full push: 0.8 of the screen's height a second and 50 lines a
+  second unless a mod sets them. The game moves no cursor by a stick, as the queue's sticks are stopped. B is the
+  mod's to read, as Esc is: `GameInput::GAMEPAD_B`.
 - **What the game loses:** every button, typed character and thumbstick in its input queue is stopped while a
   canvas takes the input: no movement, no shooting, no Pip-Boy or console. A key pressed then stays stopped
   until it is released, so the game never sees only its release. Mouse moves go on, as they move the cursor.

@@ -165,7 +165,8 @@ controls::drawSlider(id, right, top, row, edit.value, range, controls::Tone::Nor
   so a store writes once. A pull on the grab itself does not move it.
 - **A step arrow** steps as it is pulled, again after 0.4 s and then faster while it is held on the arrow.
 - **The thumbstick** of the pointing hand steps the slider whose row the ray is on, once the ray is there 0.3 s. A
-  push that began with the ray elsewhere steps nothing until it is let go. The framework's layer reads it each frame:
+  push that began with the ray elsewhere steps nothing until it is let go. On flat the gamepad's left stick does the
+  same for the cursor. The framework's layer reads it each frame:
   the mod passes nothing.
 - **`edit.pulse`** says the hand gets its feedback: a pull took hold of the slider, or a step changed it. The caller
   plays it, with its own other press feedback.

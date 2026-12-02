@@ -2,12 +2,14 @@
 
 #include <array>
 #include <cfloat>
+#include <cmath>
 #include <format>
 #include <string>
 
 #include <imgui.h>
 
 #include "CanvasWindow.h"
+#include "GamepadCursor.h"
 #include "ImGuiCursorLogic.h"
 #include "core/ModBase.h"
 #include "core/imgui/ImGuiCanvas.h"
@@ -16,8 +18,8 @@
 #include "flat/game/HiddenMenu.h"
 
 // Flat's side of the input source, built for flat only: the game's cursor, the mouse buttons and wheel from the game's
-// input queue, and a menu of the framework's own that shows the cursor while a canvas takes input. VR's is
-// InputSourceVR.cpp.
+// input queue, the gamepad moving the cursor, clicking and scrolling, and a menu of the framework's own that shows the
+// cursor while a canvas takes input. VR's is InputSourceVR.cpp.
 namespace f4cf::imgui::internal
 {
     namespace
@@ -192,26 +194,32 @@ namespace f4cf::imgui::internal
             }
 
             /**
-             * Give ImGui the cursor on the canvas under it, the mouse buttons that went down or up, and the wheel. While
-             * the canvases take no input, the cursor is on none and every button is up.
+             * Give ImGui the cursor on the canvas under it, the mouse buttons that went down or up, and the wheel. The
+             * gamepad's right stick moves the cursor, its left one turns the wheel, and its A and RT are the left button,
+             * down while either is. While the canvases take no input, the cursor is on none and every button is up.
              */
-            void update(const std::vector<PointerTarget>& targets, const bool takesInput)
+            void update(const std::vector<PointerTarget>& targets, const bool takesInput, const float deltaSeconds)
             {
                 if (!takesInput) {
                     release();
                     return;
                 }
                 auto& io = ImGui::GetIO();
+                auto* const cursor = RE::MenuCursor::GetSingleton();
+                moveByStick(cursor, deltaSeconds);
+                const auto leftStick = GameInput::get().thumbstick(true);
+                _wheel += wheelFromStick(leftStick.x, leftStick.y, deltaSeconds, _gamepad.scrollSpeed);
 
                 for (const auto& edge : GameInput::get().edges()) {
                     if (edge.keyCode == GameInput::WHEEL_UP || edge.keyCode == GameInput::WHEEL_DOWN) {
                         _wheel += edge.down ? (edge.keyCode == GameInput::WHEEL_UP ? 1.0f : -1.0f) : 0.0f;
                     } else if (edge.keyCode >= GameInput::MOUSE_BUTTON_OFFSET && edge.keyCode < GameInput::MOUSE_BUTTON_OFFSET + MOUSE_BUTTONS) {
                         _pendingEdges.push_back({ .button = static_cast<int>(edge.keyCode - GameInput::MOUSE_BUTTON_OFFSET), .down = edge.down });
+                    } else if (edge.keyCode == GameInput::GAMEPAD_A || edge.keyCode == GameInput::GAMEPAD_RT) {
+                        padClick(edge.keyCode == GameInput::GAMEPAD_A ? PAD_CLICK_A : PAD_CLICK_RT, edge.down);
                     }
                 }
 
-                const auto* cursor = RE::MenuCursor::GetSingleton();
                 const float x = cursor ? static_cast<float>(cursor->cursorPosX) : -FLT_MAX;
                 const float y = cursor ? static_cast<float>(cursor->cursorPosY) : -FLT_MAX;
                 const PointerTarget* on = canvasAt(targets, x, y);
@@ -249,6 +257,7 @@ namespace f4cf::imgui::internal
             void release()
             {
                 _pendingEdges.clear();
+                _padClicks = 0;
                 _wheel = 0.0f;
                 _pressCanvas = nullptr;
                 auto* io = ImGui::GetCurrentContext() ? &ImGui::GetIO() : nullptr;
@@ -262,6 +271,19 @@ namespace f4cf::imgui::internal
                     io->AddMousePosEvent(-FLT_MAX, -FLT_MAX);
                 }
                 _onCanvas = false;
+            }
+
+            /**
+             * Whether the cursor is on a canvas that takes the input.
+             */
+            bool isOnCanvas() const
+            {
+                return _onCanvas;
+            }
+
+            void setGamepad(const GamepadCursor& gamepad)
+            {
+                _gamepad = gamepad;
             }
 
             void onCanvasRemoved(const Canvas* canvas)
@@ -279,6 +301,48 @@ namespace f4cf::imgui::internal
             };
 
             CursorInput() = default;
+
+            // the gamepad's buttons that are the left button, as bits of `_padClicks`
+            static constexpr std::uint8_t PAD_CLICK_A = 1 << 0;
+            static constexpr std::uint8_t PAD_CLICK_RT = 1 << 1;
+
+            /**
+             * A gamepad button that is the left button went down or up: the button goes down with the first of them and up
+             * with the last, so letting go of one while the other is held does not end a drag.
+             */
+            void padClick(const std::uint8_t button, const bool down)
+            {
+                const bool wasDown = _padClicks != 0;
+                _padClicks = down ? (_padClicks | button) : (_padClicks & ~button);
+                if (wasDown != (_padClicks != 0)) {
+                    _pendingEdges.push_back({ .button = 0, .down = !wasDown });
+                }
+            }
+
+            /**
+             * Move the game's cursor by the gamepad's right stick, as the mouse does. The place is kept to a fraction of a pixel, as a slow
+             * push moves less than one a frame, and follows the cursor once the mouse moved it.
+             */
+            void moveByStick(RE::MenuCursor* cursor, const float deltaSeconds)
+            {
+                const auto push = GameInput::get().thumbstick(false);
+                if (!cursor || cursor->maxCursorX <= cursor->minCursorX || cursor->maxCursorY <= cursor->minCursorY) {
+                    return;
+                }
+                if (std::lround(_stickCursor.x) != cursor->cursorPosX || std::lround(_stickCursor.y) != cursor->cursorPosY) {
+                    _stickCursor = { .x = static_cast<float>(cursor->cursorPosX), .y = static_cast<float>(cursor->cursorPosY) };
+                }
+                const ScreenRect bounds{ .left = static_cast<float>(cursor->minCursorX),
+                    .top = static_cast<float>(cursor->minCursorY),
+                    .width = static_cast<float>(cursor->maxCursorX - cursor->minCursorX),
+                    .height = static_cast<float>(cursor->maxCursorY - cursor->minCursorY) };
+                _stickCursor = cursorFromStick(_stickCursor, push.x, push.y, deltaSeconds, bounds, _gamepad.cursorSpeed);
+                const auto x = static_cast<std::int32_t>(std::lround(_stickCursor.x));
+                const auto y = static_cast<std::int32_t>(std::lround(_stickCursor.y));
+                if (x != cursor->cursorPosX || y != cursor->cursorPosY) {
+                    cursor->SetCursorPos(x, y);
+                }
+            }
 
             /**
              * The canvas the cursor is on, of the interactive ones shown: the one a press began on while a button is held,
@@ -325,6 +389,11 @@ namespace f4cf::imgui::internal
             float _wheel = 0.0f;
             const Canvas* _pressCanvas = nullptr;
             bool _onCanvas = false;
+            // where the right stick has put the cursor, to a fraction of a pixel
+            ScreenPoint _stickCursor;
+            GamepadCursor _gamepad;
+            // the gamepad's buttons that hold the left button down
+            std::uint8_t _padClicks = 0;
         };
     }
 
@@ -342,7 +411,7 @@ namespace f4cf::imgui::internal
      * it is open with no menu that takes input above it, the canvases take the input. The game's queue is stopped and the
      * window's keys reach ImGui from then on, and the cursor and the mouse are given to ImGui.
      */
-    void InputSource::update(const std::vector<PointerTarget>& targets, float)
+    void InputSource::update(const std::vector<PointerTarget>& targets, const float deltaSeconds)
     {
         // Not under a loading screen, which closes every menu: the input menu would show the cursor over it, and the
         // canvases with it.
@@ -366,7 +435,7 @@ namespace f4cf::imgui::internal
         GameInput::get().setStopping(takesInput);
         // Escape is the mod's Back, read from the queue
         WindowKeys::get().setTakingKeys(takesInput, false);
-        CursorInput::get().update(targets, takesInput);
+        CursorInput::get().update(targets, takesInput, deltaSeconds);
     }
 
     void InputSource::setWanted(bool)
@@ -393,10 +462,26 @@ namespace f4cf::imgui::internal
     {}
 
     /**
-     * None: flat has no thumbstick.
+     * How far the gamepad's left stick is pushed to a side, which steps the slider or the choice under the cursor, as VR's
+     * thumbstick does. None while the cursor is on no canvas, and none for a push that is more up or down, which scrolls.
      */
     float InputSource::thumbstickSide() const
     {
-        return 0.0f;
+        if (!CursorInput::get().isOnCanvas()) {
+            return 0.0f;
+        }
+        const auto push = GameInput::get().thumbstick(true);
+        return std::abs(push.x) > std::abs(push.y) ? push.x : 0.0f;
+    }
+}
+
+namespace f4cf::imgui
+{
+    /**
+     * How fast the gamepad's sticks move the cursor and scroll, from the next frame. Game thread.
+     */
+    void setGamepadCursor(const GamepadCursor& gamepad)
+    {
+        internal::CursorInput::get().setGamepad(gamepad);
     }
 }

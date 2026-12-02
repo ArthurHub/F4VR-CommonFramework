@@ -23,8 +23,9 @@ namespace f4cf::game
         constexpr std::uint32_t WHEEL_DOWN_ID = 0x900;
 
         /**
-         * F4SE's code of a key or mouse button event: the key's code as the game has it, a mouse button's after the keys,
-         * then the wheel's. None for a gamepad's, or an id F4SE has no code for.
+         * F4SE's code of a key, mouse or gamepad button event: the key's code as the game has it, a mouse button's after
+         * the keys, then the wheel's, then a gamepad button's, by F4SE's map. None for an id
+         * F4SE has no code for.
          */
         std::optional<std::uint32_t> keyCodeOf(const RE::ButtonEvent& button)
         {
@@ -43,6 +44,11 @@ namespace f4cf::game
                     return GameInput::WHEEL_DOWN;
                 }
                 return id < MOUSE_BUTTONS ? std::optional(id + GameInput::MOUSE_BUTTON_OFFSET) : std::nullopt;
+            case RE::INPUT_DEVICE::kGamepad: {
+                // an XInput button's mask, or a PlayStation pad's, which F4SE's map reads by the game's type of pad
+                const auto code = F4SE::InputMap::GamepadMaskToKeycode(id);
+                return code < F4SE::InputMap::kMaxMacros ? std::optional(code) : std::nullopt;
+            }
             default:
                 return std::nullopt;
             }
@@ -111,6 +117,16 @@ namespace f4cf::game
     }
 
     /**
+     * Where the left or right stick of the gamepad is pushed now, by the last push the queue had: the game sends one as
+     * it changes, also while the queue is stopped. None once the gamepad is disconnected.
+     */
+    GameInput::StickPush GameInput::thumbstick(const bool left) const
+    {
+        std::lock_guard lock(_lock);
+        return _sticks[left ? 0 : 1];
+    }
+
+    /**
      * Read the game's input queue from now on, once the game has loaded: the processing of MenuControls, PlayerControls
      * and PlayerCamera is swapped in their vtables for ours, which reads the queue and calls on to it. Each reads the same
      * queue, and any one may not run in a frame, so all three are hooked and an event is read once. Never restored.
@@ -174,8 +190,8 @@ namespace f4cf::game
     }
 
     /**
-     * Note the keys and mouse buttons that go down or up in the queue, and stop the events a canvas takes, each event
-     * once: the stop stays on the event, and every receiver and menu skips a stopped event.
+     * Note the keys and mouse buttons that go down or up in the queue and where the gamepad's sticks are pushed, and stop
+     * the events a canvas takes, each event once: the stop stays on the event, and every receiver and menu skips a stopped event.
      */
     void GameInput::read(const RE::InputEvent* queueHead)
     {
@@ -193,6 +209,12 @@ namespace f4cf::game
 
             if (stop(*event, stopping)) {
                 event->handled = RE::InputEvent::HANDLED_RESULT::kStop;
+            }
+
+            if (const auto* stick = event->As<RE::ThumbstickEvent>(); stick && stick->device == RE::INPUT_DEVICE::kGamepad) {
+                _sticks[stick->idCode == RE::ThumbstickEvent::kLeft ? 0 : 1] = { .x = stick->xValue, .y = stick->yValue };
+            } else if (const auto* connect = event->As<RE::DeviceConnectEvent>(); connect && connect->device == RE::INPUT_DEVICE::kGamepad && !connect->connected) {
+                _sticks = {};
             }
 
             const auto* button = event->As<RE::ButtonEvent>();

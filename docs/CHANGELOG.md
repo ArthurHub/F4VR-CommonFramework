@@ -159,11 +159,12 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   canvas the theme's panel look, as `panelStyle` gives a VR panel. `CANVAS_PIXELS_PER_UNIT` moves to
   `core/imgui/ImGuiCanvas.h`.
 - **ImGui input on flat**: an interactive canvas takes the game's cursor, the mouse buttons and wheel and the keys
-  and typed text, while a menu of the framework's own, `F4CF_<mod name>_Input`, shows the cursor and the game's input
+  and typed text, and a gamepad's right stick moves the cursor, its left one scrolls and steps a slider, and its A and RT click, at the speeds
+  of `imgui::setGamepadCursor`, while a menu of the framework's own, `F4CF_<mod name>_Input`, shows the cursor and the game's input
   queue is stopped for the player, unpaused ([imgui README](../src/core/imgui/README.md#input-on-flat)).
-  `game::GameInput::get().wasPressed` is a key or mouse button pressed in the queue, by F4SE's code, for a mod's own
+  `game::GameInput::get().wasPressed` is a key, mouse or gamepad button pressed in the queue, by F4SE's code, for a mod's own
   keys and for Esc as Back, and `pressedKeys()` each press with the Shift, Ctrl and Alt held, for a key the player
-  binds, in MCM's bits. On both runtimes the game window's keys reach ImGui only while a canvas takes input.
+  binds, in MCM's bits, and `thumbstick(left)` where a stick is pushed. On both runtimes the game window's keys reach ImGui only while a canvas takes input.
 - **The configs' folder on flat**: a flat build's configs are in `Documents\My Games\Fallout4\Mods_Config`, VR's stay
   in `My Games\Fallout4VR`. `MY_GAMES_PATH` (`core/config/ConfigBase.h`) is the build's game's folder of `My Games`, named
   by `MY_GAMES_FOLDER`, for a mod's other files there.
