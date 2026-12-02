@@ -159,4 +159,15 @@ Modding is built on the community — this wouldn't exist without others' public
 
 ## License
 
-[GPL-3.0-or-later](LICENSE) © 2025 Arthur T
+[GPL-3.0-or-later](LICENSE) WITH [Modding Exception AND GPL-3.0 Linking Exception (with Corresponding Source)](EXCEPTIONS.md)
+© 2025 Arthur T. Specifically, the Modded Code is Fallout 4 VR, and the Modding Libraries are
+[F4SEVR](https://f4se.silverlock.org/) and Windows. [CommonLibF4VR](https://github.com/ArthurHub/CommonLibF4VR)
+is under the same terms since its 2.0.0.
+
+The exceptions cover interoperation with the game, not mod code: a mod that links the framework forms a
+combined work with it, so it must itself be licensed under the GPL-3.0-or-later (or a GPL-compatible
+license), and its source released with its binaries. [`mod-template/`](mod-template/) ships under these
+terms.
+
+Every mod binary carries the framework's license notice with its version, and writes it to the debugger
+output (DebugView) when F4SE loads the mod.

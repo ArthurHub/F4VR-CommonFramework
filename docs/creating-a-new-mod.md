@@ -56,6 +56,9 @@ You now have a complete mod that builds. It came with:
   `data/config/`, and basic checks, on each commit. `.github/workflows/` runs them on GitHub and commits
   the fixes, and builds and tests Release, on each push and pull request to `main`.
 - **`CLAUDE.md`:** guidance for Claude Code. Fill in its TODOs as the mod grows, or delete it.
+- **`LICENSE` and `EXCEPTIONS.md`:** GPL-3.0-or-later with the Modding Exception, the framework's terms. The
+  framework and CommonLibF4VR are linked into the DLL, so the mod stays GPL-compatible and releases its
+  source with its binaries ([License](../README.md#license)). Keep both files.
 
 ## 3. Rename `MyMod`
 

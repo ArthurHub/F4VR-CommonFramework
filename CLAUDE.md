@@ -47,6 +47,8 @@ change there reaches every mod.
   CRLF, `T* p`) and runs the repo's checks. After cloning, `pre-commit install` once.
 - Vendored verbatim, so never edited or reformatted: `src/devbench/DevBenchAPI.h/.cpp` and
   `src/modsconfig/ModsConfigFO4Api.h`.
+- License: GPL-3.0-or-later with the Modding Exception ([`EXCEPTIONS.md`](EXCEPTIONS.md)). Code or a
+  library added here, vendored or from vcpkg, is under a GPL-compatible license, since a mod links it into its DLL.
 - The binding prompt icons in `mod-template/data/mod/Textures/MyMod/f4cf/bindings/` are drawn by
   `tools/gen_binding_icons.py` (Pillow and NumPy): change the script and run it, never the icons.
 

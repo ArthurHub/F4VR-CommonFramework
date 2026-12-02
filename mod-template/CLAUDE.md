@@ -90,6 +90,10 @@ The framework's [CLAUDE.md](external/F4VR-CommonFramework/CLAUDE.md) maps its su
 | The mod's devbench tool (drive and inspect the running game): keep its description and `state` current as features land | `src/devbench/README.md` |
 | The mod's page in Mods Config FO4 VR                         | `src/modsconfig/README.md`                          |
 
+## License
+
+GPL-3.0-or-later with the Modding Exception (`LICENSE`, `EXCEPTIONS.md`), the framework's terms: the framework and CommonLibF4VR are linked into the DLL. Code or a library added to the mod is under a GPL-compatible license.
+
 ## Dependencies
 
 `vcpkg.json` lists them. Its `builtin-baseline` is the framework's, `5cd4931b18d49c77074703cf293a7837ac7506fa`, which CommonLibF4 builds with: keep it, unless CommonLibF4 is verified to build with the new one.

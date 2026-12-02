@@ -85,5 +85,11 @@ TODO: link your issue tracker / Nexus posts / Discord.
 
 ## License
 
-TODO: state your license. This template ships under [GPL-3.0-or-later](LICENSE) — keep it or replace
-`LICENSE` with your own.
+[GPL-3.0-or-later](LICENSE) WITH [Modding Exception AND GPL-3.0 Linking Exception (with Corresponding Source)](EXCEPTIONS.md).
+Specifically, the Modded Code is Fallout 4 VR, and the Modding Libraries are [F4SEVR](https://f4se.silverlock.org/)
+and Windows.
+
+TODO: confirm your license. These are the framework's terms: the framework and CommonLibF4VR are linked into
+the mod's DLL, so the mod stays under the GPL-3.0-or-later (or a GPL-compatible license), with its source
+released with its binaries. Keep `EXCEPTIONS.md` beside `LICENSE`: it is what lets a GPL mod link with the
+game and F4SEVR.

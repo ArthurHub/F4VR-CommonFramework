@@ -7,6 +7,16 @@ and tooling tweaks are left to the git history.
 Versions follow `set(VERSION ...)` in the root [`CMakeLists.txt`](../CMakeLists.txt). While the
 major version is `0`, a minor bump may break the API; the **Upgrading** notes say what to change.
 
+## 0.8.0 — unreleased
+
+- **License: GPL-3.0-or-later with the Modding Exception and the GPL-3.0 Linking Exception** ([`EXCEPTIONS.md`](../EXCEPTIONS.md)),
+  for the framework and `mod-template/`. The exceptions let a GPL mod link with Fallout 4 VR, F4SEVR and Windows; they
+  don't cover mod code, so a mod that links the framework stays GPL-compatible and releases its source with its
+  binaries ([License](../README.md#license)). **CommonLibF4VR 2.0.0** is relicensed from MIT to the same terms.
+  Every mod binary carries both license notices with their versions, and writes them to the debugger output
+  (DebugView) when the mod loads. **Upgrading:** copy `mod-template/EXCEPTIONS.md` beside the mod's `LICENSE`,
+  and its README's License section into the mod's README.
+
 ## 0.7.0 — 2026-11-26
 
 - **One theme for a mod's look**: `imgui::Theme` holds the colors by role, the sizes, the font sizes, the spacing

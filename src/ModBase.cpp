@@ -32,6 +32,12 @@ namespace f4cf
     namespace
     {
         /**
+         * The license notice carried by every mod binary that links the framework, found with `strings` or a disassembler.
+         * F4SE plugin load passes it to OutputDebugStringA: referenced code keeps it, where /OPT:REF would strip an unused constant.
+         */
+        constexpr auto LICENSE_NOTICE = "F4VR-CommonFramework " F4CF_VERSION " (statically linked) is licensed under GPL-3.0-or-later with a Modding Exception.";
+
+        /**
          * Opens the VR UI dev layout's file with Windows' default handler for it, on the desktop. The file is
          * there only once the dev layout is on and a VR UI has been shown since, so a press before then says so.
          */
@@ -152,6 +158,8 @@ namespace f4cf
      */
     bool ModBase::onF4SEPluginLoad(const F4SE::LoadInterface* f4se)
     {
+        OutputDebugStringA(LICENSE_NOTICE);
+
         bool success = false;
         CPPTRACE_TRY
         {
