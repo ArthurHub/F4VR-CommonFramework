@@ -9,6 +9,9 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## 0.8.0 — 2026-11-27
 
+- **A slider's own text**: `SliderText::format` writes a `labelledSlider`'s whole value text from the value shown,
+  also during a drag, as a time "21:14", in place of the number with its decimals and unit
+  ([controls README](../src/imgui/controls/README.md#controls-with-their-label)).
 - **A second button on an action's row**: `ActionAmount::secondText` puts a second button before a plain
   `labelledAction`'s, as Discover before Go; a press on it is its own (`ActionPressed::second`, the ray on it
   `onSecond`); a press anywhere else on the row is still the main button's, or with `ActionAmount::wholeRow` off

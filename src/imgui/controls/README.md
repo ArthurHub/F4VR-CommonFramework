@@ -338,6 +338,9 @@ their own between the edit and the draw, as a pending value, builds them from th
   ends (or as it is typed, `live`). `labelledButton` returns its press: the whole row presses it.
 - **The ID** is the label's, or the `key`'s, in ImGui's ID stack, so two rows of one label need a key or `ImGui::PushID`. The row is the last
   item: `ImGui::IsItemHovered()` says the ray is on it, as for a help line.
+- **`labelledSlider`'s text** is the value with `SliderText`'s `decimals` and its `unit`, or the whole text its
+  `format` writes, as a time "21:14" or a stop's value for a slider over a list's places. It is written each frame
+  from the value shown, so a drag shows it before it is let go, and goes to the detail size where it is too wide.
 - **`labelledDropdown`** takes the list's `ListExtras` (each option's count in `details`, `leads`, a rule), shows the
   chosen option's detail in its closed box and its text without the leading spaces that indent it in the list, and
   writes the option the ray is on in the open list to `pointed`, where given, for a help line.

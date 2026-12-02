@@ -50,12 +50,15 @@ namespace f4cf::imgui::controls
 
     /**
      * How a labelled slider says its value: with this many decimals, and its unit after the number as it is given, as
-     * "%" or " cm".
+     * "%" or " cm"; or as `format` writes it, as a time "21:14", the decimals and the unit then unused.
      */
     struct SliderText
     {
         int decimals = 0;
         std::string_view unit;
+
+        // the value's whole text, written each frame from the value shown, which follows a drag before it is let go
+        std::function<std::string(float value)> format;
     };
 
     // the seconds a press is held on an action's button before it types an exact amount

@@ -198,6 +198,33 @@ TEST_CASE("Controls labelled: a slider's drag writes as it is let go, on a step 
     CHECK(common::fEqual(value, std::round(value)));
 }
 
+TEST_CASE("Controls labelled: a slider's format writes its text from the value shown, which follows a drag")
+{
+    TestContext context;
+    float value = 0.0f;
+    std::vector<float> formatted;
+    const SliderText text{ .format = [&](const float shown) {
+        formatted.push_back(shown);
+        return std::format("{:02.0f}:00", shown);
+    } };
+    const auto rows = [&] {
+        labelledSlider("Hour", value, { .min = 0.0f, .max = 23.0f, .step = 1.0f }, text);
+    };
+    context.frame(rows);
+    REQUIRE_FALSE(formatted.empty());
+    CHECK(common::fEqual(formatted.back(), 0.0f));
+    const auto row = rowOf("Hour");
+    const float trackLeft = row.Max.x - CONTROL_COLUMN_WIDTH + 40.0f;
+    const float trackRight = row.Max.x - 104.0f - get().theme().space2 - 40.0f;
+    const float y = row.GetCenter().y;
+
+    context.frame(rows, ImVec2(trackLeft, y));
+    context.frame(rows, ImVec2(trackLeft, y), true);
+    context.frame(rows, ImVec2(trackRight, y), true);
+    CHECK(common::fEqual(value, 0.0f));
+    CHECK(formatted.back() > 10.0f);
+}
+
 TEST_CASE("Controls labelled: a stepper's press on its row goes to the next option, and from the last to the first")
 {
     TestContext context;

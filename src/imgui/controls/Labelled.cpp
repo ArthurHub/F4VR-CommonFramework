@@ -195,8 +195,8 @@ namespace f4cf::imgui::controls
     /**
      * A row of a slider at the cursor, with the box of its value, filling the column at its right: `sliderEdit` and
      * `drawSlider` in one. A drag is written as it is let go, and a step of an arrow or the thumbstick at once, each
-     * on a step of the range. The value's text has its decimals and its unit. Returns whether it changed, which it has
-     * written.
+     * on a step of the range. The value's text has its decimals and its unit, or is the text's `format`'s, in the
+     * detail size where it is too wide. Returns whether it changed, which it has written.
      */
     bool labelledSlider(const std::string_view label, float& value, const SliderRange& range, const SliderText& text, const Labelled& row)
     {
@@ -212,8 +212,8 @@ namespace f4cf::imgui::controls
             value = edit.value;
         }
         if (labelled.row.shown) {
-            auto number = std::format("{:.{}f}", edit.value, (std::max)(text.decimals, 0));
-            auto withUnit = number + std::string(text.unit);
+            auto number = text.format ? text.format(edit.value) : std::format("{:.{}f}", edit.value, (std::max)(text.decimals, 0));
+            auto withUnit = text.format ? number : number + std::string(text.unit);
             const auto shown = fitValueText(std::move(withUnit), std::move(number), layout);
             labelled.drawLabel(drawSlider(id, labelled.right, labelled.pos.y, sliderRow, edit.value, range, row.tone, shown, layout));
         }
