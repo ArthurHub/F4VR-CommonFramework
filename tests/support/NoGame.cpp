@@ -1,5 +1,5 @@
 // What a test executable linked with the framework has in place of the game and of a mod's plugin load:
-// F4VRCommon::test_no_game, which the framework's linked tests and a mod's link.
+// F4CF::test_no_game, which the framework's linked tests and a mod's link.
 
 // The framework's PCH, which Logger.h is written for; this object library has no PCH of its own
 #include "PCH.h"

@@ -1,15 +1,12 @@
 #pragma once
 
 #include "Resources.h"
-#include "common/CommonUtils.h"
-#include "config/ConfigBase.h"
-#include "f4vr/WandActivationSphere.h"
+#include "core/common/CommonUtils.h"
+#include "core/config/ConfigBase.h"
+#include "vr/game/WandActivationSphere.h"
 
 namespace my_mod
 {
-    static const auto BASE_MOD_PATH = BASE_PATH + "\\" + std::string(Version::PROJECT);
-    static const auto CONFIG_PATH = BASE_MOD_PATH + "\\" + std::string(Version::PROJECT) + ".toml";
-
     /**
      * The mod's config: data/config/MyMod.toml, embedded as the default and reloaded live from the user's copy.
      */
@@ -17,14 +14,14 @@ namespace my_mod
     {
     public:
         Config()
-            : ConfigBase(Version::PROJECT, CONFIG_PATH, IDR_CONFIG)
+            : ConfigBase(Version::PROJECT, IDR_CONFIG)
         {}
 
         // the values, read in loadConfigInternal with the same defaults
         float myConfigValue = 3.0f;
 
         // the head gesture: the offhand at the face and its trigger, read from [MyMod_HeadActivation]
-        f4vr::WandActivationConfig headActivation;
+        game::WandActivationConfig headActivation;
 
     protected:
         virtual void loadConfigInternal(const toml::table& config) override;

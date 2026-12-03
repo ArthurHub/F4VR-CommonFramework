@@ -1,0 +1,563 @@
+#include "ImGuiRenderer.h"
+
+#include <algorithm>
+#include <cstring>
+#include <format>
+#include <iterator>
+#include <memory>
+#include <mutex>
+#include <stdexcept>
+#include <utility>
+#include <vector>
+
+#include <d3d11.h>
+#include <d3dcompiler.h>
+#include <wrl/client.h>
+
+#include <imgui_impl_dx11.h>
+
+#include "ImGuiRuntime.h"
+#include "core/render/RenderUtils.h"
+
+namespace f4cf::imgui::internal
+{
+    namespace
+    {
+        /**
+         * One corner of a canvas quad, already in world space (the game thread resolved the
+         * placement) plus its spot in the atlas. Putting world coordinates in the vertex buffer
+         * rather than a per-quad model matrix means every canvas this frame draws in ONE call.
+         */
+        struct QuadVertex
+        {
+            float x;
+            float y;
+            float z;
+            float u;
+            float v;
+        };
+
+        constexpr UINT VERTICES_PER_QUAD = 6;
+
+        // a flat canvas is one quad, and a curved one is up to 90, for half of a cylinder
+        constexpr UINT MAX_QUADS = 256;
+        constexpr UINT MAX_QUAD_VERTICES = MAX_QUADS * VERTICES_PER_QUAD;
+
+        const char* K_QUAD_PIXEL_SHADER = R"(
+Texture2D atlas : register(t0);
+SamplerState atlasSampler : register(s0);
+
+struct PS_INPUT {
+    float4 pos : SV_POSITION;
+    float2 uv : TEXCOORD0;
+};
+
+float4 main(PS_INPUT input) : SV_Target {
+    return atlas.Sample(atlasSampler, input.uv);
+}
+)";
+
+        // An image of the content whose view decodes sRGB, drawn by ImGui's backend with this in place of
+        // its own pixel shader, which it matches but for the encoding. The canvas texture is not
+        // sRGB-encoded, so the sample is encoded back, or the image would come out darker than its file.
+        const char* K_SRGB_IMAGE_PIXEL_SHADER = R"(
+Texture2D image : register(t0);
+SamplerState imageSampler : register(s0);
+
+struct PS_INPUT {
+    float4 pos : SV_POSITION;
+    float4 col : COLOR0;
+    float2 uv : TEXCOORD0;
+};
+
+float3 linearToSrgb(float3 value) {
+    value = saturate(value);
+    return value <= 0.0031308 ? value * 12.92 : 1.055 * pow(max(value, 1.0e-6), 1.0 / 2.4) - 0.055;
+}
+
+float4 main(PS_INPUT input) : SV_Target {
+    float4 texel = image.Sample(imageSampler, input.uv);
+    return input.col * float4(linearToSrgb(texel.rgb), texel.a);
+}
+)";
+
+        using Microsoft::WRL::ComPtr;
+
+        bool compileShader(const char* source, const char* name, const char* target, ComPtr<ID3DBlob>& outBlob)
+        {
+            ComPtr<ID3DBlob> errorBlob;
+            const HRESULT hr = D3DCompile(source,
+                std::strlen(source),
+                name,
+                nullptr,
+                nullptr,
+                "main",
+                target,
+                D3DCOMPILE_ENABLE_STRICTNESS | D3DCOMPILE_PACK_MATRIX_COLUMN_MAJOR,
+                0,
+                outBlob.ReleaseAndGetAddressOf(),
+                errorBlob.GetAddressOf());
+            if (FAILED(hr)) {
+                if (errorBlob) {
+                    logger::error("{} compile failed: {}", name, static_cast<const char*>(errorBlob->GetBufferPointer()));
+                }
+                return false;
+            }
+            return true;
+        }
+
+        void appendQuad(std::vector<QuadVertex>& vertices, const CanvasQuad& quad)
+        {
+            const auto vertex = [](const RE::NiPoint3& p, const float u, const float v) {
+                return QuadVertex{ .x = p.x, .y = p.y, .z = p.z, .u = u, .v = v };
+            };
+            const QuadVertex topLeft = vertex(quad.topLeft, quad.u0, quad.v0);
+            const QuadVertex topRight = vertex(quad.topRight, quad.u1, quad.v0);
+            const QuadVertex bottomRight = vertex(quad.bottomRight, quad.u1, quad.v1);
+            const QuadVertex bottomLeft = vertex(quad.bottomLeft, quad.u0, quad.v1);
+            vertices.push_back(topLeft);
+            vertices.push_back(topRight);
+            vertices.push_back(bottomRight);
+            vertices.push_back(topLeft);
+            vertices.push_back(bottomRight);
+            vertices.push_back(bottomLeft);
+        }
+
+        /**
+         * The distance to the viewer of a pass's farthest quad, which orders the passes' composites.
+         */
+        float farthestQuad(const FramePass& pass)
+        {
+            float farthest = 0.0f;
+            for (const auto& quad : pass.quads) {
+                farthest = (std::max)(farthest, quad.viewerDistance);
+            }
+            return farthest;
+        }
+    }
+
+    Renderer& Renderer::get()
+    {
+        static Renderer instance;
+        return instance;
+    }
+
+    /**
+         * Have the target at the given size, in texture pixels: created the first time, and created again
+         * when the size changes, which it does for the dedicated canvas when the canvas changes its size.
+         * False when it cannot be created at that size, which is logged and not tried again until the size
+         * changes.
+         */
+    bool Renderer::ensureTarget(ID3D11Device* device, RenderTarget& target, const int width, const int height)
+    {
+        if (target.width == width && target.height == height) {
+            return target.srv != nullptr;
+        }
+        target = { .width = width, .height = height };
+
+        D3D11_TEXTURE2D_DESC desc{};
+        desc.Width = static_cast<UINT>(width);
+        desc.Height = static_cast<UINT>(height);
+        desc.MipLevels = 1;
+        desc.ArraySize = 1;
+        desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+        desc.SampleDesc.Count = 1;
+        desc.Usage = D3D11_USAGE_DEFAULT;
+        desc.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
+        if (FAILED(device->CreateTexture2D(&desc, nullptr, target.texture.GetAddressOf())) ||
+            FAILED(device->CreateRenderTargetView(target.texture.Get(), nullptr, target.rtv.GetAddressOf())) ||
+            FAILED(device->CreateShaderResourceView(target.texture.Get(), nullptr, target.srv.GetAddressOf()))) {
+            logger::error("ImGui canvas texture of {}x{} could not be created; its canvases are not drawn", width, height);
+            target = { .width = width, .height = height };
+            return false;
+        }
+        logger::info("ImGui canvas texture created ({}x{})", width, height);
+        return true;
+    }
+
+    Renderer::RenderTarget& Renderer::targetOf(const PassTarget target)
+    {
+        switch (target) {
+        case PassTarget::Dedicated:
+            return _dedicatedTarget;
+        case PassTarget::OwnContext:
+            return _ownContextTarget;
+        case PassTarget::Atlas:
+            break;
+        }
+        return _atlasTarget;
+    }
+
+    /**
+         * The pipeline that composites the canvases into the world. The textures they are rasterized into
+         * are created by the frames that draw into them, see ensureTarget.
+         */
+    bool Renderer::createDeviceObjects(ID3D11Device* device)
+    {
+        ComPtr<ID3DBlob> vsBlob;
+        if (!compileShader(quadVertexShader(), "F4CFImGuiQuadVS", "vs_5_0", vsBlob)) {
+            return false;
+        }
+        HRESULT hr = device->CreateVertexShader(vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(), nullptr, _quadVertexShader.GetAddressOf());
+        if (FAILED(hr)) {
+            return false;
+        }
+        const D3D11_INPUT_ELEMENT_DESC layoutDesc[] = {
+            { "POS", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D11_INPUT_PER_VERTEX_DATA, 0 },
+            { "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, 12, D3D11_INPUT_PER_VERTEX_DATA, 0 },
+        };
+        hr = device->CreateInputLayout(layoutDesc, 2, vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(), _quadInputLayout.GetAddressOf());
+        if (FAILED(hr)) {
+            return false;
+        }
+
+        ComPtr<ID3DBlob> psBlob;
+        if (!compileShader(K_QUAD_PIXEL_SHADER, "F4CFImGuiQuadPS", "ps_5_0", psBlob)) {
+            return false;
+        }
+        hr = device->CreatePixelShader(psBlob->GetBufferPointer(), psBlob->GetBufferSize(), nullptr, _quadPixelShader.GetAddressOf());
+        if (FAILED(hr)) {
+            return false;
+        }
+
+        if (!compileShader(K_SRGB_IMAGE_PIXEL_SHADER, "F4CFImGuiSrgbImagePS", "ps_5_0", psBlob)) {
+            return false;
+        }
+        hr = device->CreatePixelShader(psBlob->GetBufferPointer(), psBlob->GetBufferSize(), nullptr, _srgbImagePixelShader.GetAddressOf());
+        if (FAILED(hr)) {
+            return false;
+        }
+
+        D3D11_BUFFER_DESC vertexDesc{};
+        vertexDesc.Usage = D3D11_USAGE_DYNAMIC;
+        vertexDesc.ByteWidth = sizeof(QuadVertex) * MAX_QUAD_VERTICES;
+        vertexDesc.BindFlags = D3D11_BIND_VERTEX_BUFFER;
+        vertexDesc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+        if (FAILED(device->CreateBuffer(&vertexDesc, nullptr, _quadVertexBuffer.GetAddressOf()))) {
+            return false;
+        }
+
+        D3D11_SAMPLER_DESC samplerDesc{};
+        samplerDesc.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR;
+        samplerDesc.AddressU = D3D11_TEXTURE_ADDRESS_CLAMP;
+        samplerDesc.AddressV = D3D11_TEXTURE_ADDRESS_CLAMP;
+        samplerDesc.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
+        samplerDesc.ComparisonFunc = D3D11_COMPARISON_ALWAYS;
+        if (FAILED(device->CreateSamplerState(&samplerDesc, _atlasSampler.GetAddressOf()))) {
+            return false;
+        }
+
+        D3D11_RASTERIZER_DESC rasterDesc{};
+        rasterDesc.FillMode = D3D11_FILL_SOLID;
+        // no back-face culling: a canvas seen from behind should still render rather than vanish
+        rasterDesc.CullMode = D3D11_CULL_NONE;
+        rasterDesc.FrontCounterClockwise = TRUE;
+        rasterDesc.DepthClipEnable = TRUE;
+        if (FAILED(device->CreateRasterizerState(&rasterDesc, _quadRasterizer.GetAddressOf()))) {
+            return false;
+        }
+
+        // the Submit path has no scene depth bound; overlays draw on top
+        D3D11_DEPTH_STENCIL_DESC depthDesc{};
+        depthDesc.DepthEnable = FALSE;
+        depthDesc.DepthWriteMask = D3D11_DEPTH_WRITE_MASK_ZERO;
+        depthDesc.DepthFunc = D3D11_COMPARISON_ALWAYS;
+        if (FAILED(device->CreateDepthStencilState(&depthDesc, _quadDepthStencil.GetAddressOf()))) {
+            return false;
+        }
+
+        // PREMULTIPLIED alpha (ONE / INV_SRC_ALPHA), not the usual SRC_ALPHA / INV_SRC_ALPHA:
+        // ImGui's DX11 backend blends alpha as ONE / INV_SRC_ALPHA, so rasterizing onto a
+        // cleared transparent atlas leaves colour already multiplied by coverage. Compositing
+        // that with straight alpha would apply coverage twice and halo every glyph edge.
+        D3D11_BLEND_DESC blendDesc{};
+        blendDesc.RenderTarget[0].BlendEnable = TRUE;
+        blendDesc.RenderTarget[0].SrcBlend = D3D11_BLEND_ONE;
+        blendDesc.RenderTarget[0].DestBlend = D3D11_BLEND_INV_SRC_ALPHA;
+        blendDesc.RenderTarget[0].BlendOp = D3D11_BLEND_OP_ADD;
+        blendDesc.RenderTarget[0].SrcBlendAlpha = D3D11_BLEND_ONE;
+        blendDesc.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_INV_SRC_ALPHA;
+        blendDesc.RenderTarget[0].BlendOpAlpha = D3D11_BLEND_OP_ADD;
+        blendDesc.RenderTarget[0].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
+        if (FAILED(device->CreateBlendState(&blendDesc, _quadBlend.GetAddressOf()))) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+         * Composite the canvases: every quad samples the same texture with the same shaders, so the only
+         * thing that splits a draw is whether the world may hide it. The quads arrive sorted with the
+         * occluded ones first, so that is at most two draws (x2 each for the eye split) - and exactly
+         * one whenever every canvas agrees, which is the usual case. Flat has no scene depth and one
+         * view: one draw, on top.
+         */
+    void Renderer::drawQuads(const render::DrawFrame& submitFrame, const std::vector<CanvasQuad>& quads, ID3D11ShaderResourceView* texture) const
+    {
+        std::vector<QuadVertex> vertices;
+        vertices.reserve(quads.size() * VERTICES_PER_QUAD);
+        std::size_t occludedVertices = 0;
+        for (const auto& quad : quads) {
+            if (vertices.size() + VERTICES_PER_QUAD > MAX_QUAD_VERTICES) {
+                break;
+            }
+            appendQuad(vertices, toTarget(quad, submitFrame));
+            if (quad.occluded) {
+                occludedVertices = vertices.size(); // the sort keeps these contiguous, at the front
+            }
+        }
+        if (vertices.empty()) {
+            return;
+        }
+
+        auto* context = submitFrame.context;
+        D3D11_MAPPED_SUBRESOURCE mapped{};
+        if (FAILED(context->Map(_quadVertexBuffer.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped))) {
+            return;
+        }
+        std::memcpy(mapped.pData, vertices.data(), vertices.size() * sizeof(QuadVertex));
+        context->Unmap(_quadVertexBuffer.Get(), 0);
+
+        context->IASetInputLayout(_quadInputLayout.Get());
+        context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+        constexpr UINT stride = sizeof(QuadVertex);
+        constexpr UINT offset = 0;
+        ID3D11Buffer* vertexBuffer = _quadVertexBuffer.Get();
+        context->IASetVertexBuffers(0, 1, &vertexBuffer, &stride, &offset);
+        context->IASetIndexBuffer(nullptr, DXGI_FORMAT_UNKNOWN, 0);
+        context->VSSetShader(_quadVertexShader.Get(), nullptr, 0);
+        context->PSSetShader(_quadPixelShader.Get(), nullptr, 0);
+        context->PSSetShaderResources(0, 1, &texture);
+        context->PSSetSamplers(0, 1, _atlasSampler.GetAddressOf());
+        context->RSSetState(_quadRasterizer.Get());
+        FLOAT blendFactor[4] = {};
+        context->OMSetBlendState(_quadBlend.Get(), blendFactor, 0xFFFFFFFF);
+
+        drawQuadVertices(submitFrame, _quadDepthStencil.Get(), occludedVertices, vertices.size());
+    }
+
+    /**
+         * Copies the texture a frame was just drawn into for a capture that was asked for, into a texture the CPU
+         * reads, which readCapture reads once the GPU has made it. A capture copied before and not read yet is
+         * dropped, which breaks its promise.
+         */
+    void Renderer::copyForCapture(ID3D11Device* device, ID3D11DeviceContext* context, const RenderTarget& target, const bool dedicated)
+    {
+        std::unique_ptr<CaptureRequest> request;
+        {
+            std::scoped_lock lock(_captureMutex);
+            request = std::move(_captureAsked);
+        }
+        if (!request) {
+            return;
+        }
+        _captureCopied.reset();
+
+        D3D11_TEXTURE2D_DESC desc{};
+        target.texture->GetDesc(&desc);
+        desc.Usage = D3D11_USAGE_STAGING;
+        desc.BindFlags = 0;
+        desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+        desc.MiscFlags = 0;
+        if (FAILED(device->CreateTexture2D(&desc, nullptr, request->staging.GetAddressOf()))) {
+            request->promise.set_exception(std::make_exception_ptr(std::runtime_error("the texture to read the canvases back could not be created")));
+            return;
+        }
+        context->CopyResource(request->staging.Get(), target.texture.Get());
+        request->capture = { .width = target.width, .height = target.height, .dedicated = dedicated, .rgba = {} };
+        _captureCopied = std::move(request);
+    }
+
+    /**
+         * Reads the copy of a capture into its pixels once the GPU has made it, without waiting for the GPU: a copy
+         * that is not made yet is read by a later frame.
+         */
+    void Renderer::readCapture(ID3D11DeviceContext* context)
+    {
+        if (!_captureCopied) {
+            return;
+        }
+        auto& request = *_captureCopied;
+        D3D11_MAPPED_SUBRESOURCE mapped{};
+        const HRESULT hr = context->Map(request.staging.Get(), 0, D3D11_MAP_READ, D3D11_MAP_FLAG_DO_NOT_WAIT, &mapped);
+        if (hr == DXGI_ERROR_WAS_STILL_DRAWING) {
+            return;
+        }
+        if (SUCCEEDED(hr)) {
+            auto& capture = request.capture;
+            const auto rowBytes = static_cast<std::size_t>(capture.width) * 4;
+            capture.rgba.resize(rowBytes * static_cast<std::size_t>(capture.height));
+            for (int row = 0; row < capture.height; ++row) {
+                std::memcpy(capture.rgba.data() + rowBytes * row, static_cast<const std::uint8_t*>(mapped.pData) + static_cast<std::size_t>(mapped.RowPitch) * row, rowBytes);
+            }
+            context->Unmap(request.staging.Get(), 0);
+            request.promise.set_value(std::move(capture));
+        } else {
+            request.promise.set_exception(std::make_exception_ptr(std::runtime_error(std::format("the canvases could not be read back (0x{:08X})", static_cast<unsigned>(hr)))));
+        }
+        _captureCopied.reset();
+    }
+
+    /**
+         * The registered draw callback. Two steps: rasterize each ImGui frame flat into its texture, the
+         * atlas, the dedicated canvas's own or the own context's canvas's, then place slices of those textures
+         * in the world.
+         */
+    void Renderer::drawFrame(const render::DrawFrame& submitFrame)
+    {
+        // take a reference and draw outside the lock, so publishing never waits on a draw.
+        // ImGui_ImplDX11_RenderDrawData reads its backend state off the current ImGui context, which the
+        // game thread may switch between the main context and the own one, but both have the same backend
+        // data (see ensureOwnContext), which is set once at init and never changes - a stable read from here.
+        std::vector<FramePass> passes;
+        std::vector<TextureWrite> textureWrites;
+        {
+            std::scoped_lock lock(_frameMutex);
+            passes = _frame.passes;
+            // written once, also when the frame is drawn again
+            textureWrites = std::exchange(_frame.textureWrites, {});
+        }
+        auto* context = submitFrame.context;
+        Textures::write(context, textureWrites);
+        readCapture(context);
+
+        // step 1: each frame into its texture. ImGui_ImplDX11_RenderDrawData sets its own viewport
+        // and projection from the draw data's display size, and backs up / restores the
+        // pipeline around itself - including vertex-shader constant buffer b0, which is where
+        // the hook host put the camera matrices step 2 needs. It does NOT touch render targets,
+        // hence the rebind below.
+        // The capture is of the first frame's texture, the mod's canvases'.
+        std::vector<std::pair<const FramePass*, ID3D11ShaderResourceView*>> drawn;
+        for (const auto& pass : passes) {
+            RenderTarget& target = targetOf(pass.target);
+            if (pass.empty() || !ensureTarget(submitFrame.device, target, pass.textureWidth, pass.textureHeight)) {
+                continue;
+            }
+            constexpr FLOAT transparent[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+            context->OMSetRenderTargets(1, target.rtv.GetAddressOf(), nullptr);
+            context->ClearRenderTargetView(target.rtv.Get(), transparent);
+            _drawContext = context;
+            ImGui_ImplDX11_RenderDrawData(&pass.drawData->drawData);
+            _drawContext = nullptr;
+            if (&pass == &passes.front()) {
+                copyForCapture(submitFrame.device, context, target, pass.target == PassTarget::Dedicated);
+            }
+            drawn.emplace_back(&pass, target.srv.Get());
+        }
+        if (drawn.empty()) {
+            return;
+        }
+
+        // step 2: back onto the eye texture the hook host bound for us. Rebinding it is this
+        // callback's responsibility - the host binds it once for the whole callback list, so a
+        // callback that redirects the render target and does not put it back would silently
+        // steal every overlay drawn after it.
+        // Restores the host's DEPTH view as well as its render target. Binding null here would
+        // not just skip occlusion for this pass - it would strip the depth view out from under
+        // every callback drawn after this one, which is the same silent theft the comment above
+        // warns about, one binding further along.
+        context->OMSetRenderTargets(1, &submitFrame.renderTarget, submitFrame.sceneDepth);
+        D3D11_VIEWPORT viewport{};
+        viewport.Width = submitFrame.width;
+        viewport.Height = submitFrame.height;
+        viewport.MinDepth = 0.0f;
+        viewport.MaxDepth = 1.0f;
+        context->RSSetViewports(1, &viewport);
+
+        // no depth write, so where two frames' canvases overlap the farther frame is drawn first
+        std::ranges::stable_sort(drawn, [](const auto& lhs, const auto& rhs) {
+            return farthestQuad(*lhs.first) > farthestQuad(*rhs.first);
+        });
+        for (const auto& [pass, texture] : drawn) {
+            drawQuads(submitFrame, pass->quads, texture);
+        }
+    }
+
+    /**
+     * The shader an image whose view decodes sRGB is drawn with, set by a callback of the draw data before
+     * the image (render thread): it encodes the sample back, as the canvas texture is not sRGB-encoded.
+     * ImDrawCallback_ResetRenderState puts the backend's own back.
+     */
+    void Renderer::setSrgbImageShader(const ImDrawList*, const ImDrawCmd*)
+    {
+        const auto& renderer = get();
+        if (renderer._drawContext) {
+            renderer._drawContext->PSSetShader(renderer._srgbImagePixelShader.Get(), nullptr, 0);
+        }
+    }
+
+    /**
+     * Create the quad pipeline and register the draw callback on the draw host (idempotent). False while the D3D
+     * device, or in VR the OpenVR compositor, is unavailable - safe to retry every frame from the game thread. A
+     * pipeline that could not be created is not tried again.
+     */
+    bool Renderer::ensureInstalled()
+    {
+        if (_initFailed) {
+            return false;
+        }
+        if (!_installed) {
+            auto* device = render::getDevice();
+            if (!device) {
+                return false;
+            }
+            if (!createDeviceObjects(device)) {
+                _initFailed = true;
+                logger::error("D3D initialization failed; ImGui canvases disabled for this session");
+                return false;
+            }
+            _installed = true;
+            _drawCallback = render::registerDrawCallback(
+                "ImGuiCanvases",
+                [this](const render::DrawFrame& frame) {
+                    drawFrame(frame);
+                },
+                render::DRAW_ORDER_PANELS);
+        }
+
+        return render::ensureInstalled();
+    }
+
+    /**
+     * Hand this frame's ImGui pixels and quads to the render thread (game thread). An empty
+     * frame goes dormant, and its texture writes wait for the next frame that is drawn; the empty
+     * frames after it, with no texture writes, are not published again. The
+     * texture the frame names is created when its first frame is drawn.
+     */
+    void Renderer::publish(RenderFrame&& frame)
+    {
+        const bool hasContent = !frame.empty();
+        // the layer publishes every frame while no canvas is shown: after the first empty frame, nothing changes
+        if (!hasContent && _publishedEmpty && frame.textureWrites.empty()) {
+            return;
+        }
+        _publishedEmpty = !hasContent;
+        // a frame of canvases that are all drawn on top needs no scene depth
+        const bool readsSceneDepth = std::ranges::any_of(frame.passes, [](const FramePass& pass) {
+            return std::ranges::any_of(pass.quads, &CanvasQuad::occluded);
+        });
+        {
+            std::scoped_lock lock(_frameMutex);
+            // the texture writes of a frame that was not drawn come before this frame's
+            frame.textureWrites.insert(frame.textureWrites.begin(), std::make_move_iterator(_frame.textureWrites.begin()), std::make_move_iterator(_frame.textureWrites.end()));
+            _frame = std::move(frame);
+        }
+        render::setDrawCallbackActive(_drawCallback, hasContent, readsSceneDepth);
+    }
+
+    /**
+     * Asks the render thread for the pixels of the texture the canvases are drawn into, as the next frame that draws a
+     * canvas leaves it (any thread). The future is ready 1-3 frames later, once the GPU has made the copy, and never
+     * while no canvas is drawn: wait for it with a timeout. A capture asked again before it was copied is replaced,
+     * which breaks the first one's promise.
+     */
+    std::future<Renderer::Capture> Renderer::requestCapture()
+    {
+        auto request = std::make_unique<CaptureRequest>();
+        auto future = request->promise.get_future();
+        std::scoped_lock lock(_captureMutex);
+        _captureAsked = std::move(request);
+        return future;
+    }
+}

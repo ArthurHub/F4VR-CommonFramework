@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-My Mod (`MyMod`) is a C++23 F4SE plugin for Fallout 4 VR, built on the [F4VR Common Framework](external/F4VR-CommonFramework/README.md).
+My Mod (`MyMod`) is a C++23 F4SE plugin for Fallout 4 VR, built on the [FO4 Common Framework](external/F4VR-CommonFramework/README.md).
 
 TODO: one paragraph on what the mod does.
 
@@ -44,7 +44,8 @@ Behavior in the game is tested by hand, in the game.
 - `onModLoaded()`: F4SE load; register Papyrus functions and install hooks.
 - `onGameLoaded()`: once, when the game finishes loading.
 - `onGameSessionLoaded()`: on a new game and on every save load.
-- `onFrameUpdate()`: every frame while the player is loaded.
+- `onGameSessionUnloading()`: optional, before each new game and save load, while the old world is still there.
+- `onFrameUpdate()`: every frame, at the main menu and while a game loads too: it returns early while `game::isPlayerLoaded()` is false.
 
 | Component  | Files                                                 | Responsibility                                                                    |
 | ---------- | ----------------------------------------------------- | --------------------------------------------------------------------------------- |
@@ -60,7 +61,7 @@ TODO: add a row for each component as the mod grows.
 - The main section is `[MyMod]`: it must match `NAME` in `CMakeLists.txt`, which the config reads as both the file name and the default section.
 - `[Debug]` holds the framework's keys (log level and pattern, flow flags, data dumps, debug draw): [debug-config.md](external/F4VR-CommonFramework/docs/debug-config.md).
 - To add a value: a member in `Config.h`, a read in `Config::loadConfigInternal()` (`config[SECTION]["key"].value_or(default)`, the default for a key that is missing or of another type), and the key in the shipped file. Write a float with a decimal point (`1.0`), a string in quotes, and a Windows path in single quotes (`'Textures\MyMod\icon.dds'`), where a backslash is not an escape.
-- The file is watched and reloaded on change, on the watcher's thread, so `loadConfigInternal()` only reads values. Anything that calls into the engine goes in a `subscribeForConfigChangedEvent` callback, which runs on the game thread before the next frame, or in `onFrameUpdate()`.
+- The file is watched and reloaded on change, applied at the start of the next frame, and `loadConfigInternal()` only reads values (an override loads on its setter's thread). Anything that calls into the engine goes in a `subscribeForConfigChangedEvent` callback, which runs on the game thread before the next frame, or in `onFrameUpdate()`.
 - `[MyMod_HeadActivation]` is the head gesture, an activation sphere: `Config` reads it with `loadWandActivationConfig`, and `MyMod::onFrameUpdate()` drives it.
 - Bump `iVersion` in `[Debug]` when the shipped file changes, so existing users' files are migrated; a value whose type changes is left to `updateConfigToLatestVersionCustom`. Saves go through `saveConfigValue(s)`, which change only the values and keep the file's comments and layout.
 
@@ -68,7 +69,7 @@ TODO: add a row for each component as the mod grows.
 
 `data/mod/` is the mod's game `Data` tree, packaged beside the DLL. `Meshes\MyMod\f4cf\` and `Textures\MyMod\f4cf\` hold the framework's assets (activation sphere, binding icons, shared VR UI icons): ship them as they came, and copy them again from `external/F4VR-CommonFramework/mod-template/` when updating the framework. The mod's own assets go beside them.
 
-`data/mod/ModsConfigFO4/Config/MyMod/spec.json` is the mod's page in Mods Config FO4 VR, a config spec of the settings in the TOML. A key added to, renamed in or removed from the TOML changes its row there, with the same default ([the config spec guide](https://github.com/ArthurHub/F4VR-Mods-Config/blob/main/docs/for-mod-authors/README.md)).
+`data/mod/ModsConfigFO4/Config/MyMod/spec.json` is the mod's page in Mods Config FO4 VR, a config spec of the settings in the TOML. A key added to, renamed in or removed from the TOML changes its row there, with the same default, which pre-commit's `config-spec-check` checks ([the config spec guide](https://github.com/ArthurHub/F4VR-Mods-Config/blob/main/docs/for-mod-authors/README.md)).
 
 ## Framework
 
@@ -76,19 +77,19 @@ The framework's [CLAUDE.md](external/F4VR-CommonFramework/CLAUDE.md) maps its su
 
 | Need                                                         | Read                                                |
 | ------------------------------------------------------------ | --------------------------------------------------- |
-| Config values, live reload, overrides, migration             | `src/config/README.md`                              |
-| Controller input, input suppression, haptics                 | `src/vrcf/README.md`                                |
+| Config values, live reload, overrides, migration             | `src/core/config/README.md`                              |
+| Controller input, input suppression, haptics                 | `src/vr/input/README.md`                                |
 | Rebindable controller bindings                               | `docs/input-binding.md`                             |
-| Activation spheres (reach-into-a-zone gestures)              | `docs/activation-spheres.md`, `src/f4vr/README.md`  |
-| In-world VR UI: panels and buttons from text and images      | `src/vrui/README.md`                                |
-| Lines, images and text drawn over the VR view                | `src/render/README.md`                              |
-| Dear ImGui content on world-space quads, its themed controls | `src/imgui/README.md`, `src/imgui/controls/README.md` |
-| Game state: nodes, skeleton, weapon and menu state, HUD      | `src/f4vr/README.md`                                |
-| Papyrus: native functions, calling scripts                   | `src/f4vr/README.md` (Papyrus)                      |
-| Debug draw overlay, the `[Debug]` config keys                | `src/debug/README.md`, `docs/debug-config.md`       |
-| Timing a hot path (`F4CF_PERF_SCOPE`), Tracy                 | `src/perf/README.md`                                |
-| The mod's devbench tool (drive and inspect the running game): keep its description and `state` current as features land | `src/devbench/README.md` |
-| The mod's page in Mods Config FO4 VR                         | `src/modsconfig/README.md`                          |
+| Activation spheres (reach-into-a-zone gestures)              | `docs/activation-spheres.md`, `src/core/game/README.md`  |
+| In-world VR UI: panels and buttons from text and images      | `src/vr/vrui/README.md`                                |
+| Lines, images and text drawn over the VR view                | `src/core/render/README.md`                              |
+| Dear ImGui content on world-space quads, its themed controls | `src/core/imgui/README.md`, `src/core/imgui/controls/README.md` |
+| Game state: nodes, skeleton, weapon and menu state, HUD      | `src/core/game/README.md`                                |
+| Papyrus: native functions, calling scripts                   | `src/core/game/README.md` (Papyrus)                      |
+| Debug draw overlay, the `[Debug]` config keys                | `src/vr/debug/README.md`, `docs/debug-config.md`       |
+| Timing a hot path (`F4CF_PERF_SCOPE`), Tracy                 | `src/core/perf/README.md`                                |
+| The mod's devbench tool (drive and inspect the running game): keep its description and `state` current as features land | `src/core/devbench/README.md` |
+| The mod's page in Mods Config FO4 VR                         | `src/core/modsconfig/README.md`                          |
 
 ## License
 

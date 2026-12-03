@@ -1,6 +1,6 @@
 # Debug settings
 
-Every mod built on F4VR-CommonFramework has a `[Debug]` section in its config file, with the same keys in
+Every mod built on the FO4 Common Framework has a `[Debug]` section in its config file, with the same keys in
 every mod. A player usually needs only the log level, to report a problem. The rest is for testing and
 for mod authors.
 
@@ -35,7 +35,7 @@ for mod authors.
 | [`fFlowFlag1/2/3`, `sFlowText1/2`](#flow-values)       | Values the mod's code reads, for experiments          |
 | [`sLogPattern`](#slogpattern)                          | The layout of each log line                           |
 | [`bVRUIDevLayout`](#bvruidevlayout)                    | Tunes the VR UI's layout in a file                    |
-| `bDebugDrawEnabled` and the other `DebugDraw` keys     | The in-world debug overlay, see [`src/debug/README.md`](../src/debug/README.md) |
+| `bDebugDrawEnabled` and the other `DebugDraw` keys     | The in-world debug overlay, see [`src/vr/debug/README.md`](../src/vr/debug/README.md) |
 | [`iVersion`](#iversion)                                | The config's version. Never change it                 |
 
 ---
@@ -72,7 +72,7 @@ for stays in the list. Names are matched whole, in their case.
 
 Timing records only once the mod's devbench tool arms, which it does when devbench is installed or a
 Tracy viewer connects. Without either, `perf_reset` starts it: reset, hold the situation you want to
-measure, then `perf`. See [`src/perf/README.md`](../src/perf/README.md).
+measure, then `perf`. See [`src/core/perf/README.md`](../src/core/perf/README.md).
 
 ### `aAddItemsOnce`
 
@@ -166,7 +166,7 @@ Where the overlays draw. Debug draw is always on top.
 - **`submit`:** always at Submit, on top of the finished frame and the game's menus.
 
 `submit` tells whether a misdrawn overlay comes from drawing inside the game's pass. See
-[`src/render/README.md`](../src/render/README.md#under-the-games-menus).
+[`src/core/render/README.md`](../src/core/render/README.md#under-the-games-menus).
 
 ### `bVRUIShowFingerTip`
 
@@ -241,8 +241,9 @@ sAdjustTarget = "haptictest"
 
 `fFlowFlag1`, `fFlowFlag2`, `fFlowFlag3` (numbers) and `sFlowText1`, `sFlowText2` (text) mean nothing to
 the framework: the mod's code reads them as `config->debug.flowFlag1` and so on, to switch experiments on
-without a rebuild. An empty value reads as `0` or `""`. The one built-in use is `sFlowText1` for
-[`haptictest`](#haptic-test).
+without a rebuild. An empty value reads as `0` or `""`. `config->debug.flowFlagsAsPoint()` reads the three flags as
+a point, and `flowFlagsAsRotation()` as Euler angles in degrees, for nudging a position or a node's rotation live.
+The one built-in use is `sFlowText1` for [`haptictest`](#haptic-test).
 
 ### `sLogPattern`
 
@@ -276,7 +277,7 @@ Row1 = Pos:(0.00,0.00,0.00), Rot:(0.00,0.00,0.00), Scale:(1.00), Padding:(0.30),
 
 Edit a line and save, and the UI follows in a fraction of a second. A closed UI keeps its lines. The
 file is removed when the key is turned off, so copy the values you want into the code. The fields, and
-what a removed line does: [`src/vrui/README.md`](../src/vrui/README.md#dev-layout).
+what a removed line does: [`src/vr/vrui/README.md`](../src/vr/vrui/README.md#dev-layout).
 
 ### `iVersion`
 

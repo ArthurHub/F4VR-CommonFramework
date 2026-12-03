@@ -1,6 +1,6 @@
 # Activation spheres
 
-A gesture in a mod built on F4VR-CommonFramework is a spot you reach a hand to, such as your chest, your
+A gesture in a mod built on the FO4 Common Framework is a spot you reach a hand to, such as your chest, your
 head or your other hand, and a button you press there. The spot is an **activation sphere**, a zone that
 moves with what it is attached to. While your hand is in it:
 
@@ -129,6 +129,6 @@ is `sShowSphere = "wheninside"` with `fSphereScale = 0.5`.
 
 ## For mod authors
 
-A gesture's section is an `f4vr::WandActivationConfig`, loaded with `loadWandActivationConfig`, and its
-zone an `f4vr::WandActivationSphere`, driven each frame. Their API, and the mesh and textures every mod
-ships for them: [`src/f4vr/README.md`](../src/f4vr/README.md#activation-spheres).
+A gesture's section is an `game::WandActivationConfig`, loaded with `loadWandActivationConfig`, and its
+zone an `game::WandActivationSphere`, driven each frame. Their API, and the mesh and textures every mod
+ships for them: [`src/core/game/README.md`](../src/core/game/README.md#activation-spheres).

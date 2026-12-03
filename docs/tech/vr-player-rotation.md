@@ -1,10 +1,10 @@
 # VR player rotation — turning the player where the game won't
 
-`f4cf::f4vr::PlayerRotation` turns the player the way the player's own VR comfort settings say, from
+`f4cf::game::PlayerRotation` turns the player the way the player's own VR comfort settings say, from
 anywhere — including the states the game itself refuses to turn in.
 
-Files: [`PlayerRotation.h`](../../src/f4vr/PlayerRotation.h) /
-[`PlayerRotation.cpp`](../../src/f4vr/PlayerRotation.cpp). The engine side it uses is CommonLibF4VR's:
+Files: [`PlayerRotation.h`](../../src/vr/game/PlayerRotation.h) /
+[`PlayerRotation.cpp`](../../src/vr/game/PlayerRotation.cpp). The engine side it uses is CommonLibF4VR's:
 `RE::VRWorldData` (the room rotation and its yaw), and `RE::VRSettings` for the settings below.
 
 Everything below was read off `Fallout4VR.exe` **1.2.72.0** and is quoted as image-relative offsets
@@ -89,8 +89,8 @@ Two further notes on reaching into these structures:
 
 ```cpp
 // Once per frame, from wherever the turn should be available:
-const auto thumbstick = vrcf::VRControllers.getThumbstickValue(vrcf::Hand::Primary);
-f4vr::PlayerRotation::turnByThumbstick(thumbstick.x);
+const auto thumbstick = input::controllers().getThumbstickValue(input::Hand::Primary);
+game::PlayerRotation::turnByThumbstick(thumbstick.x);
 ```
 
 `turnByThumbstick()` is the whole feature in one call: a snap per flick for the snap styles (with the

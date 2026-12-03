@@ -1,16 +1,16 @@
 #pragma once
 
 #include "Config.h"
-#include "ModBase.h"
+#include "core/ModBase.h"
 
 namespace my_mod
 {
     class MyMod : public ModBase
     {
     public:
-        // 64 bytes of trampoline: the main loop, the overlays' player-space pass and the scene depth capture take 14 each
+        // 64 bytes of trampoline for the mod's own hooks, 14 each; the framework's hooks have theirs beside it
         MyMod()
-            : ModBase(Settings(Version::PROJECT, Version::NAME, &g_config, 64, true))
+            : ModBase(Version::PROJECT, Version::NAME, &g_config, { .trampolineAllocationSize = 64, .setupMainGameLoop = true })
         {}
 
     protected:
@@ -21,13 +21,13 @@ namespace my_mod
 
     private:
         // the head gesture's zone; its owner key tags the buttons it takes from the game
-        f4vr::WandActivationSphere _headSphere{ "MyMod_HeadActivation" };
+        game::WandActivationSphere _headSphere{ "MyMod_HeadActivation" };
 
         // the head gesture's taps and holds this run, for the devbench tool's state
         std::uint32_t _headTaps = 0;
         std::uint32_t _headHolds = 0;
     };
 
-    // The mod's one instance: constructing it sets f4cf::g_mod, which the F4SE exports call
+    // The mod's one instance: constructing it makes it ModBase::get(), which the F4SE exports call
     inline MyMod g_myMod;
 }

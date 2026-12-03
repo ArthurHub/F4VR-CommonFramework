@@ -1,0 +1,487 @@
+#include "core/imgui/InputSource.h"
+
+#include <array>
+#include <cfloat>
+#include <cmath>
+#include <format>
+#include <string>
+
+#include <imgui.h>
+
+#include "CanvasWindow.h"
+#include "GamepadCursor.h"
+#include "ImGuiCursorLogic.h"
+#include "core/ModBase.h"
+#include "core/imgui/ImGuiCanvas.h"
+#include "core/imgui/ImGuiWindowKeys.h"
+#include "flat/game/GameInput.h"
+#include "flat/game/HiddenMenu.h"
+
+// Flat's side of the input source, built for flat only: the game's cursor, the mouse buttons and wheel from the game's
+// input queue, the gamepad moving the cursor, clicking and scrolling, and a menu of the framework's own that shows the
+// cursor while a canvas takes input. VR's is InputSourceVR.cpp.
+namespace f4cf::imgui::internal
+{
+    namespace
+    {
+        using game::GameInput;
+
+        // the mouse buttons ImGui is given: left, right and middle
+        constexpr int MOUSE_BUTTONS = 3;
+
+        // The input menu's depth: the main menu's and the loading screen's, so above the main menu and the pause menu,
+        // which were open first, and under a message box and the console. It is not opened under a loading screen.
+        constexpr auto INPUT_MENU_DEPTH = RE::UI_DEPTH_PRIORITY::kLoadingMenu;
+
+        // the bar of the button hints under a menu, which has the cursor while that menu has: it is not a menu above
+        constexpr std::string_view BUTTON_BAR_MENU = "ButtonBarMenu";
+
+        /**
+         * The input menu: open while an interactive canvas is shown, so the game shows its cursor and keeps the controls
+         * from the player, without pausing. Above the main menu and the pause menu, which stay under it when the panel
+         * opens over them, and under a message box and the console.
+         */
+        class InputMenu final : public game::HiddenMenu
+        {
+        public:
+            explicit InputMenu(const std::string& name)
+                : HiddenMenu(name)
+            {
+                depthPriority = INPUT_MENU_DEPTH;
+                menuFlags.set(RE::UI_MENU_FLAGS::kUsesCursor,
+                    RE::UI_MENU_FLAGS::kAssignCursorToRenderer,
+                    RE::UI_MENU_FLAGS::kModal,
+                    RE::UI_MENU_FLAGS::kAdvancesUnderPauseMenu,
+                    RE::UI_MENU_FLAGS::kRendersUnderPauseMenu);
+                inputContext = RE::UserEvents::INPUT_CONTEXT_ID::kCursor;
+            }
+
+            static RE::IMenu* create(const RE::UIMessage&);
+
+            void OnRemovedFromMenuStack() override;
+        };
+
+        /**
+         * The input menu as the input source keeps it: registered when it is first wanted, and opened and closed as the
+         * canvases want it. Game thread.
+         */
+        class InputMenuState
+        {
+        public:
+            static InputMenuState& get()
+            {
+                static InputMenuState instance;
+                return instance;
+            }
+
+            /**
+             * Open the menu while it is wanted and close it when it is not, each asked once. A menu the game closed, as a
+             * loading screen does, is asked for again.
+             */
+            void want(const bool wanted)
+            {
+                if (wanted && !(_registered ? _usable : registerMenu())) {
+                    return;
+                }
+                if (wanted && !_requested) {
+                    game::showMenu(_name);
+                    _requested = true;
+                } else if (!wanted && _requested) {
+                    game::hideMenu(_name);
+                    _requested = false;
+                }
+            }
+
+            /**
+             * Why the canvases take no input now, for the log: the menu is not open, or a menu that takes input is above it,
+             * by its name. Empty while they take it.
+             */
+            std::string noInputReason() const
+            {
+                const auto* ui = RE::UI::GetSingleton();
+                if (!_requested || !ui) {
+                    return "the input menu is not open";
+                }
+                const auto ours = ui->GetMenu(RE::BSFixedString(_name));
+                if (!ours || !ours->OnStack()) {
+                    return "the input menu is not open yet";
+                }
+                bool oursSeen = false;
+                for (const auto& menu : ui->menuStack) {
+                    if (menu.get() == ours.get()) {
+                        oursSeen = true;
+                    } else if (menu && oursSeen && isInputMenuAbove(*menu)) {
+                        return std::format("{} is above the input menu", menu->menuName.c_str());
+                    }
+                }
+                return {};
+            }
+
+            void onRemoved()
+            {
+                _requested = false;
+            }
+
+            const std::string& name() const
+            {
+                return _name;
+            }
+
+        private:
+            InputMenuState() = default;
+
+            /**
+             * Register the menu as F4CF_<mod name>_Input. A name another menu holds is left to it, and the canvases take no
+             * input; it is tried once.
+             */
+            bool registerMenu()
+            {
+                if (!RE::UI::GetSingleton()) {
+                    return false;
+                }
+                _registered = true;
+                _name = std::format("F4CF_{}_Input", ModBase::tryGet() ? ModBase::tryGet()->getName() : std::string("F4CF"));
+                _usable = game::registerHiddenMenu(_name, &InputMenu::create);
+                if (!_usable) {
+                    logger::error("The canvases take no input on flat: menu {} is not ours", _name);
+                }
+                return _usable;
+            }
+
+            /**
+             * A menu after the input menu on the stack that takes input: as deep or deeper, and with the cursor, modal or
+             * pausing, but the game's cursor itself and the bar of the button hints.
+             */
+            static bool isInputMenuAbove(const RE::IMenu& menu)
+            {
+                const auto depth = menu.depthPriority.get();
+                return depth >= INPUT_MENU_DEPTH && depth != RE::UI_DEPTH_PRIORITY::kCursor && std::string_view(menu.menuName.c_str()) != BUTTON_BAR_MENU &&
+                       menu.menuFlags.any(RE::UI_MENU_FLAGS::kUsesCursor, RE::UI_MENU_FLAGS::kModal, RE::UI_MENU_FLAGS::kPausesGame);
+            }
+
+            std::string _name;
+            bool _registered = false;
+            bool _usable = false;
+            // shown is asked for, and not closed since
+            bool _requested = false;
+        };
+
+        RE::IMenu* InputMenu::create(const RE::UIMessage&)
+        {
+            return new InputMenu(InputMenuState::get().name());
+        }
+
+        /**
+         * The game closed it, as a loading screen does: it is asked for again while it is wanted.
+         */
+        void InputMenu::OnRemovedFromMenuStack()
+        {
+            IMenu::OnRemovedFromMenuStack();
+            InputMenuState::get().onRemoved();
+        }
+
+        /**
+         * The cursor and the mouse buttons as ImGui is given them. A press stays on the canvas it began on until every
+         * button is up, as ImGui holds a drag there; a button's going down and up are given in separate frames.
+         */
+        class CursorInput
+        {
+        public:
+            static CursorInput& get()
+            {
+                static CursorInput instance;
+                return instance;
+            }
+
+            /**
+             * Give ImGui the cursor on the canvas under it, the mouse buttons that went down or up, and the wheel. The
+             * gamepad's right stick moves the cursor, its left one turns the wheel, and its A and RT are the left button,
+             * down while either is. While the canvases take no input, the cursor is on none and every button is up.
+             */
+            void update(const std::vector<PointerTarget>& targets, const bool takesInput, const float deltaSeconds)
+            {
+                if (!takesInput) {
+                    release();
+                    return;
+                }
+                auto& io = ImGui::GetIO();
+                auto* const cursor = RE::MenuCursor::GetSingleton();
+                moveByStick(cursor, deltaSeconds);
+                const auto leftStick = GameInput::get().thumbstick(true);
+                _wheel += wheelFromStick(leftStick.x, leftStick.y, deltaSeconds, _gamepad.scrollSpeed);
+
+                for (const auto& edge : GameInput::get().edges()) {
+                    if (edge.keyCode == GameInput::WHEEL_UP || edge.keyCode == GameInput::WHEEL_DOWN) {
+                        _wheel += edge.down ? (edge.keyCode == GameInput::WHEEL_UP ? 1.0f : -1.0f) : 0.0f;
+                    } else if (edge.keyCode >= GameInput::MOUSE_BUTTON_OFFSET && edge.keyCode < GameInput::MOUSE_BUTTON_OFFSET + MOUSE_BUTTONS) {
+                        _pendingEdges.push_back({ .button = static_cast<int>(edge.keyCode - GameInput::MOUSE_BUTTON_OFFSET), .down = edge.down });
+                    } else if (edge.keyCode == GameInput::GAMEPAD_A || edge.keyCode == GameInput::GAMEPAD_RT) {
+                        padClick(edge.keyCode == GameInput::GAMEPAD_A ? PAD_CLICK_A : PAD_CLICK_RT, edge.down);
+                    }
+                }
+
+                const float x = cursor ? static_cast<float>(cursor->cursorPosX) : -FLT_MAX;
+                const float y = cursor ? static_cast<float>(cursor->cursorPosY) : -FLT_MAX;
+                const PointerTarget* on = canvasAt(targets, x, y);
+                if (on) {
+                    // the canvas's layout pixels, from the screen's: a canvas drawn at a scale is that much larger
+                    const float screenWidth = on->topRight.x - on->topLeft.x;
+                    const float toLayout = screenWidth > 0.0f ? static_cast<float>(on->canvas->pixelWidth()) / screenWidth : 1.0f;
+                    io.AddMousePosEvent(on->displayX + (x - on->topLeft.x) * toLayout, on->displayY + (y - on->topLeft.y) * toLayout);
+                } else {
+                    io.AddMousePosEvent(-FLT_MAX, -FLT_MAX);
+                }
+
+                // one edge of each button a frame: ImGui takes the whole of a frame's events at once, so a press and its
+                // release in one frame would be no click
+                std::array<bool, MOUSE_BUTTONS> given{};
+                std::erase_if(_pendingEdges, [&](const ButtonEdge& edge) {
+                    if (given[edge.button]) {
+                        return false;
+                    }
+                    given[edge.button] = true;
+                    _down[edge.button] = edge.down;
+                    io.AddMouseButtonEvent(edge.button, edge.down);
+                    return true;
+                });
+                if (!common::fEqual(_wheel, 0.0f)) {
+                    io.AddMouseWheelEvent(0.0f, _wheel);
+                    _wheel = 0.0f;
+                }
+                _pressCanvas = anyDown() ? (_pressCanvas ? _pressCanvas : on ? on->canvas : nullptr) : nullptr;
+            }
+
+            /**
+             * Every button is up, and the cursor on no canvas: the canvases stopped taking input, or the window lost focus.
+             */
+            void release()
+            {
+                _pendingEdges.clear();
+                _padClicks = 0;
+                _wheel = 0.0f;
+                _pressCanvas = nullptr;
+                auto* io = ImGui::GetCurrentContext() ? &ImGui::GetIO() : nullptr;
+                for (int button = 0; button < MOUSE_BUTTONS; ++button) {
+                    if (_down[button] && io) {
+                        io->AddMouseButtonEvent(button, false);
+                    }
+                    _down[button] = false;
+                }
+                if (_onCanvas && io) {
+                    io->AddMousePosEvent(-FLT_MAX, -FLT_MAX);
+                }
+                _onCanvas = false;
+            }
+
+            /**
+             * Whether the cursor is on a canvas that takes the input.
+             */
+            bool isOnCanvas() const
+            {
+                return _onCanvas;
+            }
+
+            void setGamepad(const GamepadCursor& gamepad)
+            {
+                _gamepad = gamepad;
+            }
+
+            void onCanvasRemoved(const Canvas* canvas)
+            {
+                if (_pressCanvas == canvas) {
+                    _pressCanvas = nullptr;
+                }
+            }
+
+        private:
+            struct ButtonEdge
+            {
+                int button = 0;
+                bool down = false;
+            };
+
+            CursorInput() = default;
+
+            // the gamepad's buttons that are the left button, as bits of `_padClicks`
+            static constexpr std::uint8_t PAD_CLICK_A = 1 << 0;
+            static constexpr std::uint8_t PAD_CLICK_RT = 1 << 1;
+
+            /**
+             * A gamepad button that is the left button went down or up: the button goes down with the first of them and up
+             * with the last, so letting go of one while the other is held does not end a drag.
+             */
+            void padClick(const std::uint8_t button, const bool down)
+            {
+                const bool wasDown = _padClicks != 0;
+                _padClicks = down ? (_padClicks | button) : (_padClicks & ~button);
+                if (wasDown != (_padClicks != 0)) {
+                    _pendingEdges.push_back({ .button = 0, .down = !wasDown });
+                }
+            }
+
+            /**
+             * Move the game's cursor by the gamepad's right stick, as the mouse does. The place is kept to a fraction of a pixel, as a slow
+             * push moves less than one a frame, and follows the cursor once the mouse moved it.
+             */
+            void moveByStick(RE::MenuCursor* cursor, const float deltaSeconds)
+            {
+                const auto push = GameInput::get().thumbstick(false);
+                if (!cursor || cursor->maxCursorX <= cursor->minCursorX || cursor->maxCursorY <= cursor->minCursorY) {
+                    return;
+                }
+                if (std::lround(_stickCursor.x) != cursor->cursorPosX || std::lround(_stickCursor.y) != cursor->cursorPosY) {
+                    _stickCursor = { .x = static_cast<float>(cursor->cursorPosX), .y = static_cast<float>(cursor->cursorPosY) };
+                }
+                const ScreenRect bounds{ .left = static_cast<float>(cursor->minCursorX),
+                    .top = static_cast<float>(cursor->minCursorY),
+                    .width = static_cast<float>(cursor->maxCursorX - cursor->minCursorX),
+                    .height = static_cast<float>(cursor->maxCursorY - cursor->minCursorY) };
+                _stickCursor = cursorFromStick(_stickCursor, push.x, push.y, deltaSeconds, bounds, _gamepad.cursorSpeed);
+                const auto x = static_cast<std::int32_t>(std::lround(_stickCursor.x));
+                const auto y = static_cast<std::int32_t>(std::lround(_stickCursor.y));
+                if (x != cursor->cursorPosX || y != cursor->cursorPosY) {
+                    cursor->SetCursorPos(x, y);
+                }
+            }
+
+            /**
+             * The canvas the cursor is on, of the interactive ones shown: the one a press began on while a button is held,
+             * wherever the cursor is, else the one under it. The keyboard's own canvas is VR's, so a canvas of the own
+             * context is not one.
+             */
+            const PointerTarget* canvasAt(const std::vector<PointerTarget>& targets, const float x, const float y)
+            {
+                const PointerTarget* on = nullptr;
+                if (_pressCanvas) {
+                    for (const auto& target : targets) {
+                        if (target.canvas == _pressCanvas) {
+                            on = &target;
+                        }
+                    }
+                }
+                if (!on) {
+                    std::vector<const PointerTarget*> candidates;
+                    std::vector<ScreenRect> rects;
+                    for (const auto& target : targets) {
+                        if (!target.ownContext) {
+                            candidates.push_back(&target);
+                            rects.push_back({ .left = target.topLeft.x,
+                                .top = target.topLeft.y,
+                                .width = target.topRight.x - target.topLeft.x,
+                                .height = target.bottomLeft.y - target.topLeft.y });
+                        }
+                    }
+                    if (const auto hit = canvasUnderCursor(rects, x, y)) {
+                        on = candidates[hit->index];
+                    }
+                }
+                _onCanvas = on != nullptr;
+                return on;
+            }
+
+            bool anyDown() const
+            {
+                return _down[0] || _down[1] || _down[2];
+            }
+
+            std::array<bool, MOUSE_BUTTONS> _down{};
+            std::vector<ButtonEdge> _pendingEdges;
+            float _wheel = 0.0f;
+            const Canvas* _pressCanvas = nullptr;
+            bool _onCanvas = false;
+            // where the right stick has put the cursor, to a fraction of a pixel
+            ScreenPoint _stickCursor;
+            GamepadCursor _gamepad;
+            // the gamepad's buttons that hold the left button down
+            std::uint8_t _padClicks = 0;
+        };
+    }
+
+    /**
+     * Once the ImGui context is ready: the keys of the game's window, found by Main::hwnd.
+     */
+    void InputSource::install()
+    {
+        const auto* main = RE::Main::GetSingleton();
+        WindowKeys::get().install(main ? reinterpret_cast<HWND>(main->hwnd) : nullptr);
+    }
+
+    /**
+     * Before each ImGui frame of the main context: the input menu is open while an interactive canvas is shown, and while
+     * it is open with no menu that takes input above it, the canvases take the input. The game's queue is stopped and the
+     * window's keys reach ImGui from then on, and the cursor and the mouse are given to ImGui.
+     */
+    void InputSource::update(const std::vector<PointerTarget>& targets, const float deltaSeconds)
+    {
+        // Not under a loading screen, which closes every menu: the input menu would show the cursor over it, and the
+        // canvases with it.
+        static const RE::BSFixedString loadingMenu{ RE::LoadingMenu::MENU_NAME };
+        const auto* ui = RE::UI::GetSingleton();
+        const bool loading = ui && ui->GetMenuOpen(loadingMenu);
+        auto& menu = InputMenuState::get();
+        menu.want(!targets.empty() && !loading);
+
+        const std::string reason = targets.empty() ? std::string() : loading ? std::string("a loading screen is up") : menu.noInputReason();
+        const bool takesInput = !targets.empty() && reason.empty();
+        static std::string s_loggedReason = "none";
+        if (!targets.empty() && reason != s_loggedReason) {
+            s_loggedReason = reason;
+            if (reason.empty()) {
+                logger::info("The canvases take the input");
+            } else {
+                logger::info("The canvases take no input: {}", reason);
+            }
+        }
+        GameInput::get().setStopping(takesInput);
+        // Escape is the mod's Back, read from the queue
+        WindowKeys::get().setTakingKeys(takesInput, false);
+        CursorInput::get().update(targets, takesInput, deltaSeconds);
+    }
+
+    void InputSource::setWanted(bool)
+    {}
+
+    void InputSource::afterFrame()
+    {}
+
+    void InputSource::onCanvasRemoved(const Canvas* canvas)
+    {
+        CursorInput::get().onCanvasRemoved(canvas);
+        forgetWindow(canvas);
+    }
+
+    /**
+     * The window lost focus: every mouse button is let go of, as its release goes to the window that has it.
+     */
+    void InputSource::onFocusLost()
+    {
+        CursorInput::get().release();
+    }
+
+    void InputSource::applyTheme(const Theme&)
+    {}
+
+    /**
+     * How far the gamepad's left stick is pushed to a side, which steps the slider or the choice under the cursor, as VR's
+     * thumbstick does. None while the cursor is on no canvas, and none for a push that is more up or down, which scrolls.
+     */
+    float InputSource::thumbstickSide() const
+    {
+        if (!CursorInput::get().isOnCanvas()) {
+            return 0.0f;
+        }
+        const auto push = GameInput::get().thumbstick(true);
+        return std::abs(push.x) > std::abs(push.y) ? push.x : 0.0f;
+    }
+}
+
+namespace f4cf::imgui
+{
+    /**
+     * How fast the gamepad's sticks move the cursor and scroll, from the next frame. Game thread.
+     */
+    void setGamepadCursor(const GamepadCursor& gamepad)
+    {
+        internal::CursorInput::get().setGamepad(gamepad);
+    }
+}

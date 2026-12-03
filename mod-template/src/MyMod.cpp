@@ -1,20 +1,12 @@
 #include "MyMod.h"
 
-#include "devbench/DevBench.h"
-#include "f4vr/F4VRUtils.h"
-#include "f4vr/PlayerNodes.h"
+#include "core/devbench/DevBench.h"
+#include "core/game/GameUtils.h"
+#include "core/game/PlayerNodes.h"
+#include "vr/game/VRPlayerNodes.h"
 
-// F4SE asks for the plugin's name and version
-extern "C" DLLEXPORT bool F4SEAPI F4SEPlugin_Query(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
-{
-    return g_mod->onF4SEPluginQuery(a_f4se, a_info);
-}
-
-// F4SE loads the plugin: the framework sets up logging and the config, then calls onModLoaded
-extern "C" DLLEXPORT bool F4SEAPI F4SEPlugin_Load(const F4SE::LoadInterface* a_f4se)
-{
-    return g_mod->onF4SEPluginLoad(a_f4se);
-}
+// F4SE's entry points, which hand its calls to the mod: the framework sets up logging and the config, then calls onModLoaded
+F4CF_PLUGIN_EXPORTS()
 
 namespace
 {
@@ -76,17 +68,16 @@ namespace my_mod
      */
     void MyMod::onFrameUpdate()
     {
-        const auto player = RE::PlayerCharacter::GetSingleton();
-        if (!player || !player->loadedData) {
-            logger::sample(3000, "no player data - noop");
+        // every frame, at the main menu and while a game loads too, where there is no player to read
+        if (!game::isPlayerLoaded()) {
             return;
         }
 
         // the head gesture: reach the offhand to the face and tap or hold its trigger
-        _headSphere.onFrameUpdate(f4vr::getVRPlayerNodes()->hmdNode, g_config.headActivation, [this](const vrcf::InputBinding& binding) {
+        _headSphere.onFrameUpdate(game::getVRPlayerNodes()->hmdNode, g_config.headActivation, [this](const input::InputBinding& binding) {
             const bool held = binding == g_config.headActivation.secondary;
             ++(held ? _headHolds : _headTaps);
-            f4vr::showNotification(held ? "My Mod: head gesture held" : "My Mod: head gesture tapped");
+            game::showNotification(held ? "My Mod: head gesture held" : "My Mod: head gesture tapped");
             return true;
         });
 

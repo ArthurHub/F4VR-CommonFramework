@@ -1,8 +1,8 @@
 # The pieces of a Catch2 unit test executable, for the framework's own tests and a mod's (docs/mod-tests.md).
 # Included by the framework's CMakeLists.txt whether its own tests are built or not. With Catch2 found (catch2 in the
 # top-level project's vcpkg.json) it defines:
-# - F4VRCommon::test_main: the executable's main, tagging each test with its file's name ("[#ConfigFileTests]").
-# - F4VRCommon::test_no_game: REL::NO_GAME and a console logger, for an executable linked with the framework and
+# - F4CF::test_main: the executable's main, tagging each test with its file's name ("[#ConfigFileTests]").
+# - F4CF::test_no_game: REL::NO_GAME and a console logger, for an executable linked with the framework and
 #   CommonLibF4, in which a game address resolves into a range that cannot be used.
 # And always the function f4cf_discover_tests_by_folder(<target> [PREFIX <name>]), which an executable linking
 # test_main registers with.
@@ -16,20 +16,20 @@ if(TARGET Catch2::Catch2)
   target_link_libraries(f4cf_test_main PUBLIC Catch2::Catch2)
   # a test executable links without link-time code generation, which an object compiled for it would need
   set_target_properties(f4cf_test_main PROPERTIES INTERPROCEDURAL_OPTIMIZATION OFF)
-  add_library(F4VRCommon::test_main ALIAS f4cf_test_main)
+  add_library(F4CF::test_main ALIAS f4cf_test_main)
 
   add_library(f4cf_test_no_game OBJECT "${CMAKE_CURRENT_LIST_DIR}/../tests/support/NoGame.cpp")
-  target_link_libraries(f4cf_test_no_game PUBLIC F4VRCommon::framework)
+  target_link_libraries(f4cf_test_no_game PUBLIC F4CF::framework)
   target_compile_options(f4cf_test_no_game PRIVATE /utf-8 /permissive- /W4 /external:anglebrackets /external:W0)
   set_target_properties(f4cf_test_no_game PROPERTIES INTERPROCEDURAL_OPTIMIZATION OFF)
-  add_library(F4VRCommon::test_no_game ALIAS f4cf_test_no_game)
+  add_library(F4CF::test_no_game ALIAS f4cf_test_no_game)
 endif()
 
 # Registers the Catch2 tests of TARGET with CTest, starting each test's name with the folder of its file under the
 # calling CMakeLists.txt's folder, "/" written as ": " ("linked: config: ConfigBase: ..."), so the VS Code Testing
 # panel groups them by folder with cmake.ctest.testSuiteDelimiter ": ". PREFIX <name> puts a node of its own before
 # the folder ("MyMod: linked: Config: ..."), so the tests of a mod and of the framework it builds them with are two
-# trees in one list. TARGET links F4VRCommon::test_main: one discovery per folder picks that folder's files by the tag
+# trees in one list. TARGET links F4CF::test_main: one discovery per folder picks that folder's files by the tag
 # it gives each test, "#" and its file's name, so a test file's name must be unique across the folders. Only sources
 # named *Tests.cpp are tests.
 function(f4cf_discover_tests_by_folder TARGET)
