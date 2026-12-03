@@ -102,6 +102,17 @@ namespace f4cf::game
     }
 
     /**
+     * Whether the key or button of the given F4SE code is down now, by the queue read last: pressed and not released
+     * since, also while the queue is stopped. A gamepad's buttons are up once it is disconnected. For a chord, as a
+     * button `wasPressed` while others are held. Game thread.
+     */
+    bool GameInput::isHeld(const std::uint32_t keyCode) const
+    {
+        std::lock_guard lock(_lock);
+        return std::ranges::find(_held, keyCode) != _held.end();
+    }
+
+    /**
      * The keys and mouse buttons that went down in the queue the frame reads, in their order, each with the Shift, Ctrl and
      * Alt held as it did: for a key a mod binds, as MCM binds a hotkey. The wheel's notches are in it too. Game thread.
      */
@@ -190,7 +201,7 @@ namespace f4cf::game
     }
 
     /**
-     * Note the keys and mouse buttons that go down or up in the queue and where the gamepad's sticks are pushed, and stop
+     * Note the keys and mouse buttons that go down or up in the queue, those down now, and where the gamepad's sticks are pushed, and stop
      * the events a canvas takes, each event once: the stop stays on the event, and every receiver and menu skips a stopped event.
      */
     void GameInput::read(const RE::InputEvent* queueHead)
@@ -215,6 +226,9 @@ namespace f4cf::game
                 _sticks[stick->idCode == RE::ThumbstickEvent::kLeft ? 0 : 1] = { .x = stick->xValue, .y = stick->yValue };
             } else if (const auto* connect = event->As<RE::DeviceConnectEvent>(); connect && connect->device == RE::INPUT_DEVICE::kGamepad && !connect->connected) {
                 _sticks = {};
+                std::erase_if(_held, [](const std::uint32_t code) {
+                    return code >= GAMEPAD_BUTTON_OFFSET && code < GAMEPAD_BUTTON_OFFSET + GAMEPAD_BUTTONS;
+                });
             }
 
             const auto* button = event->As<RE::ButtonEvent>();
@@ -224,8 +238,12 @@ namespace f4cf::game
             }
             if (button->QJustPressed()) {
                 _pendingEdges.push_back({ .keyCode = *keyCode, .down = true, .modifiers = heldModifiers() });
+                if (std::ranges::find(_held, *keyCode) == _held.end()) {
+                    _held.push_back(*keyCode);
+                }
             } else if (button->QReleased()) {
                 _pendingEdges.push_back({ .keyCode = *keyCode, .down = false });
+                std::erase(_held, *keyCode);
             }
         }
     }

@@ -15,10 +15,12 @@ namespace f4cf::game
      * so a mod's key is seen while an ImGui canvas takes the input as well. Codes are F4SE's: a key's virtual-key code
      * (0x79 F10, 0x1B Escape), a mouse button 256 and up, the wheel 264 up and 265 down, and a gamepad button 266 and up
      * (`GAMEPAD_BUTTON_OFFSET`), in F4SE's order: the D-pad's up, down, left and right, Start, Back, the left and right
-     * sticks' presses, LB, RB, A, B, X, Y, LT and RT (281). A stick's push is not a button: `thumbstick` is where each
-     * stick is pushed now.
+     * sticks' presses, LB, RB, A, B, X, Y, LT and RT (281). `isHeld` is whether one is down now, for a chord. A stick's
+     * push is not a button: `thumbstick` is where each stick is pushed now.
      *
      *     if (game::GameInput::get().wasPressed(0x79)) { toggleMenu(); }
+     *     const auto& input = game::GameInput::get();
+     *     if (input.wasPressed(GameInput::GAMEPAD_A) && input.isHeld(GameInput::GAMEPAD_LB)) { openWheel(); }
      *     for (const auto& press : game::GameInput::get().pressedKeys()) { bindKey(press.keyCode, press.modifiers); }
      */
     class GameInput
@@ -38,6 +40,7 @@ namespace f4cf::game
         // a gamepad button's code is this plus its place in F4SE's order: 0 the D-pad's up, 10 A, 15 RT
         static constexpr std::uint32_t GAMEPAD_BUTTON_OFFSET = 266;
         static constexpr std::uint32_t GAMEPAD_BUTTONS = 16;
+        static constexpr std::uint32_t GAMEPAD_LB = 274;
         static constexpr std::uint32_t GAMEPAD_A = 276;
         static constexpr std::uint32_t GAMEPAD_B = 277;
         static constexpr std::uint32_t GAMEPAD_RT = 281;
@@ -66,6 +69,7 @@ namespace f4cf::game
         };
 
         bool wasPressed(std::uint32_t keyCode) const;
+        bool isHeld(std::uint32_t keyCode) const;
         std::vector<KeyPress> pressedKeys() const;
         StickPush thumbstick(bool left) const;
 
@@ -112,6 +116,9 @@ namespace f4cf::game
         mutable std::mutex _lock;
         std::vector<ButtonEdge> _pendingEdges;
         std::vector<ButtonEdge> _frameEdges;
+
+        // the keys and buttons down in the queue now, by F4SE's code: pressed and not released since
+        std::vector<std::uint32_t> _held;
 
         // the left and right sticks' last push in the queue: the game sends one as it changes
         std::array<StickPush, 2> _sticks{};

@@ -164,7 +164,7 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   queue is stopped for the player, unpaused ([imgui README](../src/core/imgui/README.md#input-on-flat)).
   `game::GameInput::get().wasPressed` is a key, mouse or gamepad button pressed in the queue, by F4SE's code, for a mod's own
   keys and for Esc as Back, and `pressedKeys()` each press with the Shift, Ctrl and Alt held, for a key the player
-  binds, in MCM's bits, and `thumbstick(left)` where a stick is pushed. On both runtimes the game window's keys reach ImGui only while a canvas takes input.
+  binds, in MCM's bits, `isHeld(code)` whether one is down now, for a chord, and `thumbstick(left)` where a stick is pushed. On both runtimes the game window's keys reach ImGui only while a canvas takes input.
 - **The configs' folder on flat**: a flat build's configs are in `Documents\My Games\Fallout4\Mods_Config`, VR's stay
   in `My Games\Fallout4VR`. `MY_GAMES_PATH` (`core/config/ConfigBase.h`) is the build's game's folder of `My Games`, named
   by `MY_GAMES_FOLDER`, for a mod's other files there.
