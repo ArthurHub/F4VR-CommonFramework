@@ -1,7 +1,7 @@
 // The resources of this executable, embedded as a mod's are in its DLL
 
 // the default config of the config in config/ConfigBaseTests.cpp
-101 RCDATA "config/ConfigBaseTests.toml"
+101 RCDATA "core/config/ConfigBaseTests.toml"
 
 // the offsets that config/OffsetsFilesTests.cpp loads
-102 RCDATA "config/OffsetsFilesTests.json"
+102 RCDATA "core/config/OffsetsFilesTests.json"

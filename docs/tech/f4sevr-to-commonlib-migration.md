@@ -299,7 +299,7 @@ CommonLibF4VR equivalents live under:
 
 ## Papyrus
 
-The framework's Papyrus is CommonLibF4VR's VM ([`f4vr/` Papyrus](../../src/f4vr/README.md#papyrus)). Each `F4SEVR` call and type maps to:
+The framework's Papyrus is CommonLibF4VR's VM ([`game/` Papyrus](../../src/core/game/README.md#papyrus)). Each `F4SEVR` call and type maps to:
 
 | `F4SEVR` | CommonLibF4VR |
 |----------|---------------|
@@ -309,7 +309,7 @@ The framework's Papyrus is CommonLibF4VR's VM ([`f4vr/` Papyrus](../../src/f4vr/
 | `BSFixedString` parameter | `RE::BSFixedString` or `std::string` |
 | `VMArray<T>` parameter | `std::vector<T>` |
 | `VMObject*` (a Papyrus `ScriptObject`) | `RE::BSTSmartPointer<RE::BSScript::Object>`; its name is `obj->GetTypeInfo()->GetName()`, its handle `obj->GetHandle()` |
-| `execPapyrusGlobalFunction("Debug", "Notification", text)` | `f4vr::callPapyrusGlobalFunction("Debug", "Notification", text)` |
+| `execPapyrusGlobalFunction("Debug", "Notification", text)` | `game::callPapyrusGlobalFunction("Debug", "Notification", text)` |
 | `execPapyrusFunction(handle, script, "Fn", getArgs(a, b))` | `vm->DispatchMethodCall(handle, script, "Fn", nullptr, a, b)` |
 | `VMArray<VMVariable>` / `getArgs` / `addArgument` | the arguments themselves, passed to the call; a list built at runtime, packed into a `BSScrapArray<Variable>` for `DispatchStaticCallPacked` / `DispatchMethodCallPacked` |
 | `GetObjectIdentifier(handle, script, 1, &id, 0)` | `FindBoundObject(handle, script, true, object, false)`, the handle from `GetObjectHandlePolicy().GetHandleForObject(type, form)` |

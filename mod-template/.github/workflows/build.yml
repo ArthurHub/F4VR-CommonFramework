@@ -40,3 +40,7 @@ jobs:
 
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure
+
+      # the pre-commit hook's check of the config spec, which the maintenance job skips (.pre-commit-config.yaml)
+      - name: Check the config spec
+        run: ./external/F4VR-CommonFramework/tools/config-spec-check/ModsConfigSpecCheck.exe data/mod/ModsConfigFO4/Config/MyMod --data data/mod --file config=data/config/MyMod.toml

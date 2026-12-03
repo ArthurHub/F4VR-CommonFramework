@@ -1,4 +1,4 @@
-// The entry point of a test executable, in place of Catch2's own main: F4VRCommon::test_main, which the framework's
+// The entry point of a test executable, in place of Catch2's own main: F4CF::test_main, which the framework's
 // test executables and a mod's link.
 
 #include <catch2/catch_session.hpp>

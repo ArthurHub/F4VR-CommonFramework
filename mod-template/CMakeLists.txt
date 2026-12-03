@@ -47,7 +47,7 @@ else()
   message(">>> Using F4VR-CommonFramework in external: '${F4VR_COMMON_FRAMEWORK_PATH_SELECTED}'")
 endif()
 # Verify path is correct
-if(NOT EXISTS "${F4VR_COMMON_FRAMEWORK_PATH_SELECTED}/src/ModBase.h")
+if(NOT EXISTS "${F4VR_COMMON_FRAMEWORK_PATH_SELECTED}/src/core/ModBase.h")
   message(FATAL_ERROR ">> F4VR-CommonFramework path not found in '${F4VR_COMMON_FRAMEWORK_PATH_SELECTED}'!\n >> Did you init submodules? (git submodule update --init --recursive)\n >> or set F4VR_COMMON_FRAMEWORK_PATH?")
 endif()
 
@@ -58,8 +58,6 @@ message(">>> Using found F4VR-CommonFramework in: '${F4VR_COMMON_FRAMEWORK_PATH_
 
 # >>> Build flags
 add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
-set(Boost_USE_STATIC_RUNTIME OFF CACHE BOOL "")
-set(Boost_USE_STATIC_LIBS ON)
 set(CMAKE_INTERPROCEDURAL_OPTIMIZATION ON)
 set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_DEBUG OFF)
 
@@ -116,7 +114,7 @@ target_include_directories(${PROJECT_NAME}
 # Link only the framework; it re-exports CommonLibF4 and other usage requirements.
 target_link_libraries(${PROJECT_NAME}
   PRIVATE
-    F4VRCommon::framework
+    F4CF::framework
 )
 
 # cpptrace via vcpkg

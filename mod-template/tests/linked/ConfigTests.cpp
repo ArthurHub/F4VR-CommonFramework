@@ -1,7 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "Config.h"
-#include "common/CommonUtils.h"
+#include "core/common/CommonUtils.h"
 
 // The mod's config as it ships: data/config/MyMod.toml, embedded in this executable as in the mod's DLL.
 
@@ -17,5 +17,5 @@ TEST_CASE("Config: the shipped config loads with its values")
     // the head gesture's section, read as the framework reads an activation sphere
     CHECK(config.headActivation.section == "MyMod_HeadActivation");
     CHECK(f4cf::common::fEqual(config.headActivation.zone.scale, 18.0f));
-    CHECK(config.headActivation.secondary.type == f4cf::vrcf::ActivationType::LongPress);
+    CHECK(config.headActivation.secondary.type == f4cf::input::ActivationType::LongPress);
 }

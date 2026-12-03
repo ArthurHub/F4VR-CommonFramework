@@ -1,5 +1,5 @@
 <!--
-  README template for a mod built on the F4VR Common Framework.
+  README template for a mod built on the FO4 Common Framework.
   Fill in the TODOs and the <angle-bracket> placeholders, delete this comment, and
   delete any sections you don't need. "MyMod" / "My Mod" are replaced automatically
   when you follow the rename step in the "Creating a new mod" guide.
@@ -11,7 +11,7 @@
 
 TODO: a short paragraph on what the mod does and why a player wants it.
 
-Built on the [F4VR Common Framework](https://github.com/ArthurHub/F4VR-CommonFramework).
+Built on the [FO4 Common Framework](https://github.com/ArthurHub/F4VR-CommonFramework).
 
 ## Features
 
@@ -68,8 +68,11 @@ cmake --build --preset package          # a versioned .7z in build/package/, rea
 
 - **Profiling:** the `tracy` preset is a Release build whose perf sites are also [Tracy](https://github.com/wolfpld/tracy) zones.
 - **Code style:** [pre-commit](https://pre-commit.com/) runs clang-format for C++ and Prettier for JSON (`.prettierrc.json`;
-  JSON under `data/config/` keeps its layout). Run `pre-commit install` once after cloning.
-- **CI:** the same checks, a Release build and the unit tests run on GitHub for each push and pull request to `main`.
+  JSON under `data/config/` keeps its layout), and checks the config spec against the shipped config with the framework's
+  [config spec checker](external/F4VR-CommonFramework/tools/config-spec-check/README.md). Run `pre-commit install` once
+  after cloning.
+- **CI:** the same checks, a Release build, the unit tests and the config spec check run on GitHub for each push and
+  pull request to `main`.
 
 ## Support
 
@@ -80,10 +83,16 @@ TODO: link your issue tracker / Nexus posts / Discord.
 
 ## Credits
 
-- Built on the [F4VR Common Framework](https://github.com/ArthurHub/F4VR-CommonFramework) by Arthur T.
+- Built on the [FO4 Common Framework](https://github.com/ArthurHub/F4VR-CommonFramework) by Arthur T.
 - TODO: other authors / assets you built on.
 
 ## License
 
-TODO: state your license. This template ships under [GPL-3.0-or-later](LICENSE) — keep it or replace
-`LICENSE` with your own.
+[GPL-3.0-or-later](LICENSE) WITH [Modding Exception AND GPL-3.0 Linking Exception (with Corresponding Source)](EXCEPTIONS.md).
+Specifically, the Modded Code is Fallout 4 and Fallout 4 VR, and the Modding Libraries are
+[F4SE and F4SEVR](https://f4se.silverlock.org/) and Windows.
+
+TODO: confirm your license. These are the framework's terms: the framework and CommonLibF4VR are linked into
+the mod's DLL, so the mod stays under the GPL-3.0-or-later (or a GPL-compatible license), with its source
+released with its binaries. Keep `EXCEPTIONS.md` beside `LICENSE`: it is what lets a GPL mod link with the
+game and F4SE.

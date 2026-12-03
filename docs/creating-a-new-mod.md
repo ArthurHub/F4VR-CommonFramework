@@ -42,20 +42,25 @@ You now have a complete mod that builds. It came with:
 
 - **`src/`:** the mod class and its F4SE entry points (`MyMod.h/.cpp`), its config (`Config.h/.cpp`), the
   precompiled header. The mod drives one gesture: reach the offhand to your face and tap or hold the
-  trigger, and a notification says which. Its [devbench tool](../src/devbench/README.md) has a description
+  trigger, and a notification says which. Its [devbench tool](../src/core/devbench/README.md) has a description
   to fill in, and its `state` has the gesture.
 - **`data/config/MyMod.toml`:** the shipped config, also embedded in the DLL as the default, with the
   gesture's section, `[MyMod_HeadActivation]`.
 - **`data/mod/`:** a game `Data` tree shipped beside the DLL, with the framework's meshes and textures, and
-  `ModsConfigFO4\Config\MyMod\spec.json`, the mod's page in [Mods Config FO4 VR](../src/modsconfig/README.md).
+  `ModsConfigFO4\Config\MyMod\spec.json`, the mod's page in [Mods Config FO4 VR](../src/core/modsconfig/README.md).
 - **`data/resources/`:** the reference sheet of the framework's UI look, not shipped.
 - **`CMakeLists.txt`:** `NAME`, `FRIENDLY_NAME` and `VERSION` at the top. The version flows into the DLL
   and the package name, so bump it there and nowhere else.
 - **`CMakeUserPresets.json`:** your machine's paths, git-ignored.
 - **Code style and CI:** `.pre-commit-config.yaml` runs clang-format for C++, Prettier for JSON outside
-  `data/config/`, and basic checks, on each commit. `.github/workflows/` runs them on GitHub and commits
-  the fixes, and builds and tests Release, on each push and pull request to `main`.
+  `data/config/`, basic checks, and the [config spec checker](../tools/config-spec-check/README.md), which reads
+  `spec.json` as Mods Config FO4 VR does against `data/config/MyMod.toml`, on each commit. `.github/workflows/` runs
+  them on GitHub and commits the fixes, and builds and tests Release and checks the config spec, on each push and pull
+  request to `main`. A rename of the mod renames the paths of the checker's hook and of its build step too.
 - **`CLAUDE.md`:** guidance for Claude Code. Fill in its TODOs as the mod grows, or delete it.
+- **`LICENSE` and `EXCEPTIONS.md`:** GPL-3.0-or-later with the Modding Exception, the framework's terms. The
+  framework and CommonLibF4VR are linked into the DLL, so the mod stays GPL-compatible and releases its
+  source with its binaries ([License](../README.md#license)). Keep both files.
 
 ## 3. Rename `MyMod`
 
@@ -88,7 +93,7 @@ mv data/mod/ModsConfigFO4/Config/MyMod data/mod/ModsConfigFO4/Config/HelloVR
   prompts' controller icons, and shared VR UI button icons. Nothing in them names the mod, so renaming
   the folders is enough. Ship them as they came, and copy them again from `mod-template/` when you update
   the framework. Your own assets go beside them, as `Textures\HelloVR\vrui\`. A VR UI button draws its
-  face from text and a `.dds` at runtime ([vrui assets](../src/vrui/README.md#assets)).
+  face from text and a `.dds` at runtime ([vrui assets](../src/vr/vrui/README.md#assets)).
 
 ## 4. Point the build at the game
 
@@ -123,7 +128,7 @@ The first configure is slow, as vcpkg builds the dependencies once. The solution
 - **`custom-package`:** a Release build, packaged into a versioned `.7z` in `build/package/`: the DLL and
   `data/mod/`, ready for a mod manager. That archive is your Nexus upload.
 - **`custom-tracy`:** a Release build the [Tracy](https://github.com/wolfpld/tracy) profiler connects to
-  ([perf README](../src/perf/README.md#tracy)).
+  ([perf README](../src/core/perf/README.md#tracy)).
 - **Visual Studio 2022:** the presets default to 2026. Make `custom` inherit
   `["cmake-dev", "vcpkg", "windows", "vs2022"]` instead of `default`.
 - **Unit tests:** `ctest --test-dir build -C Debug` runs the template's two example tests, one of which checks
@@ -137,7 +142,7 @@ In `src/HelloVR.cpp`, add the include, a log line in `onGameLoaded`, and a trigg
 `onFrameUpdate`:
 
 ```cpp
-#include "vrcf/VRControllersManager.h"
+#include "vr/input/VRControllersManager.h"
 
 // ... the F4SE entry points stay as they are ...
 
@@ -152,26 +157,29 @@ namespace hello_vr
     {
         // ... the player check and the head gesture stay as they are ...
 
-        if (vrcf::VRControllers.isPressed(vrcf::Hand::Primary, vr::k_EButton_SteamVR_Trigger)) {
-            f4vr::showNotification("Hello from HelloVR!");
+        if (input::controllers().isPressed(input::Hand::Primary, vr::k_EButton_SteamVR_Trigger)) {
+            game::showNotification("Hello from HelloVR!");
             logger::info("trigger pressed - greeting shown");
         }
     }
 }
 ```
 
-- **`VRControllers.isPressed`** is true only on the frame the button goes down, not while it is held.
+- **`input::controllers().isPressed`** is true only on the frame the button goes down, not while it is held.
 - **`Hand::Primary`** is the weapon hand, and follows left-handed mode.
 - **`showNotification`** is the corner message; `showMessagebox` is a modal box.
-- **`logger::sample(3000, ...)`** logs at most once every 3 s.
-- **The head gesture** is a [`WandActivationSphere`](../src/f4vr/README.md#activation-spheres) read from the
+- **`logger::sampleInfo(3000, ...)`** logs at most once every 3 s, and says how many it dropped; `sampleWarn` and
+  the others at their level.
+- **The head gesture** is a [`WandActivationSphere`](../src/core/game/README.md#activation-spheres) read from the
   config's `[HelloVR_HeadActivation]`: it takes the offhand trigger from the game only while that hand is at your face.
 
 The trigger also fires your weapon, which is fine for a test. To take a button from the game, see
 [suppressing the game input](input-binding.md#suppressing-the-game-input).
 
 The other hooks: `onModLoaded` runs at F4SE load (Papyrus functions, hooks), `onGameLoaded` once, and
-`onGameSessionLoaded` on each new game and save load.
+`onGameSessionLoaded` on each new game and save load. `onGameSessionUnloading`, before each new game and save load, is
+optional. An exception from any of them, or from `onFrameUpdate`, stops the mod's frame until the next session and is in
+the log with its stack trace; the game runs on.
 
 ## 7. Add a config value
 
@@ -188,7 +196,7 @@ that is missing or of another type:
 greeting = config[DEFAULT_SECTION]["sGreeting"].value_or(std::string("Hello from HelloVR!"));
 ```
 
-**Use it** in `HelloVR.cpp`: `f4vr::showNotification(g_config.greeting);`
+**Use it** in `HelloVR.cpp`: `game::showNotification(g_config.greeting);`
 
 **Ship it** in `data/config/HelloVR.toml`:
 
@@ -200,8 +208,8 @@ sGreeting = "Hello from HelloVR!"
 Rebuild, start the game, and edit the live config while it runs:
 `Documents\My Games\Fallout4VR\Mods_Config\HelloVR\HelloVR.toml`, created from the embedded default on
 the first run. Save it, pull the trigger, and the new text shows. `loadConfigInternal()` runs again on
-each save, on the file watcher's thread, so it only reads values. Every way to read a value, and what
-runs after a load: [config README](../src/config/README.md).
+each save, at the start of the next frame, and only reads values. Every way to read a value, and what
+runs after a load: [config README](../src/core/config/README.md).
 
 **Show it in the menu**, for players with Mods Config FO4 VR: add a row to the General page's `content` in
 `data/mod/ModsConfigFO4/Config/HelloVR/spec.json`, where a change applies at once, as a file edit does:
@@ -220,9 +228,9 @@ runs after a load: [config README](../src/config/README.md).
 Every row type is in [the config spec guide](https://github.com/ArthurHub/F4VR-Mods-Config/blob/main/docs/for-mod-authors/README.md).
 
 To make the button configurable too, read an `InputBinding` with `getInputBindingValue` and check it with
-`VRControllers.check(binding)`. Players then rebind it in the config:
+`input::controllers().check(binding)`. Players then rebind it in the config:
 `kGreetButton = { hand = "offhand", type = "longpress", button = "b" }`
-([bindings](input-binding.md), [`vrcf/`](../src/vrcf/README.md#config-driven-bindings)).
+([bindings](input-binding.md), [`vr/input/`](../src/vr/input/README.md#config-driven-bindings)).
 
 ## 8. Test in game
 
@@ -253,13 +261,13 @@ The log is `Documents\My Games\Fallout4VR\F4SE\HelloVR.log`. It has your `HelloV
 - **[Unit tests in a mod](mod-tests.md):** testing the mod's logic with no game, and the tests' tree in VS Code.
 - **[Controller bindings](input-binding.md)** and **[activation spheres](activation-spheres.md):**
   rebindable inputs and reach-into-a-zone gestures, as players see them.
-- **[`vrcf/`](../src/vrcf/README.md):** controller input, haptics, and taking buttons from the game.
-- **[`f4vr/`](../src/f4vr/README.md):** nodes, skeleton, weapon and menu state, the HUD, activation spheres,
-  and [Papyrus](../src/f4vr/README.md#papyrus): natives a script calls, and calling scripts.
-- **[`vrui/`](../src/vrui/README.md):** in-world VR UI: panels and buttons drawn from text and images.
-- **[`imgui/`](../src/imgui/README.md):** Dear ImGui on a world-space quad, and its
-  [controls](../src/imgui/controls/README.md) in one themed look.
-- **[`render/`](../src/render/README.md):** your own lines, images and text over the VR view.
-- **[`modsconfig/`](../src/modsconfig/README.md):** the mod's page in Mods Config FO4 VR.
-- **[`devbench/`](../src/devbench/README.md):** actions an agent calls in the running game.
-- **[`debug/`](../src/debug/README.md)** and **[`perf/`](../src/perf/README.md):** debug draw, and timing.
+- **[`vr/input/`](../src/vr/input/README.md):** controller input, haptics, and taking buttons from the game.
+- **[`core/game/`](../src/core/game/README.md):** nodes, skeleton, weapon and menu state, the HUD, activation spheres,
+  and [Papyrus](../src/core/game/README.md#papyrus): natives a script calls, and calling scripts.
+- **[`vr/vrui/`](../src/vr/vrui/README.md):** in-world VR UI: panels and buttons drawn from text and images.
+- **[`core/imgui/`](../src/core/imgui/README.md):** Dear ImGui on a world-space quad, and its
+  [controls](../src/core/imgui/controls/README.md) in one themed look.
+- **[`core/render/`](../src/core/render/README.md):** your own lines, images and text over the VR view.
+- **[`core/modsconfig/`](../src/core/modsconfig/README.md):** the mod's page in Mods Config FO4 VR.
+- **[`core/devbench/`](../src/core/devbench/README.md):** actions an agent calls in the running game.
+- **[`vr/debug/`](../src/vr/debug/README.md)** and **[`core/perf/`](../src/core/perf/README.md):** debug draw, and timing.

@@ -3,7 +3,7 @@ ci:
 
 # Vendored third-party sources are carried verbatim so they can be diffed against
 # upstream. Reformatting them would make every upstream sync a whole-file conflict.
-exclude: '^src/(devbench/DevBenchAPI\.|modsconfig/ModsConfigFO4Api\.h$)'
+exclude: '^src/core/(devbench/DevBenchAPI\.|modsconfig/ModsConfigFO4Api\.h$)'
 
 repos:
   - repo: https://github.com/pre-commit/mirrors-clang-format
@@ -21,3 +21,5 @@ repos:
       - id: end-of-file-fixer
       - id: check-yaml
       - id: check-added-large-files
+        # the config spec checker, which Mods Config FO4 VR builds (tools/config-spec-check/README.md)
+        exclude: ^tools/config-spec-check/ModsConfigSpecCheck\.exe$

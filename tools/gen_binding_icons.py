@@ -43,7 +43,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'mod-template' / 'data' / 'mod' / 'Textures' / 'MyMod' / 'f4cf' / 'bindings'
-FONT = ROOT / 'src' / 'render' / 'fonts' / 'Roboto-Black.ttf'
+FONT = ROOT / 'src' / 'core' / 'render' / 'fonts' / 'Roboto-Black.ttf'
 
 SS = 8               # supersampling: every part is drawn 8 times larger and scaled down
 STROKE = 2.6         # an outline's width

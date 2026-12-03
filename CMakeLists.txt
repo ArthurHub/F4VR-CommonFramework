@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 4.2)
 
 
 # >>> Project
-set(NAME "F4VRCommonFramework")
+set(NAME "FO4CommonFramework")
 set(VERSION 0.8.0)
 
 
@@ -27,23 +27,18 @@ endmacro()
 
 
 # >>> Configuration options
-option(F4VR_BUILD_SHARED "Build F4VRCommonFramework as a shared library (DLL)" OFF)
 # Escape hatch for the Dear ImGui UI layer (f4cf::imgui). ON compiles it into the archive; the layer
 # self-registers, so a mod that never calls it still links no ImGui. Turn OFF only to stop paying the
-# compile time or to drop the vcpkg port entirely - then src/imgui/ is not built and its headers are
-# not exposed, so consumer code using f4cf::imgui fails to COMPILE instead of linking clean and
+# compile time or to drop the vcpkg port entirely - then the imgui/ folders are not built and their headers
+# are not exposed, so consumer code using f4cf::imgui fails to COMPILE instead of linking clean and
 # silently never drawing.
 option(F4CF_WITH_IMGUI_UI "Build the Dear ImGui UI overlay (f4cf::imgui)" ON)
 # A "Tracy" build configuration next to Debug and Release: Release plus the Tracy profiler client, so every
 # perf site (f4cf::perf) is also a Tracy zone. The other configurations never compile Tracy in. Turn OFF only
 # to drop the configuration, and with it the download of Tracy's source at configure time.
 option(F4CF_WITH_TRACY "Add the Tracy build configuration: Release plus the Tracy profiler client" ON)
-set(F4VR_LIB_TYPE STATIC)
-if(F4VR_BUILD_SHARED)
-  set(F4VR_LIB_TYPE SHARED)
-endif()
 # If your public headers live in include/, set this to that path instead of src/
-set(F4VR_PUBLIC_HEADER_BASE "${SOURCE_DIR}")
+set(F4CF_PUBLIC_HEADER_BASE "${SOURCE_DIR}")
 
 
 # >>> vcpkg/toolchain & MSVC runtime
@@ -79,8 +74,6 @@ message(">>> Using CommonLibF4VR: '${COMMON_LIB_F4VR_PATH_SELECTED}'")
 
 # >>> Build flags / LTO
 add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
-set(Boost_USE_STATIC_RUNTIME OFF CACHE BOOL "")
-set(Boost_USE_STATIC_LIBS ON)
 set(CMAKE_INTERPROCEDURAL_OPTIMIZATION ON)
 set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_DEBUG OFF)
 
@@ -107,25 +100,32 @@ if(F4CF_WITH_TRACY)
   mark_as_advanced(CMAKE_MAP_IMPORTED_CONFIG_TRACY)
 endif()
 
-# >>> Configure CLF4 for Fallout 4 VR before add_subdirectory
-set(F4SE_SUPPORT_XBYAK ON CACHE BOOL "" FORCE)
-set(ENABLE_FALLOUT_NG OFF CACHE BOOL "" FORCE)
-set(ENABLE_FALLOUT_F4 OFF CACHE BOOL "" FORCE)
-set(ENABLE_FALLOUT_VR ON  CACHE BOOL "" FORCE)
+# >>> The game the build is for. VR: Fallout 4 VR. FLAT: flat Fallout 4, 1.10.163, 1.10.984 and 1.11.240 in one build. CommonLibF4VR
+# compiles each game's struct layouts in, so one build runs in one game only, and the VR-only files stay out of FLAT.
+set(F4CF_RUNTIME "VR" CACHE STRING "The game the build is for: VR (Fallout 4 VR) or FLAT (flat Fallout 4)")
+set_property(CACHE F4CF_RUNTIME PROPERTY STRINGS VR FLAT)
+if(NOT F4CF_RUNTIME MATCHES "^(VR|FLAT)$")
+  message(FATAL_ERROR ">> F4CF_RUNTIME is '${F4CF_RUNTIME}': VR or FLAT.")
+endif()
+message(">>> Runtime: ${F4CF_RUNTIME}")
 
-if(NOT F4SE_SUPPORT_XBYAK OR ENABLE_FALLOUT_F4 OR ENABLE_FALLOUT_NG OR NOT ENABLE_FALLOUT_VR)
-  message(FATAL_ERROR ">> Invalid CommonLibF4 config, try deleting build and rebuilding.")
+# >>> Configure CLF4 for the runtime before add_subdirectory
+set(F4SE_SUPPORT_XBYAK ON CACHE BOOL "" FORCE)
+if(F4CF_RUNTIME STREQUAL "VR")
+  set(ENABLE_FALLOUT_NG OFF CACHE BOOL "" FORCE)
+  set(ENABLE_FALLOUT_AE OFF CACHE BOOL "" FORCE)
+  set(ENABLE_FALLOUT_F4 OFF CACHE BOOL "" FORCE)
+  set(ENABLE_FALLOUT_VR ON  CACHE BOOL "" FORCE)
+else()
+  set(ENABLE_FALLOUT_NG ON  CACHE BOOL "" FORCE)
+  set(ENABLE_FALLOUT_AE ON  CACHE BOOL "" FORCE)
+  set(ENABLE_FALLOUT_F4 ON  CACHE BOOL "" FORCE)
+  set(ENABLE_FALLOUT_VR OFF CACHE BOOL "" FORCE)
 endif()
 
 # Bring in CLF4 (expects it to export CommonLibF4::CommonLibF4)
 add_subdirectory(${COMMON_LIB_F4VR_PATH_SELECTED} "CommonLibF4" EXCLUDE_FROM_ALL)
 # NOTE: Ensure your vcpkg manifest pins the CLF4-compatible baseline (e.g. "builtin-baseline": "5cd4931b18d49c77074703cf293a7837ac7506fa")
-
-
-# >>> Version stamping
-configure_file(${ROOT_DIR}/cmake/version.rc.in ${BUILD_DIR}/version.rc @ONLY)
-configure_file(${ROOT_DIR}/cmake/Version.h.in  ${BUILD_DIR}/include/Version.h @ONLY)
-source_group(TREE ${BUILD_DIR} FILES ${BUILD_DIR}/include/Version.h)
 
 
 # >>> Sources
@@ -134,16 +134,28 @@ file(GLOB_RECURSE sources CONFIGURE_DEPENDS "${SOURCE_DIR}/*.cpp")
 file(GLOB_RECURSE inls    CONFIGURE_DEPENDS "${SOURCE_DIR}/*.inl")
 
 if(NOT F4CF_WITH_IMGUI_UI)
-  list(FILTER headers EXCLUDE REGEX "/src/imgui/")
-  list(FILTER sources EXCLUDE REGEX "/src/imgui/")
-  list(FILTER inls    EXCLUDE REGEX "/src/imgui/")
+  list(FILTER headers EXCLUDE REGEX "/src/(core|vr|flat)/imgui/")
+  list(FILTER sources EXCLUDE REGEX "/src/(core|vr|flat)/imgui/")
+  list(FILTER inls    EXCLUDE REGEX "/src/(core|vr|flat)/imgui/")
 endif()
+
+# Each runtime's files are in a folder of their own: src/vr/ is Fallout 4 VR's, src/flat/ flat Fallout 4's, and src/core/
+# both runtimes'. A build leaves out the other runtime's folder. A file of core/ guards its few VR lines with
+# #ifdef ENABLE_FALLOUT_VR, where a struct has a VR-only field.
+if(F4CF_RUNTIME STREQUAL "FLAT")
+  set(_F4CF_OTHER_RUNTIME "/src/vr/")
+else()
+  set(_F4CF_OTHER_RUNTIME "/src/flat/")
+endif()
+foreach(_F4CF_PATTERN ${_F4CF_OTHER_RUNTIME})
+  list(FILTER headers EXCLUDE REGEX "${_F4CF_PATTERN}")
+  list(FILTER sources EXCLUDE REGEX "${_F4CF_PATTERN}")
+  list(FILTER inls    EXCLUDE REGEX "${_F4CF_PATTERN}")
+endforeach()
 
 source_group(TREE ${ROOT_DIR} FILES ${headers} ${sources} ${inls})
 
 set(resource_files
-  ${BUILD_DIR}/include/Version.h
-  ${BUILD_DIR}/version.rc
   "${ROOT_DIR}/.clang-format"
   "${ROOT_DIR}/.editorconfig"
 )
@@ -151,14 +163,15 @@ set(resource_files
 source_group("Resource Files" FILES ${resource_files})
 
 
-# >>> Library (STATIC by default)
-add_library(${PROJECT_NAME} ${F4VR_LIB_TYPE}
+# >>> Library: static only, as a subsystem a mod never calls is never linked into it (registerFrameEndCallback), and
+# each mod's DLL has its own copy of the framework's state
+add_library(${PROJECT_NAME} STATIC
   ${headers} ${sources} ${inls}
   ${resource_files}
 )
 
 # Export a stable namespaced alias
-add_library(F4VRCommon::framework ALIAS ${PROJECT_NAME})
+add_library(F4CF::framework ALIAS ${PROJECT_NAME})
 
 # C++ standard
 target_compile_features(${PROJECT_NAME} PUBLIC cxx_std_23)
@@ -167,30 +180,23 @@ target_compile_features(${PROJECT_NAME} PUBLIC cxx_std_23)
 target_compile_definitions(${PROJECT_NAME}
   PRIVATE
     _UNICODE
-    # The framework's own version, for framework code. Version::NAME can't be it: the mod generates a
-    # Version.h with the same inline variables, and the linker keeps one definition of them for the
-    # whole DLL, which in practice is the mod's.
+    # The framework's own version, for framework code. The framework has no Version.h: the mod's defines
+    # Version:: for the whole DLL, and the framework reads none of it.
     F4CF_VERSION="${PROJECT_VERSION}"
 )
 
-# Public headers for consumers (switch base to ${ROOT_DIR}/include if you have one)
-# If you use CMake 3.23+, you can propagate headers with FILE_SET:
-if(CMAKE_VERSION VERSION_GREATER_EQUAL "3.23")
-  target_sources(${PROJECT_NAME}
-    PUBLIC
-      FILE_SET HEADERS
-      BASE_DIRS ${F4VR_PUBLIC_HEADER_BASE}
-      FILES ${headers}
-  )
-endif()
+# The public headers, included by their path under src/ ("core/ModBase.h"), by the framework and the mods
+target_sources(${PROJECT_NAME}
+  PUBLIC
+    FILE_SET HEADERS
+    BASE_DIRS ${F4CF_PUBLIC_HEADER_BASE}
+    FILES ${headers}
+)
 
 # Include dirs
 target_include_directories(${PROJECT_NAME}
   PUBLIC
-    ${F4VR_PUBLIC_HEADER_BASE}       # expose your public headers to consumers
-    ${BUILD_DIR}/include             # Version.h
-  PRIVATE
-    ${SOURCE_DIR}
+    ${F4CF_PUBLIC_HEADER_BASE}
 )
 
 
@@ -211,8 +217,8 @@ function(f4cf_embed_font font output namespace symbol)
   source_group("Generated Files" FILES "${source}")
 endfunction()
 
-# the text font of src/render/TextFont.cpp
-f4cf_embed_font("${SOURCE_DIR}/render/fonts/Roboto-Medium.ttf" EmbeddedTextFont.cpp f4cf::render::internal TEXT_FONT_TTF)
+# the text font of src/core/render/TextFont.cpp
+f4cf_embed_font("${SOURCE_DIR}/core/render/fonts/Roboto-Medium.ttf" EmbeddedTextFont.cpp f4cf::render::internal TEXT_FONT_TTF)
 # stb_truetype rasterizes it - vendored rather than taken from the imgui port, so text still builds
 # with F4CF_WITH_IMGUI_UI off
 target_include_directories(${PROJECT_NAME} PRIVATE "${ROOT_DIR}/external/stb")
@@ -221,7 +227,7 @@ target_include_directories(${PROJECT_NAME} PRIVATE "${ROOT_DIR}/external/stb")
 target_link_libraries(${PROJECT_NAME}
   PUBLIC
     CommonLibF4::CommonLibF4
-    # D3D11 + runtime shader compiler for the debug-draw overlay (src/debug); PUBLIC so consumer
+    # D3D11 + runtime shader compiler for the overlays and the ImGui canvases (src/*/render, src/core/imgui); PUBLIC so consumer
     # DLLs linking this static lib pick them up
     d3d11
     d3dcompiler
@@ -231,7 +237,7 @@ target_link_libraries(${PROJECT_NAME}
 find_package(cpptrace CONFIG REQUIRED)
 target_link_libraries(${PROJECT_NAME} PRIVATE cpptrace::cpptrace)
 
-# >>> toml++ (via vcpkg) for common/TomlEditor. Compiled once into the framework (src/common/TomlImpl.cpp), so the
+# >>> toml++ (via vcpkg) for core/common/TomlEditor. Compiled once into the framework (src/core/common/TomlImpl.cpp), so the
 # framework and every mod that links it include its declarations only: TOML_HEADER_ONLY=0 is PUBLIC.
 find_path(TOMLPLUSPLUS_INCLUDE_DIR "toml++/toml.hpp")
 if(NOT TOMLPLUSPLUS_INCLUDE_DIR)
@@ -240,7 +246,7 @@ if(NOT TOMLPLUSPLUS_INCLUDE_DIR)
 endif()
 target_include_directories(${PROJECT_NAME} SYSTEM PUBLIC ${TOMLPLUSPLUS_INCLUDE_DIR})
 target_compile_definitions(${PROJECT_NAME} PUBLIC TOML_HEADER_ONLY=0)
-set_source_files_properties("${SOURCE_DIR}/common/TomlImpl.cpp" PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
+set_source_files_properties("${SOURCE_DIR}/core/common/TomlImpl.cpp" PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
 
 
 # >>> Dear ImGui (via vcpkg) for the f4cf::imgui UI layer
@@ -263,12 +269,12 @@ if(F4CF_WITH_IMGUI_UI)
   # NOTE: do NOT add IMGUI_DISABLE_OBSOLETE_FUNCTIONS / _KEYIO here. vcpkg builds the port with
   # ImGui's defaults, and those macros resize ImGuiIO::KeysData - defining them on our side only
   # would give us a different sizeof(ImGuiIO) than the library we link against.
-  # windowscodecs: the devbench snapshot of the canvases is written as a PNG through WIC (src/imgui/ImGuiSnapshot.cpp)
+  # windowscodecs: the devbench snapshot of the canvases is written as a PNG through WIC (src/core/imgui/ImGuiSnapshot.cpp)
   target_link_libraries(${PROJECT_NAME} PUBLIC imgui::imgui windowscodecs)
   target_compile_definitions(${PROJECT_NAME} PUBLIC F4CF_WITH_IMGUI_UI=1)
-  # the bold and italic faces of the canvas font, beside the text font (src/imgui/ImGuiFonts.cpp)
-  f4cf_embed_font("${SOURCE_DIR}/render/fonts/Roboto-Black.ttf" EmbeddedBoldFont.cpp f4cf::imgui::internal BOLD_FONT_TTF)
-  f4cf_embed_font("${SOURCE_DIR}/render/fonts/Roboto-MediumItalic.ttf" EmbeddedItalicFont.cpp f4cf::imgui::internal ITALIC_FONT_TTF)
+  # the bold and italic faces of the canvas font, beside the text font (src/core/imgui/ImGuiFonts.cpp)
+  f4cf_embed_font("${SOURCE_DIR}/core/render/fonts/Roboto-Black.ttf" EmbeddedBoldFont.cpp f4cf::imgui::internal BOLD_FONT_TTF)
+  f4cf_embed_font("${SOURCE_DIR}/core/render/fonts/Roboto-MediumItalic.ttf" EmbeddedItalicFont.cpp f4cf::imgui::internal ITALIC_FONT_TTF)
   message(">>> Dear ImGui UI layer (f4cf::imgui): enabled")
 else()
   message(">>> Dear ImGui UI layer (f4cf::imgui): disabled")
@@ -320,16 +326,14 @@ else()
 endif()
 
 
-# >>> OpenVR (vcpkg first, then vendored fallback)
-option(F4VR_WITH_OPENVR "Enable OpenVR in the framework" ON)
-if(F4VR_WITH_OPENVR)
+# >>> OpenVR (vcpkg first, then vendored fallback), which a VR build needs; flat Fallout 4 has no openvr_api.dll to load
+if(F4CF_RUNTIME STREQUAL "VR")
   # Prefer vcpkg port if available
   find_package(openvr CONFIG QUIET)
 
   if(TARGET OpenVR::OpenVR)
     # vcpkg provided it
     target_link_libraries(${PROJECT_NAME} PUBLIC OpenVR::OpenVR)
-    target_compile_definitions(${PROJECT_NAME} PUBLIC F4VR_WITH_OPENVR=1)
     message(STATUS "OpenVR: using vcpkg package")
   else()
     # Vendored SDK relative to THIS framework dir (not the superproject)
@@ -345,7 +349,6 @@ if(F4VR_WITH_OPENVR)
         INTERFACE_INCLUDE_DIRECTORIES "${_OPENVR_ROOT}"
       )
       target_link_libraries(${PROJECT_NAME} PUBLIC OpenVR::OpenVR)
-      target_compile_definitions(${PROJECT_NAME} PUBLIC F4VR_WITH_OPENVR=1)
       message(">>> OpenVR: using vendored SDK at \"${_OPENVR_ROOT}\"")
     else()
       message(FATAL_ERROR ">>> OpenVR not found! Either install vcpkg port 'openvr' OR place the SDK at: \"${_OPENVR_ROOT}\"")
@@ -396,20 +399,13 @@ target_compile_options(${PROJECT_NAME}
     "$<$<CONFIG:Release,Tracy>:/Zc:inline;/JMC-;/Ob3>"
 )
 
-target_link_options(${PROJECT_NAME}
-  PRIVATE
-    /WX
-    "$<$<CONFIG:DEBUG>:/INCREMENTAL;/OPT:NOREF;/OPT:NOICF>"
-    "$<$<CONFIG:Release,Tracy>:/INCREMENTAL:NO;/OPT:REF;/OPT:ICF;/DEBUG:FULL>"
-)
-
 # >>> Fix a warning with /Ob2 being overridden with /Ob3
 string(REPLACE "/Ob2" "/Ob3" CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE}")
 string(REPLACE "/Ob2" "/Ob3" CMAKE_CXX_FLAGS_TRACY "${CMAKE_CXX_FLAGS_TRACY}")
 
 
-# >>> The pieces of a unit test executable, the framework's and a mod's: F4VRCommon::test_main,
-# F4VRCommon::test_no_game and f4cf_discover_tests_by_folder (docs/mod-tests.md)
+# >>> The pieces of a unit test executable, the framework's and a mod's: F4CF::test_main,
+# F4CF::test_no_game and f4cf_discover_tests_by_folder (docs/mod-tests.md)
 include(${ROOT_DIR}/cmake/tests.cmake)
 
 # >>> Unit tests for the game-independent logic (tests/), run with ctest. ON when the framework is built on its

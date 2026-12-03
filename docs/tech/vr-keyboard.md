@@ -5,11 +5,11 @@ shows its own keyboard under the field's canvas, typed with the rays, and the ke
 reach ImGui too, so a physical keyboard or a keyboard overlay that types into the window works as well.
 The content calls `ImGui::InputText` as on a screen and has nothing else to call.
 
-The keyboard is in [`ImGuiKeyboard.cpp`](../../src/imgui/ImGuiKeyboard.cpp), beside the pointer that
-is the canvas's mouse ([`ImGuiPointer.cpp`](../../src/imgui/ImGuiPointer.cpp)), and runs in the ImGui
-frame of [`ImGuiLayer.cpp`](../../src/imgui/ImGuiLayer.cpp). Its pages, the key a point hits, Shift,
+The keyboard is in [`ImGuiKeyboard.cpp`](../../src/vr/imgui/ImGuiKeyboard.cpp), beside the pointer that
+is the canvas's mouse ([`ImGuiPointer.cpp`](../../src/vr/imgui/ImGuiPointer.cpp)), and runs in the ImGui
+frame of [`ImGuiLayer.cpp`](../../src/core/imgui/ImGuiLayer.cpp). Its pages, the key a point hits, Shift,
 Caps, the repeat of a held key and the strokes ImGui is given are in
-[`ImGuiKeyboardLogic.h`](../../src/imgui/ImGuiKeyboardLogic.h), which is unit tested.
+[`ImGuiKeyboardLogic.h`](../../src/vr/imgui/ImGuiKeyboardLogic.h), which is unit tested.
 
 ## Why the framework's own
 
@@ -33,7 +33,7 @@ with ImGui's own key and character events.
 - **Shown** while ImGui edits a text field (the active item with an `InputTextState` that is not
   read-only) on an interactive canvas that is shown. It is hidden when the field is left, which Done
   does, and when no interactive canvas is shown.
-- **A canvas of its own context** (`Canvas::setOwnContext`, see the [imgui README](../../src/imgui/README.md#how-it-is-drawn)):
+- **A canvas of its own context** (`Canvas::setOwnContext`, see the [imgui README](../../src/core/imgui/README.md#how-it-is-drawn)):
   an `imgui::UIImGuiPanel` drawn in a second ImGui context into its own texture, so it shows beside a
   dedicated canvas, and nothing done on it reaches the main context, where the field stays the active
   item. It is 24 by 10 vrui units, 1152 by 480 pixels, scaled to its width in the world.
@@ -120,6 +120,11 @@ in `Fallout4VR.exe` 1.2.72.0) and looks for to keep a second copy of the game fr
 when its messages come on the thread that builds the ImGui frame: ImGui's input queue is not
 thread-safe. The window is made by the thread that runs the game's main loop, so they do; were they
 not, the framework would log it and hand no keys on.
+
+ImGui is given them only while a canvas takes input: an interactive canvas is shown and no game menu takes
+the controllers' input. ImGui keeps every key it is given until its next frame, which is not built while no
+canvas is shown. On flat the window is the one `Main::hwnd` names, and Escape is not given to ImGui, as it is
+the mod's Back there (`core/imgui/ImGuiWindowKeys.cpp`).
 
 When the window loses focus (`WM_KILLFOCUS`), the keys ImGui holds down are let go, as the release of a
 key then goes to another window: a Backspace that stayed down would repeat in the field. ImGui's own
