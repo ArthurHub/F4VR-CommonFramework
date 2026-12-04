@@ -235,6 +235,10 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 - **A help line's text**: `controls::drawHelpText` fits a help line's pieces in a footer's `left`, in up to two body
   lines, else up to three detail lines cut with an ellipsis, in the middle of its height
   ([controls README](../src/core/imgui/controls/README.md#the-footer)).
+- **A panel tested with no game**: the test piece `F4CF::test_imgui` has `test::ImGuiTestContext`, an ImGui context
+  set up as the framework's layer sets up its own, `test::drawCanvasFrame`, a canvas's frame drawn as the layer draws
+  it, and `test::rasterize` and `saveBmp`, a frame drawn into a .bmp file, with a mod's images through a sampler
+  ([mod tests](mod-tests.md#a-panel-with-no-game)).
 
 ## 0.7.0 — 2026-11-26
 

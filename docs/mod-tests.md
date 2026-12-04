@@ -27,6 +27,7 @@ own tests are built ([`cmake/tests.cmake`](../cmake/tests.cmake)).
 | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `F4CF::test_main`                                   | The executable's `main`: Catch2's, with every test tagged by its file's name (`[#ConfigTests]`) |
 | `F4CF::test_no_game`                                | Sets `REL::NO_GAME` and a console logger, for a linked executable                               |
+| `F4CF::test_imgui`                                  | With the ImGui UI: the headers that draw a panel with no game ([below](#a-panel-with-no-game)) |
 | `f4cf_discover_tests_by_folder(<target> [PREFIX <name>])` | Registers the target's tests with CTest, each name starting with `<name>` and its folder        |
 
 `f4cf_discover_tests_by_folder` takes the folders from the target's sources named `*Tests.cpp`, relative to the
@@ -54,6 +55,34 @@ shipped config with `loadEmbeddedDefaultOnly()`, which reads and writes no file 
 
 Build and run with `cmake --build build --config Release` and `ctest --test-dir build -C Release`; the template's
 CI runs them after its build. `-DMOD_BUILD_TESTS=OFF` leaves them out.
+
+## A panel with no game
+
+A linked executable that links `F4CF::test_imgui` draws a mod's ImGui panel in frames, with no game and no renderer,
+and presses it with a pointer, as the framework's tests draw its controls. Its headers are in
+[`tests/support/`](../tests/support/), in `f4cf::test`:
+
+```cpp
+#include "ImGuiTestContext.h"
+#include "ImGuiTestRender.h"
+
+test::ImGuiTestContext context(ImVec2(1152.0f, 720.0f), myTheme(), 1.5f);
+test::drawCanvasFrame([&] { panel.draw(); }, ImVec2(300.0f, 200.0f), /*pressed*/ true);
+CHECK(context.errors.empty());
+test::saveBmp(outputFolder / "panel.bmp", test::rasterize(*ImGui::GetDrawData()));
+```
+
+- **`ImGuiTestContext`** is an ImGui context as the framework's layer sets up its own, of a display size, with the
+  theme given or the one set, at a supersample, which the glyphs are rasterized at. The controls start with nothing
+  held from another test, and its end sets the framework's default theme back. ImGui's errors are kept in `errors`.
+- **`drawCanvasFrame(content, pointer, pressed)`** draws one frame of a canvas as large as the display, as the layer
+  draws one dressed in the theme: its glass, its border and its padding, the content in a child inside, and the
+  targets from its top left. The pointer is where the ray is, pressed while the trigger is held. A frame is 1/90 s.
+  `answerTextureRequests()`, which it calls after the frame, marks ImGui's texture requests done, as there is no
+  renderer.
+- **`rasterize(drawData, sampler)`** draws a frame into an image as a renderer does, which `saveBmp` saves: a render
+  test is looked at, not checked. A texture that is not ImGui's own, as a mod's image, is read through the
+  `TextureSampler` the test gives, by its id.
 
 ## The VS Code Testing panel
 

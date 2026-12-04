@@ -152,7 +152,9 @@ if(F4CF_WITH_IMGUI_UI)
     linked/core/imgui/controls/ControlsPanesTests.cpp
     linked/core/imgui/controls/ControlsTitleBarsTests.cpp
     linked/core/imgui/controls/ControlsFootersTests.cpp
-    linked/core/imgui/controls/ControlsLabelledTests.cpp)
+    linked/core/imgui/controls/ControlsLabelledTests.cpp
+    linked/support/ImGuiTestSupportTests.cpp)
+  target_link_libraries(${PROJECT_NAME}_linked_tests PRIVATE F4CF::test_imgui)
   # the theme's look of VR's own parts
   if(F4CF_RUNTIME STREQUAL "VR")
     target_sources(${PROJECT_NAME}_linked_tests PRIVATE linked/vr/imgui/ImGuiThemeVRTests.cpp)
