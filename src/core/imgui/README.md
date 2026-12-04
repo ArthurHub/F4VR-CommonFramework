@@ -27,6 +27,8 @@ rules, and is drawn under the game's menus. The font is the framework's, so an I
 | [`CanvasWindowLogic.h`](../../flat/imgui/CanvasWindowLogic.h) | Flat: a window canvas's grips, drag and place on the screen, unit tested; the API is [`CanvasWindow.h`](../../flat/imgui/CanvasWindow.h). |
 | [`ImGuiKeyboardLogic.h`](../../vr/imgui/ImGuiKeyboardLogic.h) | The keyboard's logic, unit tested: its pages, the key a point hits, Shift, Caps, a held key's repeat, the strokes ImGui is given. |
 | [`ImGuiTheme.h`](ImGuiTheme.h) | `Theme`: a mod's look in one value, for the controls, ImGui's style, the keyboard and a panel's edge. |
+| [`PanelSurface.h`](PanelSurface.h) | `PanelSurface`: a mod's panel in the game and what stands in for it minimized, one side per runtime (`PanelSurfaceVR.cpp`, `PanelSurfaceFlat.cpp`); `PanelSettings` from the [Panel] keys ([A mod's panel](#a-mods-panel)). |
+| [`FlatPlacement.h`](FlatPlacement.h) | A panel's window and badge on the flat screen from its config's shares, plain std, unit tested. |
 | [`controls/`](controls/README.md) | The small controls of a panel, in one look: text, drawn marks and icons, frames, and the theme they are drawn in. |
 | [`ImGuiImage.h`](ImGuiImage.h) | `imgui::image` and `imgui::addImage`: a `render::Texture` in a canvas, kept alive until drawn. |
 | [`ImGuiSettings.h`](ImGuiSettings.h) | `setSupersample`, process-wide, and the range of the body font size. |
@@ -34,6 +36,49 @@ rules, and is drawn under the game's menus. The font is the framework's, so an I
 | [`ImGuiLayer.h`](ImGuiLayer.h) | Game thread: one ImGui frame for every visible canvas, cloned and published with their quads. |
 | [`ImGuiRenderer.h`](ImGuiRenderer.h) | Render thread: rasterizes the frame into the atlas, then draws each canvas's slice as a world quad. |
 | [`ImGuiTextures.h`](ImGuiTextures.h) | ImGui's font texture, created on the game thread, its new glyphs copied for the render thread. |
+
+## A mod's panel
+
+`imgui::PanelSurface` ([`PanelSurface.h`](PanelSurface.h)) is a mod's one ImGui panel in the game and what stands in
+for it while it is minimized: in VR, a dedicated panel put in front of the player and left in the world, which the
+move binding moves, and Restore and Exit under a title on the offhand wrist; on flat, a window the mouse moves and
+resizes, at a scale of the screen's height, and a badge at the screen's top right. The mod keeps its own lifecycle,
+when the panel opens, closes and is minimized, and the surface does the game's side of it, on the game thread.
+
+```cpp
+// in loadConfigInternal, which only reads values: the mod's defaults, the [Panel] keys over them
+_panel = imgui::readPanelSettings(config, PANEL_DEFAULTS);
+_panel.backBinding = getInputBindingValue(config, "Main", "kBackBinding", BACK_BINDING);
+
+_surface.open({ .draw = [this] { _content.draw(); },
+                  .wristTitle = "MY MOD",
+                  .restorePressed = [this] { _restoreRequested = true; },
+                  .exitPressed = [this] { _closeRequested = true; },
+                  .drawBadge = [] { ImGui::TextUnformatted("MY MOD"); },
+                  .windowChanged = [](const imgui::FlatPanelShares& shares) { imgui::savePanelWindow(g_config, shares); } },
+    g_config.panel);
+_surface.setPanelShown(false);       // minimized: the wrist buttons or the badge in its place
+_surface.setMinimizedShown(true);
+if (_surface.backPressed()) { stepBack(); }   // in the frame update
+_surface.applyLook(g_config.panel);  // after the config changed, on the game thread
+_surface.close();
+```
+
+- **The look** is the theme that is set ([Theme](#theme)): the mod sets its theme first, and `applyLook` gives the
+  panel its edge, size, scale, place, curve and move binding, and the keyboard Back as its close binding.
+- **The [Panel] keys** `readPanelSettings` reads, each over the mod's default and kept in its range: `fPanelWidth`,
+  `fPanelHeight` (the layout in vrui units, at least `minWidth` and `minHeight`), `fScale`, `fDistance`, `fHeight`,
+  `fTilt`, `fCurve`, `fRecenterDistance`, `kMoveBinding`, `fMoveSmoothing`, `kRecenterBinding`, and on flat
+  `fScreenWidth`, `fScreenHeight`, `fScreenX`, `fScreenY` and `fTextSize`. A mod's TOML lists only those it lets the
+  player tune. Back is the mod's own key, in `backBinding`; the recenter binding is the mod's to check, as it sees fit,
+  and `recenter()` puts the panel in front of the player.
+- **Presses come mid-frame:** a wrist button's while the UI manager goes over its elements, the content's while its
+  frame is built. The mod does what they ask in its frame update.
+- **Flat:** a drag of the window is kept and given to `windowChanged`, which writes it with `savePanelWindow`; the text
+  size 1 draws the layout's height at two thirds of the screen's. `keyAwaited` true stops a drag and makes the
+  gamepad's B a key and not Back, while a row waits for one. Back is Esc or B.
+- **Its elements** are named from the mod's name (`<Mod>_Panel`, `<Mod>_RestoreButton`, ...). The wrist icons are the
+  template's `f4cf\vrui\restore.DDS` and `exit.DDS`.
 
 ## A panel in a vrui layout
 

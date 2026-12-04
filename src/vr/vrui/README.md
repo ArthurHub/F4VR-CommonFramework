@@ -193,7 +193,7 @@ box->addElement(button);
 
 A panel needs no mesh, only a texture if it shows an image: `setImage("Data\\Textures\\MyMod\\icon.dds")`,
 or a path under the mod's `Textures\<ModName>\`. `mod-template` ships icons in
-`Textures\<ModName>\f4cf\vrui\` (save, reset, exit, config, wiki, debug spheres) and the binding
+`Textures\<ModName>\f4cf\vrui\` (save, reset, exit, restore, config, wiki, debug spheres) and the binding
 prompts' in `f4cf\bindings\`, drawn by [`tools/gen_binding_icons.py`](../../../tools/gen_binding_icons.py).
 Text uses the framework's font, or the mod's TTF at `Data\Interface\<ModName>\<ModName>.ttf`
 ([`core/render/`](../../core/render/README.md#text)).

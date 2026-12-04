@@ -32,6 +32,7 @@ add_executable(${PROJECT_NAME}_tests
   flat/imgui/ImGuiCursorLogicTests.cpp
   core/game/ConsoleLinesTests.cpp
   core/game/GameThreadTests.cpp
+  core/imgui/FlatPlacementTests.cpp
   core/imgui/controls/TextSearchTests.cpp
   vr/imgui/ImGuiKeyboardLogicTests.cpp
   vr/imgui/ImGuiPointerLogicTests.cpp
@@ -58,6 +59,7 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/flat/imgui/ImGuiCursorLogic.cpp
   ${SOURCE_DIR}/core/game/ConsoleLines.cpp
   ${SOURCE_DIR}/core/game/GameThread.cpp
+  ${SOURCE_DIR}/core/imgui/FlatPlacement.cpp
   ${SOURCE_DIR}/core/imgui/controls/TextSearch.cpp
   ${SOURCE_DIR}/vr/imgui/ImGuiKeyboardLogic.cpp
   ${SOURCE_DIR}/core/perf/FrameContext.cpp
@@ -138,6 +140,7 @@ endif()
 # the tests of the Dear ImGui UI layer, which a build without it does not have
 if(F4CF_WITH_IMGUI_UI)
   target_sources(${PROJECT_NAME}_linked_tests PRIVATE linked/core/imgui/ImGuiFontsTests.cpp linked/core/imgui/ImGuiImageTests.cpp linked/core/imgui/ImGuiTexturesTests.cpp linked/core/imgui/ImGuiThemeTests.cpp
+    linked/core/imgui/PanelSettingsTests.cpp
     linked/core/imgui/controls/ControlsTests.cpp linked/core/imgui/controls/ControlsTextTests.cpp
     linked/core/imgui/controls/ControlsButtonsTests.cpp linked/core/imgui/controls/ControlsSlidersTests.cpp
     linked/core/imgui/controls/ControlsChoicesTests.cpp

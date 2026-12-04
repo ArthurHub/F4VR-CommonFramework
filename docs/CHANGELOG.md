@@ -244,6 +244,12 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   are drawn in, and the VR keyboard's default background follows the glass; `vrui::F4CF_PANEL_STYLE` keeps its look
   ([imgui README](../src/core/imgui/README.md#theme)). **Upgrading:** a mod that sets no theme draws its ImGui panels
   and the keyboard in the new glass and edge; one that sets every field, as from a design system, is unchanged.
+- **A mod's panel**: `imgui::PanelSurface` puts a mod's ImGui panel in the game, in VR a dedicated panel in the world
+  with Restore and Exit on the offhand wrist while minimized, on flat a window the mouse moves and resizes with a badge
+  while minimized, and reads Back; `PanelSettings` and `readPanelSettings` read the [Panel] keys over a mod's defaults,
+  and `savePanelWindow` writes a dragged window. The mod keeps when the panel opens, closes and is minimized
+  ([imgui README](../src/core/imgui/README.md#a-mods-panel)). **Upgrading:** a mod that uses it copies
+  `mod-template/data/mod/Textures/MyMod/f4cf/vrui/restore.DDS`.
 
 ## 0.7.0 — 2026-11-26
 
