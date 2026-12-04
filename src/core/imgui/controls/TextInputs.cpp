@@ -59,7 +59,7 @@ namespace f4cf::imgui::controls
 
     /**
      * Edits a text input in a box: a press starts the edit, and ImGui's field takes it from the next frame, with the
-     * caret at the end of the text, which the framework shows its keyboard for. Called in every frame while it is
+     * caret at the end of the text or all of it selected, which the framework shows its keyboard for. Called in every frame while it is
      * edited, also while its box is scrolled out of sight, else the edit ends as the frame does, with nothing written.
      * A framed one draws a control's frame with an accent outline under the field, and the count of a most of
      * characters at the right of its box.
@@ -134,7 +134,7 @@ namespace f4cf::imgui::controls
 
         if (activated) {
             if (auto* fieldState = ImGui::GetInputTextState(field)) {
-                fieldState->SetSelection(fieldState->TextLen, fieldState->TextLen);
+                fieldState->SetSelection(options.selectAll ? 0 : fieldState->TextLen, fieldState->TextLen);
             }
         }
         if (active) {

@@ -16,6 +16,13 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   Every mod binary carries both license notices with their versions, and writes them to the debugger output
   (DebugView) when the mod loads. **Upgrading:** copy `mod-template/EXCEPTIONS.md` beside the mod's `LICENSE`,
   and its README's License section into the mod's README.
+- **A slider's value is typed**: a press on a slider's value box types a value on the framework's keyboard, put in the
+  range; the arrows step from a value between two steps to the step on its side. `SliderTyping`, `sliderEdit`'s last
+  parameter, is on by default, with `snap` off, and takes a caller's start text and conversion for a value shown in
+  other units; `labelledSlider` types to its `decimals`, and not with a `format` or `SliderText::typed` off.
+  `TextOptions::selectAll` starts any text edit with its text selected. **Upgrading:** set `SliderRow::pressed` (the
+  row let go on) where a mod calls `sliderEdit` itself, or pass `{ .enabled = false }` to keep its box a display
+  ([controls README](../src/core/imgui/controls/README.md#the-slider)).
 - **A slider's own text**: `SliderText::format` writes a `labelledSlider`'s whole value text from the value shown,
   also during a drag, as a time "21:14", in place of the number with its decimals and unit
   ([controls README](../src/core/imgui/controls/README.md#controls-with-their-label)).

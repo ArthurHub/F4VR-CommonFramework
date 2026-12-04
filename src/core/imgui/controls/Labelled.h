@@ -59,6 +59,9 @@ namespace f4cf::imgui::controls
 
         // the value's whole text, written each frame from the value shown, which follows a drag before it is let go
         std::function<std::string(float value)> format;
+
+        // a press on the box of the value types one, with its decimals; never for a value that `format` writes
+        bool typed = true;
     };
 
     // the seconds a press is held on an action's button before it types an exact amount

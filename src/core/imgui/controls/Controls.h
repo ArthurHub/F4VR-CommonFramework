@@ -102,6 +102,9 @@ namespace f4cf::imgui::controls
             int arrowSide = 0;
             StepRepeat arrowRepeat;
 
+            // the slider whose box of its value the ray is on, which a press types a value in
+            ImGuiID valuePointed = 0;
+
             // the slider whose row the ray is on, for how long, and whether a row had the ray in this frame
             ImGuiID pointed = 0;
             float pointedSeconds = 0.0f;

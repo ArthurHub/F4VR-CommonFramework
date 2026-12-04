@@ -196,15 +196,34 @@ namespace f4cf::imgui::controls
      * A row of a slider at the cursor, with the box of its value, filling the column at its right: `sliderEdit` and
      * `drawSlider` in one. A drag is written as it is let go, and a step of an arrow or the thumbstick at once, each
      * on a step of the range. The value's text has its decimals and its unit, or is the text's `format`'s, in the
-     * detail size where it is too wide. Returns whether it changed, which it has written.
+     * detail size where it is too wide. A press on the box of the value types one, rounded to its decimals, unless the
+     * text has a `format`. Returns whether it changed, which it has written.
      */
     bool labelledSlider(const std::string_view label, float& value, const SliderRange& range, const SliderText& text, const Labelled& row)
     {
         const LabelledRow labelled(label, row, true);
         const auto layout = columnSlider();
         const auto id = ImGui::GetID("slider");
-        const SliderRow sliderRow{ .pointed = labelled.enabled && labelled.row.pointed, .started = labelled.row.started, .held = labelled.row.held };
-        const auto edit = sliderEdit(id, labelled.right, labelled.pos.y, sliderRow, value, range, layout);
+        const SliderRow sliderRow{ .pointed = labelled.enabled && labelled.row.pointed,
+            .started = labelled.row.started,
+            .held = labelled.row.held,
+            .pressed = labelled.row.pressed };
+        const int decimals = (std::max)(text.decimals, 0);
+        SliderTyping typing{ .enabled = text.typed && !text.format, .chars = decimals > 0 ? TextChars::Decimal : TextChars::Integer };
+        if (typing.enabled) {
+            typing.text = std::format("{:.{}f}", value, decimals);
+            typing.value = [decimals](const std::string_view typed) -> std::optional<float> {
+                float number = 0.0f;
+                const auto* end = typed.data() + typed.size();
+                const auto [read, error] = std::from_chars(typed.data(), end, number);
+                if (error != std::errc() || read != end || typed.empty()) {
+                    return std::nullopt;
+                }
+                const double scale = std::pow(10.0, decimals);
+                return static_cast<float>(std::round(number * scale) / scale);
+            };
+        }
+        const auto edit = sliderEdit(id, labelled.right, labelled.pos.y, sliderRow, value, range, layout, typing);
         if (edit.pulse) {
             get().pulse();
         }
@@ -332,7 +351,8 @@ namespace f4cf::imgui::controls
         const SliderRange range{ .min = 0.0f, .max = static_cast<float>(last), .step = 1.0f };
         float sliderValue = static_cast<float>(shownStop);
         if (hasSlider) {
-            const auto edit = sliderEdit(sliderId, labelled.right, labelled.pos.y, sliderRow, sliderValue, range, layout);
+            // the box of the value is the action's button, which a press runs
+            const auto edit = sliderEdit(sliderId, labelled.right, labelled.pos.y, sliderRow, sliderValue, range, layout, { .enabled = false });
             sliderValue = edit.value;
             shownStop = std::clamp<std::size_t>(static_cast<std::size_t>(std::lround(edit.value)), 0, last);
             if (edit.write) {

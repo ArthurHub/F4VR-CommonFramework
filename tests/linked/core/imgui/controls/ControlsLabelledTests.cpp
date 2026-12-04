@@ -291,6 +291,35 @@ TEST_CASE("Controls labelled: a text's press starts its edit, and the text is wr
     CHECK(changes == 1);
 }
 
+TEST_CASE("Controls labelled: a press on a slider's value types one, rounded to its decimals, and none with a format")
+{
+    const auto typed = [](const SliderText& text) {
+        TestContext context;
+        float value = 2.0f;
+        const auto rows = [&] {
+            labelledSlider("Distance", value, { .min = 0.0f, .max = 10.0f, .step = 0.5f }, text);
+        };
+        context.frame(rows);
+        const auto row = rowOf("Distance");
+        const ImVec2 valueBox(row.Max.x - 50.0f, row.GetCenter().y);
+        context.press(rows, valueBox);
+        context.frame(rows, valueBox);
+        ImGui::GetIO().AddInputCharactersUTF8("3.14");
+        context.frame(rows, valueBox);
+        for (const bool down : { true, false }) {
+            ImGui::GetIO().AddKeyEvent(ImGuiKey_Enter, down);
+            context.frame(rows, valueBox);
+        }
+        return value;
+    };
+    CHECK(common::fEqual(typed({ .decimals = 1, .unit = " m" }), 3.1f));
+    CHECK(common::fEqual(typed({ .format =
+                                     [](const float value) {
+                                         return std::format("{}", value);
+                                     } }),
+        2.0f));
+}
+
 TEST_CASE("Controls labelled: a button's press on its row returns true once, and a value is a row with no press")
 {
     TestContext context;

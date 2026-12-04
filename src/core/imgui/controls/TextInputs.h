@@ -36,6 +36,9 @@ namespace f4cf::imgui::controls
 
         // each change is written as it is typed, as a search's query, and not only as the field is left
         bool live = false;
+
+        // the edit starts with all its text selected, so the first key replaces it, and not with the caret at its end
+        bool selectAll = false;
     };
 
     float textInputPadding();

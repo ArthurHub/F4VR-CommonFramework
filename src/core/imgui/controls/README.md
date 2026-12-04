@@ -160,8 +160,9 @@ if (controls::beginDialog("##delete", asked, controls::Tone::Error)) {
 
 const controls::SliderRange range{ .min = 0.0f, .max = 100.0f, .step = 1.0f };
 const auto id = ImGui::GetID("Volume");
-const controls::SliderRow row{ .pointed = ImGui::IsItemHovered(), .started = ImGui::IsItemActivated(), .held = ImGui::IsItemActive() };
-const auto edit = controls::sliderEdit(id, right, top, row, _volume, range);
+const controls::SliderRow row{ .pointed = ImGui::IsItemHovered(), .started = ImGui::IsItemActivated(), .held = ImGui::IsItemActive(),
+    .pressed = ImGui::IsItemDeactivated() && ImGui::IsItemHovered() };
+const auto edit = controls::sliderEdit(id, right, top, row, _volume, range, {}, { .chars = controls::TextChars::Integer });
 if (edit.write) { _volume = edit.value; }
 const auto text = controls::fitValueText(std::format("{:.0f} %", edit.value), std::format("{:.0f}", edit.value));
 controls::drawSlider(id, right, top, row, edit.value, range, controls::Tone::Normal, text);
@@ -172,15 +173,23 @@ controls::drawSlider(id, right, top, row, edit.value, range, controls::Tone::Nor
   and draws it in the look that gives.
 - **A drag** follows the ray until the trigger is let go, also beside the track, and `edit.write` is true only then,
   so a store writes once. A pull on the grab itself does not move it.
-- **A step arrow** steps as it is pulled, again after 0.4 s and then faster while it is held on the arrow.
+- **A step arrow** steps as it is pulled, again after 0.4 s and then faster while it is held on the arrow. From a value
+  between two steps, as a typed one, the first step goes to the step on its side.
+- **Typing a value:** a press that starts and ends on the value's box (`row.pressed`) edits the number on a
+  [text input](#the-text-input) in the box, all of it selected, and Enter, Done or a press beside it writes it, put in
+  the range; Back or Escape writes nothing. `SliderTyping` is on by default: `enabled` off turns it off, `snap` puts a
+  typed value on its nearest step (else it stays between two), and `chars` is what the box takes. A caller that shows
+  the value in other units than it keeps, as a percentage, gives `text`, the number the edit starts with, and
+  `value`, the value a typed text is, or none to refuse it; by default they are the plain number. While the ray is on
+  the box, it has a button's look under the ray and `edit.valuePointed` is true, for a help line.
 - **The thumbstick** of the pointing hand steps the slider whose row the ray is on, once the ray is there 0.3 s. A
   push that began with the ray elsewhere steps nothing until it is let go. On flat the gamepad's left stick does the
   same for the cursor. The framework's layer reads it each frame:
   the mod passes nothing.
-- **`edit.pulse`** says the hand gets its feedback: a pull took hold of the slider, or a step changed it. The caller
-  plays it, with its own other press feedback.
-- **Back:** `controls::get().back()` ends a drag with nothing written and returns whether it did, so the caller's Back
-  does nothing else. `controls::get().reset()` forgets what the controls hold as a panel shows another page.
+- **`edit.pulse`** says the hand gets its feedback: a pull took hold of the slider, a step changed it, or a press
+  started typing. The caller plays it, with its own other press feedback.
+- **Back:** `controls::get().back()` ends a drag or a typed value with nothing written and returns whether it did, so
+  the caller's Back does nothing else. `controls::get().reset()` forgets what the controls hold as a panel shows another page.
 - **State** is kept by the `ImGuiID` given, in `controls::get()`, from one frame to the next: the framework's layer
   begins and ends the controls' frame around every canvas's content.
 - **The value's text:** `fitValueText` gives the text with its unit in the current size, else in the detail size, else
@@ -233,7 +242,8 @@ if (edit.write) { _name = *edit.write; }
 if (!controls::get().isTextEdited(id)) { controls::drawTextInput(box, _name, controls::Tone::Normal); }
 ```
 
-- **A press starts the edit:** ImGui's field takes it from the next frame, with the caret at the end, and the
+- **A press starts the edit:** ImGui's field takes it from the next frame, with the caret at the end, or all its
+  text selected with `selectAll`, so the first key replaces it, and the
   framework's [keyboard](../README.md#text-fields-and-the-keyboard) is shown for it. `textEdit` is called in every
   frame, also while its box is scrolled out of sight: a frame that does not draw it ends the edit with nothing written.
 - **When it writes:** as the field is left by the keyboard's Done, Enter or a press beside it, with a text other than
@@ -372,7 +382,8 @@ their own between the edit and the draw, as a pending value, builds them from th
   item: `ImGui::IsItemHovered()` says the ray is on it, as for a help line.
 - **`labelledSlider`'s text** is the value with `SliderText`'s `decimals` and its `unit`, or the whole text its
   `format` writes, as a time "21:14" or a stop's value for a slider over a list's places. It is written each frame
-  from the value shown, so a drag shows it before it is let go, and goes to the detail size where it is too wide.
+  from the value shown, so a drag shows it before it is let go, and goes to the detail size where it is too wide. A
+  press on its box types a value, rounded to its `decimals` (whole for none); `typed` off, or a `format`, turns that off.
 - **`labelledDropdown`** takes the list's `ListExtras` (each option's count in `details`, `leads`, a rule), shows the
   chosen option's detail in its closed box and its text without the leading spaces that indent it in the list, and
   writes the option the ray is on in the open list to `pointed`, where given, for a help line.
