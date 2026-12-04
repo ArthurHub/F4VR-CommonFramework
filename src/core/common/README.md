@@ -15,6 +15,7 @@ utilities, and time helpers. Everything here is usable from any other subsystem.
 | [`MatrixUtils.h`](MatrixUtils.h) | `MatrixUtils` — vector math (`vec3Norm`/`vec3Dot`/`vec3Cross`), Euler↔matrix conversion, `NiTransform` builders, relocation/delta/target transforms. |
 | [`CommonUtils.h`](CommonUtils.h) | Free functions: float compare, string trim/lower, embedded-resource extraction, filesystem helpers, time (`nowMillis`/`nowNanosec`), and the `Documents\My Games` path resolver. |
 | [`TomlEditor.h`](TomlEditor.h) | `TomlEditor` — sets and removes values in the text of a TOML file and keeps every other byte: comments, blank lines, key order, how the other values are written. Plain std and toml++, unit tested. |
+| [`Translations.h`](Translations.h) | `Translations` — the texts of a language by their `$` tokens, as the game's translation files have them: `translate(text, fallback)` gives a token's text, else the fallback, and a text that is no token as it is. The game's own table is `game::loadGameTranslations()`. Plain std, unit tested. |
 | [`CallSiteHook.h`](CallSiteHook.h) | `writeCallHook` — redirects a game call to a hook, chained onto another plugin's hook of the same call; `inspectCallSite` and `describeHookOwner`, what it checks with. |
 
 ## Quick reference

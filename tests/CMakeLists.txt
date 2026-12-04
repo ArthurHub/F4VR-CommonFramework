@@ -20,6 +20,7 @@ endif()
 
 add_executable(${PROJECT_NAME}_tests
   core/common/TomlEditorTests.cpp
+  core/common/TranslationsTests.cpp
   core/config/ConfigFileTests.cpp
   core/config/ConfigMigrationTests.cpp
   core/config/ConfigOffsetsJsonTests.cpp
@@ -46,6 +47,7 @@ add_executable(${PROJECT_NAME}_tests
   vr/vrui/UIDevLayoutFileTests.cpp
   # the plain-std sources under test
   ${SOURCE_DIR}/core/common/TomlEditor.cpp
+  ${SOURCE_DIR}/core/common/Translations.cpp
   ${SOURCE_DIR}/core/config/ConfigFile.cpp
   ${SOURCE_DIR}/core/config/ConfigMigration.cpp
   ${SOURCE_DIR}/core/config/ConfigValue.cpp

@@ -229,6 +229,9 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   to names, word by word at the start of a word, with case and accents of Latin, Greek and Cyrillic folded and CJK
   matched anywhere, and give the ranges to underline; plain std
   ([controls README](../src/core/imgui/controls/README.md#matching-the-query)).
+- **The game's translations**: `common::Translations`, the texts of a language by their `$` tokens, plain std, and
+  `game::loadGameTranslations()`, a copy of the game's translation table with every enabled plugin's file
+  ([common README](../src/core/common/README.md#files), [game README](../src/core/game/README.md#files)).
 
 ## 0.7.0 — 2026-11-26
 
