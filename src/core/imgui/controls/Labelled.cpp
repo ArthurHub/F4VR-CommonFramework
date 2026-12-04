@@ -313,7 +313,8 @@ namespace f4cf::imgui::controls
      * fit. A plain button's row is pressed anywhere, or with `wholeRow` off only on its button. It may have a second
      * button, as wide, `space2` before it: a press that starts and ends on it is its own and not the row's, with its
      * pulse; the ray on it points it, not the main button. It is a `button` target, `<the row's key>/<its text>`. With
-     * `secondWhileDisabled`, it stays enabled on a disabled row, drawn undimmed, while the rest runs nothing.
+     * `secondWhileDisabled`, it stays enabled on a disabled row, drawn undimmed, while the rest runs nothing. With
+     * `mainDisabled`, only the main button is dimmed and pressed by nothing, the row's press included.
      */
     ActionPressed labelledAction(const std::string_view label, std::size_t& stop, const ActionAmount& amount, const Labelled& row)
     {
@@ -333,7 +334,8 @@ namespace f4cf::imgui::controls
         // a row with a slider is pressed on its button, and so is a plain one that is not pressed on the whole row; a
         // plain one anywhere, its slot and its second button aside
         const bool onButtonOnly = hasSlider || !amount.wholeRow;
-        const bool onButton = labelled.enabled && labelled.row.pointed && !onSecond && (!onButtonOnly || button.Contains(io.MousePos));
+        const bool mainEnabled = labelled.enabled && !amount.mainDisabled;
+        const bool onButton = mainEnabled && labelled.row.pointed && !onSecond && (!onButtonOnly || button.Contains(io.MousePos));
         const bool startedOnButton = onButtonOnly ? button.Contains(io.MouseClickedPos[ImGuiMouseButton_Left]) : !startedOnSecond;
         const auto id = ImGui::GetID("action");
         if (labelled.row.started) {
@@ -394,6 +396,11 @@ namespace f4cf::imgui::controls
         if (labelled.row.shown) {
             const float controlLeft = hasSlider ? drawSlider(sliderId, labelled.right, labelled.pos.y, sliderRow, sliderValue, range, Tone::Normal, {}, layout) : button.Min.x;
             if (!pressed.typing) {
+                // a main button disabled alone is dimmed as a disabled row is, the row around it not
+                const bool dimmed = amount.mainDisabled && labelled.enabled;
+                if (dimmed) {
+                    ImGui::BeginDisabled();
+                }
                 const auto textColor = drawButtonFrame(button, onButton, pressingButton && onButton, row.tone);
                 const auto text = amount.buttonText ? amount.buttonText(value) : std::string();
                 const float fontSize = textWidth(text) + theme.space2 * 2.0f > button.GetWidth() ? theme.detailFontSize : theme.bodyFontSize;
@@ -401,6 +408,9 @@ namespace f4cf::imgui::controls
                 const float left = button.Min.x + (std::max)(0.0f, (button.GetWidth() - textWidth(text)) * 0.5f);
                 drawText(left, button.Max.x, button.Min.y, button.GetHeight(), textColor, text);
                 ImGui::PopFont();
+                if (dimmed) {
+                    ImGui::EndDisabled();
+                }
             }
             if (hasSecond) {
                 // a second button enabled on a disabled row is drawn at the alpha from before the row's dimming

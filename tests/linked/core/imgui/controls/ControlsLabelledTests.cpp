@@ -553,6 +553,39 @@ TEST_CASE("Controls labelled: a disabled action's row runs nothing, but its seco
     CHECK(onSecond);
 }
 
+TEST_CASE("Controls labelled: an action's main button disabled alone runs nothing, on it or on the row, while its second button takes its press")
+{
+    TestContext context;
+    std::size_t stop = 0;
+    int attaches = 0;
+    int addsLoose = 0;
+    const auto attachText = [](int) {
+        return std::string("Attach");
+    };
+    const auto rows = [&] {
+        const auto attached = labelledAction("Attached", stop, { .buttonText = attachText, .secondText = "Add loose", .mainDisabled = true });
+        attaches += attached.amount ? 1 : 0;
+        addsLoose += attached.second ? 1 : 0;
+    };
+    context.frame(rows);
+    std::optional<ImRect> second;
+    for (const auto& kept : targets().targets()) {
+        if (kept.kind == target::BUTTON && kept.key == "Attached/Add loose") {
+            second = kept.rect;
+        }
+    }
+    REQUIRE(second);
+
+    context.press(rows, onLabel("Attached"));
+    context.press(rows, onActionButton("Attached"));
+    CHECK(attaches == 0);
+    CHECK_FALSE(context.pulsed);
+
+    context.press(rows, second->GetCenter());
+    CHECK(addsLoose == 1);
+    CHECK(context.pulsed);
+}
+
 TEST_CASE("Controls labelled: a plain action's row not pressed on the whole row runs only on its button, with a second button or not")
 {
     TestContext context;

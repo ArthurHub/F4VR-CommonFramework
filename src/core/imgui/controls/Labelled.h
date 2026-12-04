@@ -89,6 +89,10 @@ namespace f4cf::imgui::controls
         // the second button is pressed, pointed and drawn as enabled while the row is disabled, as Remove on a row whose
         // Go cannot run
         bool secondWhileDisabled = false;
+
+        // only the main button is disabled, dimmed and pressed by nothing, while the row's label, its second button and
+        // its slot stay enabled, as Attach on the mod attached now beside its Add loose
+        bool mainDisabled = false;
     };
 
     /**
