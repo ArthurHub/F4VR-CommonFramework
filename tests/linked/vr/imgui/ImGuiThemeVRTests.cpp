@@ -36,11 +36,17 @@ namespace
     }
 }
 
-TEST_CASE("ThemeVR: the default theme is the framework's house look")
+TEST_CASE("ThemeVR: the default theme is in the house colors of a vrui panel, with a heavier glass and edge")
 {
     const Theme theme;
-    CHECK(sameColor(theme.accent, vrui::F4CF_PANEL_STYLE.color));
-    CHECK(samePanelStyle(panelStyle(theme), vrui::F4CF_PANEL_STYLE));
+    const auto style = panelStyle(theme);
+    const auto& house = vrui::F4CF_PANEL_STYLE;
+    CHECK(sameColor(theme.accent, house.color));
+    CHECK(sameColor(style.borderColor, house.borderColor));
+    CHECK(sameColor(render::Color{ style.background.r, style.background.g, style.background.b, house.background.a }, house.background));
+    CHECK(style.background.a > house.background.a);
+    CHECK(style.borderThicknessUnits > house.borderThicknessUnits);
+    CHECK(style.cornerRadiusUnits > house.cornerRadiusUnits);
 }
 
 TEST_CASE("ThemeVR: the default keyboard is the default theme's")

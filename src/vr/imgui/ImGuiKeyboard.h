@@ -42,7 +42,7 @@ namespace f4cf::imgui
         // how far its top is tilted back from the canvas, in degrees, so it faces up toward the player
         float tiltDegrees = 20.0f;
 
-        render::Color background = render::Color::rgba(15, 15, 15, 166);
+        render::Color background = render::Color::rgba(15, 15, 15, 217);
         render::Color border = render::Color::rgba(10, 250, 120);
         render::Color key = render::Color::rgba(38, 42, 40);
         render::Color keyHovered = render::Color::rgba(56, 74, 62);

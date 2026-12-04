@@ -41,7 +41,7 @@ The controls draw in the [`imgui::Theme`](../README.md#theme): its colors by rol
 pressed, glow, rule, frame border, the warning and error tones with the text on each, the popup and the scrim behind
 a dialog, the glass, the plate of a navigation pane, an important button), the control's height, the frame's rounding
 and border, the popup's rounding, the detail font size, a slider's grab, and the spacing scale. Its defaults are the
-framework's green, the look of `vrui::F4CF_PANEL_STYLE`. Sizes are in the canvas's pixels.
+look of the framework's UI mods' panels, in the green of `vrui::F4CF_PANEL_STYLE`. Sizes are in the canvas's pixels.
 
 ```cpp
 #include "core/imgui/controls/Controls.h"

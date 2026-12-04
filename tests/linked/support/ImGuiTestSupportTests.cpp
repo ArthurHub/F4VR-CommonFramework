@@ -51,12 +51,13 @@ TEST_CASE("ImGui test support: a canvas frame is drawn as the layer draws it, an
         },
         AWAY);
 
-    // the content starts inside the border and the padding, within the pixel ImGui truncates a window's place to
+    // the content starts inside the border and the padding, within the pixel ImGui truncates the window's place to and
+    // the one it truncates the content child's to
     const auto& theme = imgui::controls::get().theme();
     const float inset = (theme.panelBorderUnits + theme.panelPaddingUnits) * imgui::CANVAS_PIXELS_PER_UNIT;
     REQUIRE(contentStart);
-    CHECK(std::abs(contentStart->x - inset) < 1.0f);
-    CHECK(std::abs(contentStart->y - inset) < 1.0f);
+    CHECK(std::abs(contentStart->x - inset) < 2.0f);
+    CHECK(std::abs(contentStart->y - inset) < 2.0f);
     CHECK(context.errors.empty());
 
     const auto image = test::rasterize(*ImGui::GetDrawData());

@@ -283,9 +283,10 @@ if (imgui::keyboard().isOpen()) { /* a field is edited: Back is the keyboard's *
 ## Theme
 
 `imgui::Theme` ([`ImGuiTheme.h`](ImGuiTheme.h)) is a mod's look in one value: the colors by role, the sizes, the
-font sizes, the spacing scale, and a panel's edge, corner and padding in vrui units. Its defaults are the
-framework's green, the look of `vrui::F4CF_PANEL_STYLE`. A mod with a design sets every field from it, so a
-default that changes later does not change that mod.
+font sizes, the spacing scale, and a panel's edge, corner and padding in vrui units. Its defaults are the look of
+the framework's UI mods' panels: the green of `vrui::F4CF_PANEL_STYLE`, with a glass (alpha 217) and an edge (border
+0.08, corner 0.5, padding 0.3 units) heavier than a vrui panel's. A mod that sets no theme gets them; one with a
+design of its own sets every field from it, so a default that changes later does not change that mod.
 
 ```cpp
 controls::get().setTheme(myDesignTheme()); // nothing to call for the default theme

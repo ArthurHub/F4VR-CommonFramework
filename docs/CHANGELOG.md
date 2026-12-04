@@ -239,6 +239,11 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   set up as the framework's layer sets up its own, `test::drawCanvasFrame`, a canvas's frame drawn as the layer draws
   it, and `test::rasterize` and `saveBmp`, a frame drawn into a .bmp file, with a mod's images through a sampler
   ([mod tests](mod-tests.md#a-panel-with-no-game)).
+- **The default theme is the UI mods' look**: `imgui::Theme`'s defaults take the glass (alpha 217, from 166) and the
+  panel's edge (border 0.08, corner 0.5, padding 0.3 units, from 0.05, 0.2 and 0.15) the framework's UI mods' panels
+  are drawn in, and the VR keyboard's default background follows the glass; `vrui::F4CF_PANEL_STYLE` keeps its look
+  ([imgui README](../src/core/imgui/README.md#theme)). **Upgrading:** a mod that sets no theme draws its ImGui panels
+  and the keyboard in the new glass and edge; one that sets every field, as from a design system, is unchanged.
 
 ## 0.7.0 — 2026-11-26
 
