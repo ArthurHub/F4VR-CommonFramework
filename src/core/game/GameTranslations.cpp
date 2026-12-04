@@ -4,8 +4,9 @@ namespace f4cf::game
 {
     /**
      * A copy of the game's translation table, which its menus translate a `$` token with: the game's own texts, and the
-     * translation file F4SE adds for every enabled plugin, in the language the game is set to. The table is filled as
-     * the game starts, so a copy taken from `onGameLoaded` on has every text; it is not kept up to date after.
+     * translation file F4SE adds for every enabled plugin, in the language the game is set to. It is not kept up to date.
+     * Trap: a mod without a plugin can add its own file on F4SE's kGameLoaded, which F4SE sends to the plugins in their
+     * load order, so a copy taken in `onGameLoaded` can miss them: take it in the first `onFrameUpdate` after it.
      */
     common::Translations loadGameTranslations()
     {
