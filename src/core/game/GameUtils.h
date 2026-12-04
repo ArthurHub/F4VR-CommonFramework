@@ -70,6 +70,34 @@ namespace f4cf::game
         return true;
     }
 
+    /**
+     * Queue a call to a Papyrus method on a form, as the player's ObjectReference.AttachModToInventoryItem, without waiting
+     * for it. The form is the script object of its own type (an Actor for an actor), bound first if it has none, which
+     * takes its parent scripts' methods too. The arguments must match the Papyrus declaration, a form as a pointer to it.
+     * Returns false, logged, when the form has no script object or the VM won't take the call.
+     */
+    template <class T, class... Args>
+    bool callPapyrusMethod(T* form, const char* functionName, Args... args)
+    {
+        const auto gameVM = RE::GameVM::GetSingleton();
+        const auto vm = gameVM ? gameVM->GetVM() : nullptr;
+        RE::BSScript::Variable self;
+        if (vm && form) {
+            RE::BSScript::PackVariable(self, form);
+        }
+        if (!self.is<RE::BSScript::Object>()) {
+            logger::error("Failed to call Papyrus method '{}': the form has no script object", functionName);
+            return false;
+        }
+        RE::BSScrapArray<RE::BSScript::Variable> packed;
+        (RE::BSScript::PackVariable(packed.emplace_back(), args), ...);
+        if (!vm->DispatchMethodCallPacked(RE::BSScript::get<RE::BSScript::Object>(self), functionName, nullptr, std::move(packed))) {
+            logger::error("Failed to call Papyrus method '{}'", functionName);
+            return false;
+        }
+        return true;
+    }
+
     // CommonLib migration
     std::string resolveTexturePath(std::string_view path);
     RE::NiNode* loadNifFromFile(const std::string& path);

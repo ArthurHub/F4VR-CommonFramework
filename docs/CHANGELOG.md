@@ -9,6 +9,9 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## 0.8.0 — unreleased
 
+- **A Papyrus method on a form**: `game::callPapyrusMethod(form, function, args...)` queues a call to a method on the
+  form's script object, of the form's own type and bound first if it has none, as the player's
+  `ObjectReference.AttachModToInventoryItem` ([game README](../src/core/game/README.md#papyrus)).
 - **License: GPL-3.0-or-later with the Modding Exception and the GPL-3.0 Linking Exception** ([`EXCEPTIONS.md`](../EXCEPTIONS.md)),
   for the framework and `mod-template/`. The exceptions let a GPL mod link with Fallout 4 and Fallout 4 VR, F4SE and F4SEVR, and Windows; they
   don't cover mod code, so a mod that links the framework stays GPL-compatible and releases its source with its
