@@ -225,6 +225,10 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 - **An action's row**: `labelledAction` is an amount over round stops with the action's button in the slider's value
   place ("Add 25"), or a plain button there, a long press on it typing an exact amount on the keyboard where asked
   ([controls README](../src/core/imgui/controls/README.md#controls-with-their-label)).
+- **Matching a search field's query**: `controls::SearchQuery`, `FoldedName`, `matches` and `matchRanges` match a query
+  to names, word by word at the start of a word, with case and accents of Latin, Greek and Cyrillic folded and CJK
+  matched anywhere, and give the ranges to underline; plain std
+  ([controls README](../src/core/imgui/controls/README.md#matching-the-query)).
 
 ## 0.7.0 — 2026-11-26
 

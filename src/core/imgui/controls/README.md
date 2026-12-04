@@ -25,6 +25,7 @@ current ImGui window, inside a canvas's content.
 | [`Sliders.h`](Sliders.h) | The slider: a track between step arrows and the box of its value, dragged by the trigger and stepped by the arrows and the thumbstick. |
 | [`TextInputs.h`](TextInputs.h) | The text input: ImGui's field in a control's box, typed on the framework's keyboard, written as it is left or as it is typed. |
 | [`SearchFields.h`](SearchFields.h) | The search field: the magnifier, a placeholder or the query typed live, how many match, and Clear. |
+| [`TextSearch.h`](TextSearch.h) | What a search field's query matches: `SearchQuery`, `FoldedName`, `matches` and the `matchRanges` to underline, plain std, with case, accents and CJK folded. |
 | [`Frames.h`](Frames.h) | A control's box and frame, outlines, a button's frame and ring, the step button, the selected bar, a row's look under the ray, a section's line, a tag, and where a popup opens. |
 | [`Rows.h`](Rows.h) | A row as wide as the rows of its list, the row of a heading that folds, the folding heading with its counts, a section's heading with a rule, and a long list's rows clipped to those shown. |
 | [`Labelled.h`](Labelled.h) | A control with its label in a row, in one call: the switcher, slider, stepper, dropdown, text input, button and a shown value, and the label alone. |
@@ -269,6 +270,30 @@ if (drawn.cleared) { _query.clear(); }
   query, as does a physical keyboard's Escape.
 - **`pointed`** and **`clearPointed`** say where the ray is, for a help line; **`pulse`** is for a press that started
   the edit or cleared.
+
+### Matching the query
+
+```cpp
+#include "core/imgui/controls/TextSearch.h"
+
+const controls::SearchQuery query(_query);
+const std::vector context{ controls::FoldedName(mod.name), controls::FoldedName(page.name) };
+if (controls::matches(query, controls::FoldedName(row.name), context)) {
+    found = controls::matchRanges(query, row.name);   // the row's label underlines them
+}
+```
+
+Plain std, so game-free code that searches has it without ImGui.
+
+- **A query** is its words, folded to lower case without accents, for Latin, Greek and Cyrillic, and split at spaces
+  and punctuation. A query with no word matches nothing.
+- **A word matches** the start of a word of a name, or, for a word of Chinese, Japanese or Korean, which write no space
+  between words, anywhere in it. `matches` is true when every word of the query matches the name or a name of its
+  `context`, the names it is under, and at least one matches the name itself.
+- **`FoldedName`** is a name folded once, for a long list that is matched again as the query changes; `match` gives
+  where a word of the query is in it.
+- **`matchRanges`** gives the name's own bytes each word matched, in their order, for the `found` ranges a row's
+  label, a heading or a tree's row underlines. A word that matches only the context has none.
 
 ## Rows and headings
 

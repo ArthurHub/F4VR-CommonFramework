@@ -31,6 +31,7 @@ add_executable(${PROJECT_NAME}_tests
   flat/imgui/ImGuiCursorLogicTests.cpp
   core/game/ConsoleLinesTests.cpp
   core/game/GameThreadTests.cpp
+  core/imgui/controls/TextSearchTests.cpp
   vr/imgui/ImGuiKeyboardLogicTests.cpp
   vr/imgui/ImGuiPointerLogicTests.cpp
   core/perf/FrameContextTests.cpp
@@ -55,6 +56,7 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/flat/imgui/ImGuiCursorLogic.cpp
   ${SOURCE_DIR}/core/game/ConsoleLines.cpp
   ${SOURCE_DIR}/core/game/GameThread.cpp
+  ${SOURCE_DIR}/core/imgui/controls/TextSearch.cpp
   ${SOURCE_DIR}/vr/imgui/ImGuiKeyboardLogic.cpp
   ${SOURCE_DIR}/core/perf/FrameContext.cpp
   ${SOURCE_DIR}/core/perf/Perf.cpp
