@@ -31,7 +31,7 @@ current ImGui window, inside a canvas's content.
 | [`Labelled.h`](Labelled.h) | A control with its label in a row, in one call: the switcher, slider, stepper, dropdown, text input, button and a shown value, and the label alone. |
 | [`Tree.h`](Tree.h) | A tree's row, set in by its level, with its arrow, name, tag, dot and count, selected or disabled, and the row of a group of its nodes. |
 | [`TitleBars.h`](TitleBars.h) | A panel's title bar: breadcrumbs that shorten to fit, and buttons at the right. |
-| [`Footers.h`](Footers.h) | A panel's footer: a rule, its buttons at the right, and the room of a help line at their left. |
+| [`Footers.h`](Footers.h) | A panel's footer: a rule, its buttons at the right, and the room of a help line at their left; `drawHelpText`, the help line's text fitted in that room. |
 | [`Panes.h`](Panes.h) | A panel body's panes: the navigation pane, a plate with a header that stays and rows that scroll, the gap or splitter between, and the content's pane beside it. |
 | [`Targets.h`](Targets.h) | `controls::targets()`: where the last frame's buttons, options and a mod's rows were, and how far its lists were scrolled, for devbench. |
 
@@ -462,7 +462,9 @@ const std::array buttons{ controls::FooterButton{ .label = "Discard", .disabled 
     controls::FooterButton{ .label = "Save", .look = controls::ButtonLook::Primary, .disabled = !dirty || invalid } };
 const auto drawn = controls::footer(pos, buttons);
 if (drawn.pressed == 1) { save(); }
-helpLine.draw(drawn.left);
+const std::array help{ controls::TextPiece{ .text = "Beam width: ", .color = colors.accent },
+    controls::TextPiece{ .text = row.help, .color = colors.muted } };
+controls::drawHelpText(help, drawn.left);
 ```
 
 - **The buttons** are `button`s at the footer's right in their order, the last `space2` inside the right edge, `space3`
@@ -470,6 +472,10 @@ helpLine.draw(drawn.left);
 - A rule in the theme's `rule` is over the footer, which is as wide as the room left and takes its `height` from `pos`.
   It returns the place of the pressed button, -1 for none, and `left`, the room from `space4` in to `space3` before the
   first button, as high as the footer, for the caller's help line.
+- **`drawHelpText`** draws a help line's [pieces](#drawing) in a room, as `left`: wrapped to its width in up to two
+  lines of the current size, the body's, or, for a text that needs more, up to three in the theme's `detailFontSize`,
+  the last cut with an ellipsis, in the middle of the room's height. What the line says, its marks and colors, is the
+  caller's. It returns the box the text takes, empty for no words.
 
 ## Panes
 

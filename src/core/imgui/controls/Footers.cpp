@@ -1,7 +1,16 @@
 #include "Footers.h"
 
+#include <algorithm>
+
 #include "Controls.h"
 #include "Frames.h"
+
+namespace
+{
+    // the lines a help line has room for in a footer: in the body size, and in the detail size for a text that needs more
+    constexpr int HELP_BODY_LINES = 2;
+    constexpr int HELP_DETAIL_LINES = 3;
+}
 
 namespace f4cf::imgui::controls
 {
@@ -42,5 +51,31 @@ namespace f4cf::imgui::controls
         ImGui::SetCursorScreenPos(pos);
         ImGui::Dummy(ImVec2(width, height));
         return drawn;
+    }
+
+    /**
+     * A help line's text in a room, as a footer's `left`: wrapped to the room's width in up to two lines of the current
+     * size, the body's, or, for a text that needs more, in up to three of the theme's detail size, the last cut with an
+     * ellipsis, and in the middle of the room's height. Gives the box the text takes, empty for a text with no words.
+     */
+    ImRect drawHelpText(const std::span<const TextPiece> pieces, const ImRect& room)
+    {
+        const float width = room.GetWidth();
+        int lines = countTextLines(pieces, width);
+        if (lines == 0) {
+            return {};
+        }
+        const bool detail = lines > HELP_BODY_LINES;
+        if (detail) {
+            ImGui::PushFont(nullptr, get().theme().detailFontSize);
+            lines = (std::min)(countTextLines(pieces, width), HELP_DETAIL_LINES);
+        }
+        const float height = static_cast<float>(lines) * ImGui::GetFontSize();
+        const ImVec2 pos(room.Min.x, room.Min.y + (room.GetHeight() - height) * 0.5f);
+        drawTextPieces(pieces, pos, width, lines);
+        if (detail) {
+            ImGui::PopFont();
+        }
+        return { pos, ImVec2(pos.x + width, pos.y + height) };
     }
 }

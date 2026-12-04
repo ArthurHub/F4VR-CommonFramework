@@ -232,6 +232,9 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 - **The game's translations**: `common::Translations`, the texts of a language by their `$` tokens, plain std, and
   `game::loadGameTranslations()`, a copy of the game's translation table with every enabled plugin's file
   ([common README](../src/core/common/README.md#files), [game README](../src/core/game/README.md#files)).
+- **A help line's text**: `controls::drawHelpText` fits a help line's pieces in a footer's `left`, in up to two body
+  lines, else up to three detail lines cut with an ellipsis, in the middle of its height
+  ([controls README](../src/core/imgui/controls/README.md#the-footer)).
 
 ## 0.7.0 — 2026-11-26
 

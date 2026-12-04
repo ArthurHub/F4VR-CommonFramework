@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <functional>
 #include <span>
 #include <string_view>
 #include <vector>
@@ -80,6 +81,24 @@ namespace
         }
 
         /**
+         * A frame in the test's window, with the mouse away, in which a test draws and checks what it drew.
+         */
+        void inFrame(const std::function<void()>& draw)
+        {
+            auto& io = ImGui::GetIO();
+            io.AddMousePosEvent(AWAY.x, AWAY.y);
+            ImGui::NewFrame();
+            get().beginFrame(io.DeltaTime);
+            ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f));
+            ImGui::SetNextWindowSize(io.DisplaySize);
+            ImGui::Begin("Test", nullptr, ImGuiWindowFlags_NoDecoration);
+            draw();
+            ImGui::End();
+            get().endFrame();
+            ImGui::EndFrame();
+        }
+
+        /**
          * A press and release of the trigger at a point, and what the frame of the release gave.
          */
         FooterDrawn press(const std::span<const FooterButton> buttons, const ImVec2& at)
@@ -145,6 +164,35 @@ TEST_CASE("Controls footers: a press gives the button's place, and a disabled bu
     const std::array disabled{ FooterButton{ .label = "Discard" }, FooterButton{ .label = "Save", .look = ButtonLook::Primary, .disabled = true } };
     CHECK(context.press(disabled, save).pressed == -1);
     CHECK(context.press(disabled, discard).pressed == 0);
+}
+
+TEST_CASE("Controls footers: a help text is in the middle of its room, in up to two body lines, else three detail lines")
+{
+    TestContext context;
+    const auto& theme = get().theme();
+    const std::array fewWords{ TextPiece{ .text = "alpha beta gamma", .color = IM_COL32_WHITE } };
+    const std::array manyWords{ TextPiece{ .text = "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu", .color = IM_COL32_WHITE } };
+
+    context.inFrame([&] {
+        const float width = textWidth("alpha beta") + 0.5f;
+        const ImRect room(FOOTER_POS.x, FOOTER_POS.y, FOOTER_POS.x + width, FOOTER_POS.y + HEIGHT);
+
+        // two lines in the body size, the current one
+        const auto body = drawHelpText(fewWords, room);
+        CHECK(common::fEqual(body.GetHeight(), 2.0f * theme.bodyFontSize));
+        CHECK(common::fEqual(body.GetCenter().y, room.GetCenter().y));
+        CHECK(common::fEqual(body.Min.x, room.Min.x));
+        CHECK(common::fEqual(body.GetWidth(), width));
+
+        // more than two: three in the detail size, cut there
+        const auto detail = drawHelpText(manyWords, room);
+        CHECK(common::fEqual(detail.GetHeight(), 3.0f * theme.detailFontSize));
+        CHECK(common::fEqual(detail.GetCenter().y, room.GetCenter().y));
+        // and back in the body size after it
+        CHECK(common::fEqual(ImGui::GetFontSize(), theme.bodyFontSize));
+
+        CHECK(common::fEqual(drawHelpText({}, room).GetHeight(), 0.0f));
+    });
 }
 
 TEST_CASE("Controls footers: with no button, the room at the left reaches the right edge")
