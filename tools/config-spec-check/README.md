@@ -14,6 +14,9 @@ ModsConfigSpecCheck.exe data/mod/ModsConfigFO4/Config/MyMod --data data/mod --fi
   files are read from.
 - `--file <name>=<path>` gives the file the mod ships for the config spec's file of `My Games` of that name in `files`.
   One not given isn't checked.
+- `--game vr` or `--game flat` reads it as that game does, for a config spec with conditions on the game or texts by
+  game, as one config spec for a VR and a flat build has: run it once for each. With none, every condition on the game
+  holds and a text by game is the VR one.
 
 The template's `.pre-commit-config.yaml` runs it as the hook `config-spec-check`, and its build workflow runs it on
 Windows, as the Linux maintenance job skips it ([creating a new mod](../../docs/creating-a-new-mod.md)). The
