@@ -48,7 +48,8 @@ names each one's runtime.
   `UpdateTransformFromParent`, or the engine keeps the old world transforms: "the node moved, but nothing changed".
 - **`startCombat` on an actor already fighting the target does nothing**, which is not a failure.
 - **`isGameMenuTakingInput`** is true for a menu that pauses, uses the cursor, or is modal, which the VR
-  UI stands down for. Workshop build mode sets none of those: pass `true` to count it too.
+  UI stands down for. Workshop build mode sets none of those: pass `true` to count it too. The framework's own menus
+  (`F4CF_` names) never count, so flat's input menu, open with the cursor while a mod's panel is, is no game menu.
 - **The framework has no addresses of its own.** A game function, setting or hook site it needs goes in
   CommonLibF4VR, with a `// VR:` marker its address check reads.
 

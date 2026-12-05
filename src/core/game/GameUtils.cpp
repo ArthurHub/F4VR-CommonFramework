@@ -77,7 +77,8 @@ namespace f4cf::game
     /**
      * Whether an open game menu takes the controllers' input: one that pauses the game, uses the cursor or the menu
      * context, or is modal - the pause menu, a message box, the Pip-Boy, lockpicking, a container, other mods' menus.
-     * The always-open HUD menus set none of these. Game thread.
+     * The always-open HUD menus set none of these, and the framework's own menus (`F4CF_` names) are no game menu: flat's
+     * input menu has the cursor while a mod's panel is open. Game thread.
      * @param withInputContext also a menu with an input context of its own, as workshop build mode, which the player
      * plays in: it pauses nothing and sets none of those flags
      */
@@ -89,7 +90,7 @@ namespace f4cf::game
         }
         using enum RE::UI_MENU_FLAGS;
         return std::ranges::any_of(ui->menuStack, [withInputContext](const RE::Scaleform::Ptr<RE::IMenu>& menu) {
-            return menu &&
+            return menu && !std::string_view(menu->menuName.c_str()).starts_with("F4CF_") &&
                    (menu->menuFlags.any(kPausesGame, kUsesCursor, kUsesMenuContext, kModal) || (withInputContext && menu->inputContext != RE::UserEvents::INPUT_CONTEXT_ID::kNone));
         });
     }
