@@ -28,8 +28,8 @@ namespace f4cf::imgui
      */
     struct PanelSettings
     {
-        // the room for the panel's rows, in vrui units of 48 layout pixels, which the scale makes larger in VR; on flat,
-        // the text size 1 draws the layout's height at FLAT_TEXT_REFERENCE_SHARE of the screen's
+        // VR: the room for the panel's rows, in vrui units of 48 layout pixels, which the scale makes larger; flat's
+        // window is its shares of the screen, and its text its text size's
         float width = 24.0f;
         float height = 15.0f;
 

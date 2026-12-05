@@ -9,6 +9,13 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## 0.8.0 — unreleased
 
+- **A flat panel's text apart from VR's layout**: on flat, the text size 1 draws the layout 1:1 on a 1080-pixel-high
+  screen (`FLAT_TEXT_REFERENCE_SCREEN_HEIGHT`), whatever the panel's layout (`fPanelWidth`, `fPanelHeight`, VR's
+  alone now), so a VR layout in a file both games share leaves flat as it is. `flatPanelScale` and `flatPanelWindow`
+  lose their layout height, and the default window is 0.75 of the screen's height, up from 0.667
+  ([imgui README](../src/core/imgui/README.md#a-mods-panel)). **Upgrading:** a panel whose layout was not 15 units
+  high draws its flat text at another size: a layout of 16, as Mods Config FO4's, draws it a fifteenth larger; its
+  `fTextSize` default sets it back. A mod with no `fScreenHeight` of its own gets the taller window.
 - **The framework's own texts by key**: a switcher's Off and On, where a mod gives none, and the words of the VR
   keyboard's keys that do something (Space, Backspace, Clear, Shift, Caps, Enter, Done) are `f4cf.` keys of
   `data/strings/f4cf_en.txt`, so a mod's translation file translates them too. A word too wide for its key is drawn

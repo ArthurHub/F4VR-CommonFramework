@@ -138,7 +138,7 @@ namespace f4cf::imgui
     bool PanelSurface::placePanel(CanvasPlacement& out)
     {
         const auto screen = render::screenSize();
-        const auto window = flatPanelWindow(screen.width, screen.height, _settings.window, _settings.height * CANVAS_PIXELS_PER_UNIT);
+        const auto window = flatPanelWindow(screen.width, screen.height, _settings.window);
         _scale = window.scale;
         setSupersample(_scale);
         _panel->setPixelSize(static_cast<int>(std::lround(window.width / _scale)), static_cast<int>(std::lround(window.height / _scale)));

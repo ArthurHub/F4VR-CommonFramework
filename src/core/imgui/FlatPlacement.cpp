@@ -16,24 +16,23 @@ namespace
 namespace f4cf::imgui
 {
     /**
-     * The scale a panel's layout is drawn at on a screen of a height: the text size times the scale that draws the
-     * layout's height, in its pixels, at the reference share of the screen's. It follows the screen's height alone, so
-     * the window's size changes the room for the rows and not the text. A screen of no height, before the game's window
-     * exists, is 1:1.
+     * The scale a panel's layout is drawn at on a screen of a height: the text size times the screen's height over the
+     * reference screen's. It follows the screen's height alone, so the window's size changes the room for the rows and
+     * not the text. A screen of no height, before the game's window exists, is 1:1.
      */
-    float flatPanelScale(const int screenHeight, const float textSize, const float layoutHeight)
+    float flatPanelScale(const int screenHeight, const float textSize)
     {
-        if (screenHeight <= 0 || layoutHeight <= 0.0f) {
+        if (screenHeight <= 0) {
             return 1.0f;
         }
-        return static_cast<float>(screenHeight) * FLAT_TEXT_REFERENCE_SHARE / layoutHeight * textSize;
+        return static_cast<float>(screenHeight) / FLAT_TEXT_REFERENCE_SCREEN_HEIGHT * textSize;
     }
 
     /**
-     * A panel's window on a screen from the config's shares, at its scale for a layout's height. It is not kept on the
+     * A panel's window on a screen from the config's shares, at its text size's scale. It is not kept on the
      * screen or at its least size here: the framework's window does that as it draws it.
      */
-    FlatPanelWindow flatPanelWindow(const int screenWidth, const int screenHeight, const FlatPanelShares& shares, const float layoutHeight)
+    FlatPanelWindow flatPanelWindow(const int screenWidth, const int screenHeight, const FlatPanelShares& shares)
     {
         const auto width = static_cast<float>(screenWidth);
         const auto height = static_cast<float>(screenHeight);
@@ -43,7 +42,7 @@ namespace f4cf::imgui
             .top = shares.centerY * height - windowHeight * 0.5f,
             .width = windowWidth,
             .height = windowHeight,
-            .scale = flatPanelScale(screenHeight, shares.textSize, layoutHeight) };
+            .scale = flatPanelScale(screenHeight, shares.textSize) };
     }
 
     /**

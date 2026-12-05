@@ -67,7 +67,7 @@ _surface.close();
 - **The look** is the theme that is set ([Theme](#theme)): the mod sets its theme first, and `applyLook` gives the
   panel its edge, size, scale, place, curve and move binding, and the keyboard Back as its close binding.
 - **The [Panel] keys** `readPanelSettings` reads, each over the mod's default and kept in its range: `fPanelWidth`,
-  `fPanelHeight` (the layout in vrui units, at least `minWidth` and `minHeight`), `fScale`, `fDistance`, `fHeight`,
+  `fPanelHeight` (VR's layout in vrui units, at least `minWidth` and `minHeight`), `fScale`, `fDistance`, `fHeight`,
   `fTilt`, `fCurve`, `fRecenterDistance`, `kMoveBinding`, `fMoveSmoothing`, `kRecenterBinding`, and on flat
   `fScreenWidth`, `fScreenHeight`, `fScreenX`, `fScreenY` and `fTextSize`. A mod's TOML lists only those it lets the
   player tune. Back is the mod's own key, in `backBinding`; the recenter binding is the mod's to check, as it sees fit,
@@ -75,7 +75,8 @@ _surface.close();
 - **Presses come mid-frame:** a wrist button's while the UI manager goes over its elements, the content's while its
   frame is built. The mod does what they ask in its frame update.
 - **Flat:** a drag of the window is kept and given to `windowChanged`, which writes it with `savePanelWindow`; the text
-  size 1 draws the layout's height at two thirds of the screen's. `keyAwaited` true stops a drag and makes the
+  size 1 draws the layout 1:1 on a 1080-pixel-high screen (`FLAT_TEXT_REFERENCE_SCREEN_HEIGHT`), larger on a higher
+  one, whatever the panel's layout in VR, and the least window is `minWidth` by `minHeight`. `keyAwaited` true stops a drag and makes the
   gamepad's B a key and not Back, while a row waits for one. Back is Esc or B.
 - **Its elements** are named from the mod's name (`<Mod>_Panel`, `<Mod>_RestoreButton`, ...). The wrist icons are the
   template's `f4cf\vrui\restore.DDS` and `exit.DDS`.
