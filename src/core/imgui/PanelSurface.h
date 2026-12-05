@@ -12,6 +12,7 @@
 #ifdef ENABLE_FALLOUT_VR
 namespace f4cf::vrui
 {
+    class UIButtonPanel;
     class UIContainer;
 }
 #endif
@@ -79,10 +80,9 @@ namespace f4cf::imgui
         // the panel's content
         std::function<void()> draw;
 
-        // VR: the title over the wrist buttons that stand in for the minimized panel, their texts, and their presses
+        // VR: the title over the wrist buttons that stand in for the minimized panel, and their presses; their words are
+        // the framework's texts f4cf.wrist.restore and f4cf.wrist.exit
         std::string wristTitle;
-        std::string restoreText = "RESTORE";
-        std::string exitText = "EXIT";
         std::function<void()> restorePressed;
         std::function<void()> exitPressed;
 
@@ -133,6 +133,8 @@ namespace f4cf::imgui
 
         std::shared_ptr<UIImGuiPanel> _panel;
         std::shared_ptr<vrui::UIContainer> _wristButtons;
+        std::shared_ptr<vrui::UIButtonPanel> _restoreButton;
+        std::shared_ptr<vrui::UIButtonPanel> _exitButton;
 #else
         bool placePanel(CanvasPlacement& out);
         bool placeBadge(CanvasPlacement& out);

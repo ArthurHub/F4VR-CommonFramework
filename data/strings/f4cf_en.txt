@@ -11,3 +11,7 @@ $f4cf.switcher.on	On
 $f4cf.keyboard.space	Space
 $f4cf.keyboard.clear	Clear
 $f4cf.keyboard.done	Done
+
+; The words under the wrist buttons that stand in for a minimized panel in VR
+$f4cf.wrist.restore	RESTORE
+$f4cf.wrist.exit	EXIT

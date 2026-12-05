@@ -6,6 +6,7 @@
 #include "UIImGuiPanel.h"
 #include "core/ModBase.h"
 #include "core/common/MatrixUtils.h"
+#include "core/common/Texts.h"
 #include "core/imgui/controls/Controls.h"
 #include "vr/input/VRControllersManager.h"
 #include "vr/vrui/UIButtonPanel.h"
@@ -67,6 +68,8 @@ namespace f4cf::imgui
         vrui::uiManager().detachElement(_wristButtons, true);
         _panel.reset();
         _wristButtons.reset();
+        _restoreButton.reset();
+        _exitButton.reset();
     }
 
     /**
@@ -81,10 +84,15 @@ namespace f4cf::imgui
     }
 
     /**
-     * Shows or hides the wrist buttons, which stand in for the minimized panel.
+     * Shows or hides the wrist buttons, which stand in for the minimized panel. Their words are looked up as they show, so
+     * they follow a change of the menu's language.
      */
     void PanelSurface::setMinimizedShown(const bool shown)
     {
+        if (shown) {
+            _restoreButton->setBottomText(common::text("f4cf.wrist.restore"));
+            _exitButton->setBottomText(common::text("f4cf.wrist.exit"));
+        }
         _wristButtons->setVisibility(shown);
     }
 
@@ -134,29 +142,27 @@ namespace f4cf::imgui
     void PanelSurface::createWristButtons()
     {
         using namespace vrui;
-        const auto restoreButton = std::make_shared<UIButtonPanel>(elementName("RestoreButton"), WRIST_BUTTON_WIDTH, WRIST_BUTTON_HEIGHT);
-        restoreButton->setTextHeight(WRIST_BUTTON_TEXT_HEIGHT);
-        restoreButton->setImage(RESTORE_ICON);
-        restoreButton->setBottomText(_content.restoreText);
-        restoreButton->setOnPressHandler([this](UIButtonPanel*) {
+        _restoreButton = std::make_shared<UIButtonPanel>(elementName("RestoreButton"), WRIST_BUTTON_WIDTH, WRIST_BUTTON_HEIGHT);
+        _restoreButton->setTextHeight(WRIST_BUTTON_TEXT_HEIGHT);
+        _restoreButton->setImage(RESTORE_ICON);
+        _restoreButton->setOnPressHandler([this](UIButtonPanel*) {
             if (_content.restorePressed) {
                 _content.restorePressed();
             }
         });
 
-        const auto exitButton = std::make_shared<UIButtonPanel>(elementName("ExitButton"), WRIST_BUTTON_WIDTH, WRIST_BUTTON_HEIGHT);
-        exitButton->setTextHeight(WRIST_BUTTON_TEXT_HEIGHT);
-        exitButton->setImage(EXIT_ICON);
-        exitButton->setBottomText(_content.exitText);
-        exitButton->setOnPressHandler([this](UIButtonPanel*) {
+        _exitButton = std::make_shared<UIButtonPanel>(elementName("ExitButton"), WRIST_BUTTON_WIDTH, WRIST_BUTTON_HEIGHT);
+        _exitButton->setTextHeight(WRIST_BUTTON_TEXT_HEIGHT);
+        _exitButton->setImage(EXIT_ICON);
+        _exitButton->setOnPressHandler([this](UIButtonPanel*) {
             if (_content.exitPressed) {
                 _content.exitPressed();
             }
         });
 
         const auto buttons = std::make_shared<UIContainer>(elementName("WristButtonRow"), UIContainerLayout::HorizontalCenter, WRIST_BUTTON_GAP);
-        buttons->addElement(restoreButton);
-        buttons->addElement(exitButton);
+        buttons->addElement(_restoreButton);
+        buttons->addElement(_exitButton);
 
         const auto title = std::make_shared<UITextPanel>(elementName("WristTitle"));
         title->setStyle(UIPanelStyle{ .color = F4CF_PANEL_STYLE.color });

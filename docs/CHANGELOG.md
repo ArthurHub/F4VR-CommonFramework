@@ -14,6 +14,10 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   `keyComboName` names it as the menu does (`Ctrl-Insert`), the config reader `getKeyComboValue` reads a key of the
   file, and `game::GameInput::wasPressed(combo)` is whether it was pressed this frame
   ([config README](../src/core/config/README.md#reading-values)).
+- **The wrist buttons' words by key**: in VR, the words under the Restore and Exit buttons of a minimized panel are
+  the framework's texts `f4cf.wrist.restore` and `f4cf.wrist.exit`, looked up as the buttons show, so they follow the
+  menu's language ([common README](../src/core/common/README.md#a-mods-texts)). **Upgrading:** `PanelContent` loses
+  `restoreText` and `exitText`; a mod rewords them by giving the keys in its own texts.
 - **A flat panel's text apart from VR's layout**: on flat, the text size 1 draws the layout 1:1 on a 1080-pixel-high
   screen (`FLAT_TEXT_REFERENCE_SCREEN_HEIGHT`), whatever the panel's layout (`fPanelWidth`, `fPanelHeight`, VR's
   alone now), so a VR layout in a file both games share leaves flat as it is. `flatPanelScale` and `flatPanelWindow`
