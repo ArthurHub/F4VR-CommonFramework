@@ -20,6 +20,7 @@ endif()
 
 add_executable(${PROJECT_NAME}_tests
   core/common/TomlEditorTests.cpp
+  core/common/StringsTests.cpp
   core/common/TranslationsTests.cpp
   core/config/ConfigFileTests.cpp
   core/config/ConfigMigrationTests.cpp
@@ -48,6 +49,7 @@ add_executable(${PROJECT_NAME}_tests
   vr/vrui/UIDevLayoutFileTests.cpp
   # the plain-std sources under test
   ${SOURCE_DIR}/core/common/TomlEditor.cpp
+  ${SOURCE_DIR}/core/common/Strings.cpp
   ${SOURCE_DIR}/core/common/Translations.cpp
   ${SOURCE_DIR}/core/config/ConfigFile.cpp
   ${SOURCE_DIR}/core/config/ConfigMigration.cpp
@@ -104,6 +106,7 @@ add_executable(${PROJECT_NAME}_linked_tests
   linked/core/common/CommonUtilsTests.cpp
   linked/core/common/MatrixUtilsTests.cpp
   linked/core/common/QuaternionTests.cpp
+  linked/core/common/TextsTests.cpp
   linked/core/LoggerTests.cpp
   linked/core/config/ConfigBaseTests.cpp
   linked/core/config/ConfigReadersTests.cpp

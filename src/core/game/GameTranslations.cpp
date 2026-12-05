@@ -1,5 +1,7 @@
 #include "GameTranslations.h"
 
+#include "GameUtils.h"
+
 namespace f4cf::game
 {
     /**
@@ -29,5 +31,22 @@ namespace f4cf::game
 
         logger::info("Loaded {} texts of the game's translation table", translations.size());
         return translations;
+    }
+
+    /**
+     * The game's language, as its translation files are named: `sLanguage` of the game's INI, lower case ("en", "fr",
+     * "ptbr"), and "en" where the game has none.
+     */
+    std::string gameLanguage()
+    {
+        const auto setting = getIniSetting("sLanguage:General");
+        if (!setting || setting->GetType() != RE::Setting::SETTING_TYPE::kString) {
+            return "en";
+        }
+        std::string language;
+        for (const auto c : setting->GetString()) {
+            language += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        }
+        return language.empty() ? "en" : language;
     }
 }

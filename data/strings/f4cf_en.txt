@@ -1,0 +1,3 @@
+; The framework's own English texts, which every mod built on it embeds and looks up after its own (core/common/Texts.h).
+; Each line is a $ token, a tab and the text; a line that is not one, as this one, is skipped.
+; The keys start with "f4cf.", and a mod rewords a text by giving its key in its own file.

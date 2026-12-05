@@ -16,6 +16,13 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   Every mod binary carries both license notices with their versions, and writes them to the debugger output
   (DebugView) when the mod loads. **Upgrading:** copy `mod-template/EXCEPTIONS.md` beside the mod's `LICENSE`,
   and its README's License section into the mod's README.
+- **A mod's texts, translated**: `common::Texts::get().load(name, english, language)` reads a mod's texts by key from
+  its embedded English and from `Data\Interface\Translations\<name>_<language>.txt` on disk, in the game's
+  translation file format; `common::text(key)` and `common::formatText(key, args...)` show them. A text worded
+  otherwise on flat is a `<key>.flat` key in the same file. The framework's own English is `data/strings/f4cf_en.txt`,
+  looked up after the mod's, and `f4cf_write_strings_template` (`cmake/strings.cmake`) writes both into a release's
+  `<name>_en.txt` for translators. `game::gameLanguage()` is the game's `sLanguage`
+  ([common README](../src/core/common/README.md#a-mods-texts)).
 - **A slider's value is typed**: a press on a slider's value box types a value on the framework's keyboard, put in the
   range; the arrows step from a value between two steps to the step on its side. `SliderTyping`, `sliderEdit`'s last
   parameter, is on by default, with `snap` off, and takes a caller's start text and conversion for a value shown in

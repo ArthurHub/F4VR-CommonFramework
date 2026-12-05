@@ -1,0 +1,121 @@
+#include "Texts.h"
+
+#include <cstddef>
+#include <cstdint>
+#include <fstream>
+#include <optional>
+#include <sstream>
+
+namespace f4cf::common::internal
+{
+    // data/strings/f4cf_en.txt, embedded by the build (cmake/embed-binary.cmake)
+    extern const std::uint8_t FRAMEWORK_STRINGS_EN[];
+    extern const std::size_t FRAMEWORK_STRINGS_EN_SIZE;
+}
+
+namespace f4cf::common
+{
+    namespace
+    {
+#ifdef ENABLE_FALLOUT_VR
+        constexpr bool FLAT = false;
+#else
+        constexpr bool FLAT = true;
+#endif
+
+        std::string_view frameworkEnglish()
+        {
+            return { reinterpret_cast<const char*>(internal::FRAMEWORK_STRINGS_EN), internal::FRAMEWORK_STRINGS_EN_SIZE };
+        }
+
+        /**
+         * A file's bytes, or none when it cannot be read.
+         */
+        std::optional<std::string> readFile(const std::filesystem::path& path)
+        {
+            std::error_code error;
+            if (!std::filesystem::is_regular_file(path, error)) {
+                return std::nullopt;
+            }
+            std::ifstream file(path, std::ios::binary);
+            if (!file) {
+                return std::nullopt;
+            }
+            std::ostringstream bytes;
+            bytes << file.rdbuf();
+            return bytes.str();
+        }
+
+        /**
+         * A language as its files are named: lower case, and "en" for none.
+         */
+        std::string normalizedLanguage(const std::string_view language)
+        {
+            std::string normalized;
+            for (const auto c : language) {
+                normalized += static_cast<char>(c >= 'A' && c <= 'Z' ? c - 'A' + 'a' : c);
+            }
+            return normalized.empty() ? "en" : normalized;
+        }
+    }
+
+    Texts& Texts::get()
+    {
+        static Texts instance;
+        return instance;
+    }
+
+    /**
+     * The framework's English only, so the framework's controls have their texts in a mod that loads none.
+     */
+    Texts::Texts()
+        : _strings(FLAT)
+    {
+        _strings.addFile(frameworkEnglish());
+    }
+
+    /**
+     * Loads the texts of a language in place of the ones loaded, each file a layer looked up before the next:
+     * `<name>_<language>.txt` and `<name>_en.txt` of the folder, where they are, then the mod's embedded English, then
+     * the framework's. A file on disk logs the keys it misses against the ones after it, for a translator.
+     */
+    void Texts::load(const std::string_view name, const std::string_view modEnglish, const std::string_view language, const std::filesystem::path& folder)
+    {
+        const auto normalized = normalizedLanguage(language);
+        Strings strings(FLAT);
+        std::vector<std::filesystem::path> diskFiles;
+        const auto addDiskFile = [&](const std::string_view fileLanguage) {
+            const auto path = folder / std::format("{}_{}.txt", name, fileLanguage);
+            if (const auto bytes = readFile(path)) {
+                strings.addFile(*bytes);
+                diskFiles.push_back(path);
+            } else if (fileLanguage != "en") {
+                logger::info("No translation file '{}': the texts are in English", path.string());
+            }
+        };
+        if (normalized != "en") {
+            addDiskFile(normalized);
+        }
+        addDiskFile("en");
+        strings.addFile(modEnglish);
+        strings.addFile(frameworkEnglish());
+
+        for (std::size_t layer = 0; layer < diskFiles.size(); ++layer) {
+            const auto missing = strings.missingKeys(layer);
+            if (missing.empty()) {
+                logger::info("Loaded the texts of '{}'", diskFiles[layer].string());
+                continue;
+            }
+            logger::info("Loaded the texts of '{}', which misses {} keys: they are shown from the next file", diskFiles[layer].string(), missing.size());
+            if (logger::isDebugEnabled()) {
+                for (const auto& key : missing) {
+                    logger::debug("  missing: {}", key);
+                }
+            }
+        }
+
+        _strings = std::move(strings);
+        _language = normalized;
+        logger::info("Texts of '{}' loaded in '{}': {} texts in {} files", name, _language, _strings.size(), _strings.layers());
+    }
+}

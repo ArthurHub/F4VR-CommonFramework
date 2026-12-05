@@ -5,4 +5,5 @@
 namespace f4cf::game
 {
     common::Translations loadGameTranslations();
+    std::string gameLanguage();
 }

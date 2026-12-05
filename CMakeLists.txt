@@ -200,15 +200,15 @@ target_include_directories(${PROJECT_NAME}
 )
 
 
-# >>> Embedded fonts: a TTF is compiled in as a byte array, so the framework carries its own font and
-# no mod has to ship one. <namespace>::<symbol> holds the bytes of font, in the generated source output.
-function(f4cf_embed_font font output namespace symbol)
+# >>> Embedded files: a font or a text file is compiled in as a byte array, so the framework carries its own and
+# no mod has to ship it. <namespace>::<symbol> holds the bytes of file, in the generated source output.
+function(f4cf_embed_file file output namespace symbol)
   set(source "${BUILD_DIR}/generated/${output}")
-  get_filename_component(name "${font}" NAME)
+  get_filename_component(name "${file}" NAME)
   add_custom_command(
     OUTPUT "${source}"
-    COMMAND "${CMAKE_COMMAND}" "-DINPUT=${font}" "-DOUTPUT=${source}" -DNAMESPACE=${namespace} -DSYMBOL=${symbol} -P "${ROOT_DIR}/cmake/embed-binary.cmake"
-    DEPENDS "${font}" "${ROOT_DIR}/cmake/embed-binary.cmake"
+    COMMAND "${CMAKE_COMMAND}" "-DINPUT=${file}" "-DOUTPUT=${source}" -DNAMESPACE=${namespace} -DSYMBOL=${symbol} -P "${ROOT_DIR}/cmake/embed-binary.cmake"
+    DEPENDS "${file}" "${ROOT_DIR}/cmake/embed-binary.cmake"
     COMMENT "Embedding ${name}"
     VERBATIM
   )
@@ -218,7 +218,9 @@ function(f4cf_embed_font font output namespace symbol)
 endfunction()
 
 # the text font of src/core/render/TextFont.cpp
-f4cf_embed_font("${SOURCE_DIR}/core/render/fonts/Roboto-Medium.ttf" EmbeddedTextFont.cpp f4cf::render::internal TEXT_FONT_TTF)
+f4cf_embed_file("${SOURCE_DIR}/core/render/fonts/Roboto-Medium.ttf" EmbeddedTextFont.cpp f4cf::render::internal TEXT_FONT_TTF)
+# the framework's own English texts of src/core/common/Texts.cpp
+f4cf_embed_file("${ROOT_DIR}/data/strings/f4cf_en.txt" EmbeddedStringsEn.cpp f4cf::common::internal FRAMEWORK_STRINGS_EN)
 # stb_truetype rasterizes it - vendored rather than taken from the imgui port, so text still builds
 # with F4CF_WITH_IMGUI_UI off
 target_include_directories(${PROJECT_NAME} PRIVATE "${ROOT_DIR}/external/stb")
@@ -273,8 +275,8 @@ if(F4CF_WITH_IMGUI_UI)
   target_link_libraries(${PROJECT_NAME} PUBLIC imgui::imgui windowscodecs)
   target_compile_definitions(${PROJECT_NAME} PUBLIC F4CF_WITH_IMGUI_UI=1)
   # the bold and italic faces of the canvas font, beside the text font (src/core/imgui/ImGuiFonts.cpp)
-  f4cf_embed_font("${SOURCE_DIR}/core/render/fonts/Roboto-Black.ttf" EmbeddedBoldFont.cpp f4cf::imgui::internal BOLD_FONT_TTF)
-  f4cf_embed_font("${SOURCE_DIR}/core/render/fonts/Roboto-MediumItalic.ttf" EmbeddedItalicFont.cpp f4cf::imgui::internal ITALIC_FONT_TTF)
+  f4cf_embed_file("${SOURCE_DIR}/core/render/fonts/Roboto-Black.ttf" EmbeddedBoldFont.cpp f4cf::imgui::internal BOLD_FONT_TTF)
+  f4cf_embed_file("${SOURCE_DIR}/core/render/fonts/Roboto-MediumItalic.ttf" EmbeddedItalicFont.cpp f4cf::imgui::internal ITALIC_FONT_TTF)
   message(">>> Dear ImGui UI layer (f4cf::imgui): enabled")
 else()
   message(">>> Dear ImGui UI layer (f4cf::imgui): disabled")

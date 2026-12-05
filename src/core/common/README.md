@@ -16,6 +16,8 @@ utilities, and time helpers. Everything here is usable from any other subsystem.
 | [`CommonUtils.h`](CommonUtils.h) | Free functions: float compare, string trim/lower, embedded-resource extraction, filesystem helpers, time (`nowMillis`/`nowNanosec`), and the `Documents\My Games` path resolver. |
 | [`TomlEditor.h`](TomlEditor.h) | `TomlEditor` — sets and removes values in the text of a TOML file and keeps every other byte: comments, blank lines, key order, how the other values are written. Plain std and toml++, unit tested. |
 | [`Translations.h`](Translations.h) | `Translations` — the texts of a language by their `$` tokens, as the game's translation files have them: `translate(text, fallback)` gives a token's text, else the fallback, and a text that is no token as it is. The game's own table is `game::loadGameTranslations()`. Plain std, unit tested. |
+| [`Strings.h`](Strings.h) | `Strings` — a mod's texts by key from its translation files, each file a layer looked up before the next, `.flat` keys on flat; `format(key, args...)`; `decodeTextFile`, a text file's bytes as UTF-8. Plain std, unit tested. |
+| [`Texts.h`](Texts.h) | `Texts` — the texts the player sees of the mod and of the framework in the language loaded, which exist once: `common::text(key)`, `common::formatText(key, args...)`. See [A mod's texts](#a-mods-texts). |
 | [`CallSiteHook.h`](CallSiteHook.h) | `writeCallHook` — redirects a game call to a hook, chained onto another plugin's hook of the same call; `inspectCallSite` and `describeHookOwner`, what it checks with. |
 
 ## Quick reference
@@ -98,6 +100,41 @@ writeFile(path, editor.text());
   changed. Otherwise `set` returns false, the text stays, and `error()` says why: a path that is a
   section set to a value that is not a table, or that goes through a value, an array of tables
   (`[[name]]`), a value TOML can't hold.
+
+## A mod's texts
+
+The texts a mod shows are keys, and their English is a file of the mod, so a translation is a file of its own that
+needs no change to the code:
+
+```cpp
+#include "core/common/Texts.h"
+#include "core/game/GameTranslations.h"
+
+// once, as the mod loads: its English is data/strings/MyMod_en.txt, embedded as IDR_STRINGS in its .rc
+common::Texts::get().load("MyMod", *common::getEmbeddedResourceAsStringIfExists(IDR_STRINGS), game::gameLanguage());
+
+controls::text(common::text("footer.save"));               // "Save", or the language's text
+common::formatText("changes.count", count);                 // "{} changes": std::format placeholders, {0} {1} to reorder
+```
+
+- **The files** are the game's translation file format: a line is a `$` token, a tab and the text (`$footer.save`, a tab, `Save`),
+  and any other line, as a `;` comment, is skipped. A file is UTF-8, or UTF-16 with its byte order mark, as the game's
+  own files are. The mod's English is kept UTF-8, for a readable diff.
+- **The lookup**, file by file: `Data\Interface\Translations\<name>_<language>.txt`, then `<name>_en.txt` there (an
+  English wording fixed without a new DLL), then the mod's embedded English, then the framework's
+  (`data/strings/f4cf_en.txt`, keys `f4cf.`, embedded in the library). A key no file has shows as its token
+  (`$footer.none`), so it is seen. A mod rewords a framework text by giving its key in its own file.
+- **Flat wording**: a text worded otherwise on flat is a second key, `<key>.flat`, in the same file. The flat build
+  asks each file for `<key>.flat` before `<key>`, so a translation without the flat wording still shows its language.
+- **A plural** is two keys, `<key>.one` and `<key>.other`, which the mod picks by the count.
+- **The language** is `game::gameLanguage()`, the game's `sLanguage` in lower case, or one the mod's config sets, as
+  one the game has no translation of (`uk`). A load replaces the texts loaded, so a change of language is a new load.
+- **A translator** gets every key in one file: the mod's packaging writes the English of the mod and of the framework
+  into the release's `Interface\Translations\<name>_en.txt` with `f4cf_write_strings_template` of
+  [`cmake/strings.cmake`](../../../cmake/strings.cmake). The log names the keys a file on disk misses (at debug, one
+  per line).
+- **Threads**: loaded and read on the game thread. Before a load, `Texts` has the framework's English.
+- Trap: a `<name>_en.txt` of an older release left in the game's Data folder keeps its wording over a newer DLL's.
 
 ## Hooking a game call
 
