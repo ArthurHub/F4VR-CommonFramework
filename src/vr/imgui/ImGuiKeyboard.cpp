@@ -118,27 +118,73 @@ namespace f4cf::imgui
 
         /**
          * The framework's text a key that does something says, by what it does: none for a key that types a character,
-         * turns the page, whose label is a sample of it, or is drawn as an arrow.
+         * turns the page, whose label is a sample of it, or is drawn as a symbol.
          */
         std::string_view actionTextKey(const KeyAction action)
         {
             switch (action) {
             case KeyAction::Space:
                 return "f4cf.keyboard.space";
-            case KeyAction::Backspace:
-                return "f4cf.keyboard.backspace";
             case KeyAction::Clear:
                 return "f4cf.keyboard.clear";
-            case KeyAction::Shift:
-                return "f4cf.keyboard.shift";
-            case KeyAction::Caps:
-                return "f4cf.keyboard.caps";
-            case KeyAction::NewLine:
-                return "f4cf.keyboard.enter";
             case KeyAction::Done:
                 return "f4cf.keyboard.done";
             default:
                 return {};
+            }
+        }
+
+        /**
+         * Draws the symbol of a key that has one, as keyboards print them in every language, centered on the key: an
+         * arrow for Left and Right, an outlined arrow up for Shift and one on a bar for Caps, a tag with a cross for
+         * Backspace, and an arrow down and to the left for Enter. They are drawn, as the font has none of them. `size`
+         * is half the height of the symbol. Returns whether the key has one.
+         */
+        bool drawKeySymbol(ImDrawList* drawList, const KeyAction action, const ImVec2 center, const float size, const ImU32 color)
+        {
+            const float line = (std::max)(1.5f, size * 0.22f);
+            const auto at = [&](const float x, const float y) {
+                return ImVec2(center.x + x * size, center.y + y * size);
+            };
+            const auto arrowUp = [&](const float top, const float bottom) {
+                const ImVec2 points[] = { at(0.0f, top),
+                    at(0.95f, top + 0.95f),
+                    at(0.45f, top + 0.95f),
+                    at(0.45f, bottom),
+                    at(-0.45f, bottom),
+                    at(-0.45f, top + 0.95f),
+                    at(-0.95f, top + 0.95f) };
+                drawList->AddPolyline(points, static_cast<int>(std::size(points)), color, ImDrawFlags_Closed, line);
+            };
+            switch (action) {
+            case KeyAction::Left:
+            case KeyAction::Right: {
+                const float pointing = action == KeyAction::Left ? -1.0f : 1.0f;
+                drawList->AddTriangleFilled(at(pointing, 0.0f), at(-pointing, -1.0f), at(-pointing, 1.0f), color);
+                return true;
+            }
+            case KeyAction::Shift:
+                arrowUp(-1.0f, 1.0f);
+                return true;
+            case KeyAction::Caps:
+                arrowUp(-1.15f, 0.45f);
+                drawList->AddRectFilled(at(-0.45f, 0.75f), ImVec2(center.x + 0.45f * size, center.y + 0.75f * size + line * 1.5f), color);
+                return true;
+            case KeyAction::Backspace: {
+                const ImVec2 points[] = { at(-1.4f, 0.0f), at(-0.65f, -0.85f), at(1.3f, -0.85f), at(1.3f, 0.85f), at(-0.65f, 0.85f) };
+                drawList->AddPolyline(points, static_cast<int>(std::size(points)), color, ImDrawFlags_Closed, line);
+                drawList->AddLine(at(0.0f, -0.4f), at(0.8f, 0.4f), color, line);
+                drawList->AddLine(at(0.0f, 0.4f), at(0.8f, -0.4f), color, line);
+                return true;
+            }
+            case KeyAction::NewLine: {
+                const ImVec2 points[] = { at(1.1f, -1.0f), at(1.1f, 0.35f), at(-0.6f, 0.35f) };
+                drawList->AddPolyline(points, static_cast<int>(std::size(points)), color, ImDrawFlags_None, line);
+                drawList->AddTriangleFilled(at(-1.3f, 0.35f), at(-0.55f, -0.3f), at(-0.55f, 1.0f), color);
+                return true;
+            }
+            default:
+                return false;
             }
         }
 
@@ -646,7 +692,8 @@ namespace f4cf::imgui
     /**
      * The keys of the page: a key held down, and Shift or Caps while on, in the accent color, the keys that do not
      * type a character darker, and a key a ray is on lighter. A key that does nothing now has a dim label and no
-     * hover. Left and Right are arrows, as the font has none. The line is drawn as the field's.
+     * hover. Left, Right, Shift, Caps, Backspace and Enter are symbols, and the other keys that do something words in
+     * the mod's language. The line is drawn as the field's.
      */
     void Keyboard::drawKeys(ImDrawList* drawList, const Layout& parts)
     {
@@ -680,13 +727,7 @@ namespace f4cf::imgui
             const ImU32 textColor = packed(labelColor);
 
             const ImVec2 center((keyMin.x + keyMax.x) * 0.5f, (keyMin.y + keyMax.y) * 0.5f);
-            if (key.action == KeyAction::Left || key.action == KeyAction::Right) {
-                const float half = rect.height * 0.18f;
-                const float pointing = key.action == KeyAction::Left ? -1.0f : 1.0f;
-                drawList->AddTriangleFilled(ImVec2(center.x + half * pointing, center.y),
-                    ImVec2(center.x - half * pointing, center.y - half),
-                    ImVec2(center.x - half * pointing, center.y + half),
-                    textColor);
+            if (drawKeySymbol(drawList, key.action, center, rect.height * 0.18f, textColor)) {
                 continue;
             }
             if (!font) {

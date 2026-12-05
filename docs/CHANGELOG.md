@@ -17,9 +17,9 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   high draws its flat text at another size: a layout of 16, as Mods Config FO4's, draws it a fifteenth larger; its
   `fTextSize` default sets it back. A mod with no `fScreenHeight` of its own gets the taller window.
 - **The framework's own texts by key**: a switcher's Off and On, where a mod gives none, and the words of the VR
-  keyboard's keys that do something (Space, Backspace, Clear, Shift, Caps, Enter, Done) are `f4cf.` keys of
-  `data/strings/f4cf_en.txt`, so a mod's translation file translates them too. A word too wide for its key is drawn
-  smaller. `drawSwitcher` and `labelledSwitcher` take null labels by default for those texts
+  keyboard's Space, Clear and Done are `f4cf.` keys of `data/strings/f4cf_en.txt`, so a mod's translation file
+  translates them too. A word too wide for its key is drawn smaller. Shift, Caps, Backspace and Enter are drawn as the
+  symbols keyboards print in every language, as Left and Right are. `drawSwitcher` and `labelledSwitcher` take null labels by default for those texts
   ([common README](../src/core/common/README.md#a-mods-texts)).
 
 - **Folded names compared, a query's text kept**: `controls::FoldedName` has `==` and `<=>` over its folded text, so a

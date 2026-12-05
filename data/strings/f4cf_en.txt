@@ -6,11 +6,8 @@
 $f4cf.switcher.off	Off
 $f4cf.switcher.on	On
 
-; The keys of the VR keyboard that do something, as they say it: a key that types shows its character
+; The words of the VR keyboard's keys that have no symbol: a key that types shows its character, and Shift, Caps,
+; Backspace and Enter are drawn as the symbols keyboards print
 $f4cf.keyboard.space	Space
-$f4cf.keyboard.backspace	Backspace
 $f4cf.keyboard.clear	Clear
-$f4cf.keyboard.shift	Shift
-$f4cf.keyboard.caps	Caps
-$f4cf.keyboard.enter	Enter
 $f4cf.keyboard.done	Done
