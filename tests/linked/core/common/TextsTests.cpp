@@ -52,6 +52,20 @@ TEST_CASE("Texts: a language's file on disk comes before the mod's English, and 
     CHECK(std::ranges::find(missing, "footer.save") == missing.end());
 }
 
+TEST_CASE("Texts: a regional language with no file of its own reads its language's, and one with a file its own")
+{
+    test_files::TempFolder folder;
+    test_files::writeFile(folder.file("MyMod_es.txt"), "$footer.save\tGuardar\n");
+
+    Texts::get().load("MyMod", MOD_ENGLISH, "esmx", folder.path);
+    CHECK(Texts::get().language() == "esmx");
+    CHECK(f4cf::common::text("footer.save") == "Guardar");
+
+    test_files::writeFile(folder.file("MyMod_esmx.txt"), "$footer.save\tSalvar\n");
+    Texts::get().load("MyMod", MOD_ENGLISH, "esmx", folder.path);
+    CHECK(f4cf::common::text("footer.save") == "Salvar");
+}
+
 TEST_CASE("Texts: an English file on disk rewords the embedded English, and a language with no file is English")
 {
     test_files::TempFolder folder;

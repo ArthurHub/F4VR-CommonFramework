@@ -77,7 +77,7 @@ namespace f4cf::common
     /**
      * Loads the texts of a language in place of the ones loaded, each file a layer looked up before the next:
      * `<name>_<language>.txt` and `<name>_en.txt` of the folder, where they are, then the mod's embedded English, then
-     * the framework's. A file on disk logs the keys it misses against the ones after it, for a translator. The language
+     * the framework's. A regional language with no file of its own, as `esmx`, reads the file of its first two letters. A file on disk logs the keys it misses against the ones after it, for a translator. The language
      * is Mods Config FO4 VR's menu's, where the framework's client of it set one, and else the one given.
      */
     void Texts::load(const std::string_view name, const std::string_view modEnglish, const std::string_view language, const std::filesystem::path& folder)
@@ -87,15 +87,20 @@ namespace f4cf::common
         std::vector<std::filesystem::path> diskFiles;
         const auto addDiskFile = [&](const std::string_view fileLanguage) {
             const auto path = folder / std::format("{}_{}.txt", name, fileLanguage);
-            if (const auto bytes = readFile(path)) {
+            const auto bytes = readFile(path);
+            if (bytes) {
                 strings.addFile(*bytes);
                 diskFiles.push_back(path);
             } else if (fileLanguage != "en") {
-                logger::info("No translation file '{}': the texts are in English", path.string());
+                logger::info("No translation file '{}'", path.string());
             }
+            return bytes.has_value();
         };
-        if (normalized != "en") {
-            addDiskFile(normalized);
+        if (normalized != "en" && !addDiskFile(normalized)) {
+            // a regional language with no file of its own reads its language's, as the game's esmx reads es
+            if (const auto base = normalized.substr(0, 2); normalized.size() > 2 && base != "en") {
+                addDiskFile(base);
+            }
         }
         addDiskFile("en");
         strings.addFile(modEnglish);

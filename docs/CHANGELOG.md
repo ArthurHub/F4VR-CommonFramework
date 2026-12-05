@@ -20,6 +20,9 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   `common::Texts` load in the language of its menu, which the player can pick there, and load again as it changes. The
   client header is version 3: `ModsConfigFO4Client::language()` and the `LanguageChanged` menu event
   ([modsconfig README](../src/core/modsconfig/README.md#one-client-per-mod)).
+- **A regional language reads its language's file**: a language with no `<name>_<language>.txt` of its own, as the
+  game's `esmx`, reads the file of its first two letters, `es`, so one Spanish file serves both
+  ([common README](../src/core/common/README.md#a-mods-texts)).
 
 - **The framework's own texts by key**: a switcher's Off and On, where a mod gives none, and the words of the VR
   keyboard's Space, Clear and Done are `f4cf.` keys of `data/strings/f4cf_en.txt`, so a mod's translation file
