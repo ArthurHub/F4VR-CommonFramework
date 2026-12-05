@@ -144,6 +144,7 @@ namespace f4cf::imgui::controls
      * The words of a query, folded as a name is, split at its spaces and its punctuation.
      */
     SearchQuery::SearchQuery(const std::string_view text)
+        : _text(text)
     {
         const FoldedName folded(text);
         std::u32string word;

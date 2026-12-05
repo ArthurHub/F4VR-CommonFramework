@@ -1,5 +1,6 @@
 #pragma once
 
+#include <compare>
 #include <cstddef>
 #include <optional>
 #include <span>
@@ -33,8 +34,15 @@ namespace f4cf::imgui::controls
             return _words;
         }
 
+        // the text as it was typed, as a page hands it on to an action that searches by it
+        [[nodiscard]] const std::string& text() const
+        {
+            return _text;
+        }
+
     private:
         std::vector<std::u32string> _words;
+        std::string _text;
     };
 
     /**
@@ -49,6 +57,21 @@ namespace f4cf::imgui::controls
         explicit FoldedName(std::string_view name);
 
         [[nodiscard]] std::optional<TextRange> match(const std::u32string& word) const;
+
+        /**
+         * Compares the folded text alone, so names a search can't tell apart are equal ("Café" and "cafe") and a list
+         * sorts by it: by code point, not by a language's alphabet. The bytes of the name each character starts at
+         * take no part.
+         */
+        [[nodiscard]] bool operator==(const FoldedName& other) const
+        {
+            return _text == other._text;
+        }
+
+        [[nodiscard]] std::strong_ordering operator<=>(const FoldedName& other) const
+        {
+            return _text <=> other._text;
+        }
 
     private:
         // a query is split into its words from its folded text

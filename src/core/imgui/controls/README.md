@@ -296,12 +296,14 @@ if (controls::matches(query, controls::FoldedName(row.name), context)) {
 Plain std, so game-free code that searches has it without ImGui.
 
 - **A query** is its words, folded to lower case without accents, for Latin, Greek and Cyrillic, and split at spaces
-  and punctuation. A query with no word matches nothing.
+  and punctuation. A query with no word matches nothing. `text()` is the text as typed, for a page that hands the
+  search on to an action.
 - **A word matches** the start of a word of a name, or, for a word of Chinese, Japanese or Korean, which write no space
   between words, anywhere in it. `matches` is true when every word of the query matches the name or a name of its
   `context`, the names it is under, and at least one matches the name itself.
 - **`FoldedName`** is a name folded once, for a long list that is matched again as the query changes; `match` gives
-  where a word of the query is in it.
+  where a word of the query is in it. Two compare by their folded text alone (`==`, `<=>`), so a list finds the names a
+  search can't tell apart ("Café" and "cafe") and sorts as it folds, by code point.
 - **`matchRanges`** gives the name's own bytes each word matched, in their order, for the `found` ranges a row's
   label, a heading or a tree's row underlines. A word that matches only the context has none.
 

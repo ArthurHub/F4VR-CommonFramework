@@ -15,6 +15,7 @@ TEST_CASE("TextSearch: a query is its words, in lower case without accents, spli
 {
     const SearchQuery query("  Hol, SIZ-Écran ");
     CHECK(query.words() == std::vector<std::u32string>{ U"hol", U"siz", U"ecran" });
+    CHECK(query.text() == "  Hol, SIZ-Écran ");
     CHECK(SearchQuery(" ,. ").empty());
     CHECK(SearchQuery().empty());
 }
@@ -65,4 +66,16 @@ TEST_CASE("TextSearch: a name matches with every word in it or in a name it is u
 
     CHECK(fade.match(U"fa") == TextRange{ 0, 2 });
     CHECK_FALSE(fade.match(U"ade"));
+}
+
+TEST_CASE("TextSearch: folded names compare by their folded text, so names a search can't tell apart are equal")
+{
+    CHECK(FoldedName("Café Table") == FoldedName("cafe-table"));
+    CHECK(FoldedName("Écran") == FoldedName("e\xCC\x81"
+                                            "cran"));
+    CHECK(FoldedName("Fade") != FoldedName("Fades"));
+
+    CHECK(FoldedName("apple") < FoldedName("Banana"));
+    CHECK(FoldedName("Zed") > FoldedName("alpha"));
+    CHECK(FoldedName("Fade") < FoldedName("fades"));
 }

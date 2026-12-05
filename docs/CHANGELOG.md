@@ -15,6 +15,9 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   smaller. `drawSwitcher` and `labelledSwitcher` take null labels by default for those texts
   ([common README](../src/core/common/README.md#a-mods-texts)).
 
+- **Folded names compared, a query's text kept**: `controls::FoldedName` has `==` and `<=>` over its folded text, so a
+  list finds the names a search can't tell apart and sorts as it folds; `SearchQuery::text()` is the text as typed, for
+  a page that hands the search on to an action ([controls README](../src/core/imgui/controls/README.md#matching-the-query)).
 - **An action's main button disabled alone**: with `ActionAmount::mainDisabled`, a `labelledAction`'s main button is
   dimmed and pressed by nothing, a press on the row included, while its label, second button and slot stay enabled, as
   Attach on the mod attached now beside its Add loose ([controls README](../src/core/imgui/controls/README.md#controls-with-their-label)).
