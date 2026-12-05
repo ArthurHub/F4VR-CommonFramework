@@ -7,6 +7,7 @@
 #include "GameRuntime.h"
 #include "MainLoopHook.h"
 #include "core/common/CommonUtils.h"
+#include "core/common/Texts.h"
 #include "core/devbench/DevBench.h"
 #include "core/game/CoSave.h"
 #include "core/game/DebugDump.h"
@@ -22,6 +23,23 @@
 
 namespace f4cf
 {
+    namespace
+    {
+        /**
+         * Has the mod's texts follow the language of Mods Config FO4 VR's menu, where it gives one: none before the menu
+         * loaded its own texts. A mod that has not loaded its texts yet loads them in it, and one that has loads them
+         * again only when they are in another, so the game's language that is the menu's too is loaded once.
+         */
+        void followMenuLanguage()
+        {
+            const auto language = mods_config::api::ModsConfigFO4Client::get().language();
+            auto& texts = common::Texts::get();
+            if (!language.empty() && texts.setMenuLanguage(language) && texts.isLoaded() && texts.language() != language) {
+                texts.reload();
+            }
+        }
+    }
+
     /**
      * The one mod of the DLL, which ModBase::get() answers from here on: its name, the version reported to F4SE, its config and
      * how the framework runs it. An empty f4seName or logFileName is the mod's name.
@@ -347,8 +365,8 @@ namespace f4cf
     /**
      * Gives the mod's client of Mods Config FO4 VR what the framework answers for every mod, and connects it: the states
      * `modVersion` and `configFile`, the config file the mod loaded, which a file of its config spec takes its path
-     * from with `pathFromClientState`, the function `openDevLayoutFile` for a spec's button, and the preview of a
-     * `live` setting of that file through its overrides.
+     * from with `pathFromClientState`, the function `openDevLayoutFile` for a spec's button, the preview of a `live`
+     * setting of that file through its overrides, and the mod's texts in the menu's language.
      */
     void ModBase::setupModsConfigClient()
     {
@@ -364,7 +382,14 @@ namespace f4cf
         GameRuntime::get().addModsConfigFunctions(client);
         _configPreviews.emplace(*_config);
         _configPreviews->subscribe(client);
+        // the menu tells its language as it loads its texts and as the player picks another
+        client.subscribeToMenuEvents([](const mods_config::api::MenuEventType event, std::string_view) {
+            if (event == mods_config::api::MenuEventType::LanguageChanged) {
+                followMenuLanguage();
+            }
+        });
         connectToModsConfigFO4(_name, _settings.modsConfigMinVersion);
+        followMenuLanguage();
     }
 
     /**

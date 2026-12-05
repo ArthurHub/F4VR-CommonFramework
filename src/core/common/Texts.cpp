@@ -77,11 +77,12 @@ namespace f4cf::common
     /**
      * Loads the texts of a language in place of the ones loaded, each file a layer looked up before the next:
      * `<name>_<language>.txt` and `<name>_en.txt` of the folder, where they are, then the mod's embedded English, then
-     * the framework's. A file on disk logs the keys it misses against the ones after it, for a translator.
+     * the framework's. A file on disk logs the keys it misses against the ones after it, for a translator. The language
+     * is Mods Config FO4 VR's menu's, where the framework's client of it set one, and else the one given.
      */
     void Texts::load(const std::string_view name, const std::string_view modEnglish, const std::string_view language, const std::filesystem::path& folder)
     {
-        const auto normalized = normalizedLanguage(language);
+        const auto normalized = normalizedLanguage(_menuLanguage.empty() ? language : std::string_view(_menuLanguage));
         Strings strings(FLAT);
         std::vector<std::filesystem::path> diskFiles;
         const auto addDiskFile = [&](const std::string_view fileLanguage) {
@@ -117,5 +118,38 @@ namespace f4cf::common
         _strings = std::move(strings);
         _language = normalized;
         logger::info("Texts of '{}' loaded in '{}': {} texts in {} files", name, _language, _strings.size(), _strings.layers());
+        _name = name;
+        _modEnglish = modEnglish;
+        _folder = folder;
+        _loaded = true;
+    }
+
+    /**
+     * Loads again what the last load was given, in the menu's language as it is now. Nothing before a load.
+     */
+    void Texts::reload()
+    {
+        if (!_loaded) {
+            return;
+        }
+        // load() writes what it is given into these, so it is given copies
+        const std::string name = _name;
+        const std::string modEnglish = _modEnglish;
+        const std::filesystem::path folder = _folder;
+        load(name, modEnglish, _language, folder);
+    }
+
+    /**
+     * Sets Mods Config FO4 VR's menu's language, which each load takes from now on over the one it is given: empty for
+     * none. Returns whether it changed it, which the caller loads the texts again for.
+     */
+    bool Texts::setMenuLanguage(const std::string_view language)
+    {
+        const auto normalized = language.empty() ? std::string() : normalizedLanguage(language);
+        if (normalized == _menuLanguage) {
+            return false;
+        }
+        _menuLanguage = normalized;
+        return true;
     }
 }

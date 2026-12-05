@@ -127,11 +127,18 @@ common::formatText("changes.count", count);                 // "{} changes": std
   texts are the words its controls say where a mod gives none, a switcher's `f4cf.switcher.off` and `on`, and the VR
   keyboard's Space, Clear and Done, `f4cf.keyboard.*`; a test checks that the code's
   keys and the file's are the same.
+- **A game plugin of the same name**: F4SE loads `<plugin>_<language>.txt` of each enabled plugin into the game's
+  translations, one table for every mod, MCM menus and the game's own texts. A mod whose plugin has its texts' name
+  prefixes its keys with its name (`mymod.footer.save`), or names its texts otherwise, so no key of it takes the place
+  of another's there. The mod's own lookup reads its files and is not touched by it.
 - **Flat wording**: a text worded otherwise on flat is a second key, `<key>.flat`, in the same file. The flat build
   asks each file for `<key>.flat` before `<key>`, so a translation without the flat wording still shows its language.
 - **A plural** is two keys, `<key>.one` and `<key>.other`, which the mod picks by the count.
 - **The language** is `game::gameLanguage()`, the game's `sLanguage` in lower case, or one the mod's config sets, as
   one the game has no translation of (`uk`). A load replaces the texts loaded, so a change of language is a new load.
+  Where Mods Config FO4 VR is installed, the language of its menu beats the one a load gives, and the framework's
+  client of it loads the texts again (`reload`) as the player picks another
+  ([modsconfig README](../modsconfig/README.md#one-client-per-mod)).
 - **A translator** gets every key in one file: the mod's packaging writes the English of the mod and of the framework
   into the release's `Interface\Translations\<name>_en.txt` with `f4cf_write_strings_template` of
   [`cmake/strings.cmake`](../../../cmake/strings.cmake). The log names the keys a file on disk misses (at debug, one

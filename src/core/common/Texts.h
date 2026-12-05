@@ -15,7 +15,9 @@ namespace f4cf::common
      *     controls::text(common::text("footer.save"));
      *     common::formatText("changes.count", count);
      *
-     * Before a load it has the framework's English only. Loaded and read on the game thread.
+     * Before a load it has the framework's English only. Where Mods Config FO4 VR is installed, its menu's language beats
+     * the one a load gives, which the framework's client of it sets, and loads again as the player picks another.
+     * Loaded and read on the game thread.
      */
     class Texts
     {
@@ -28,6 +30,16 @@ namespace f4cf::common
         }
 
         void load(std::string_view name, std::string_view modEnglish, std::string_view language, const std::filesystem::path& folder = translationsFolder());
+        void reload();
+
+        // whether a load was made: before it, the framework's English only
+        [[nodiscard]] bool isLoaded() const
+        {
+            return _loaded;
+        }
+
+        // Internal: the framework's client of Mods Config FO4 VR calls it, and the menu for its own texts.
+        bool setMenuLanguage(std::string_view language);
 
         // the language loaded, lower case: "en" before a load
         [[nodiscard]] const std::string& language() const
@@ -61,6 +73,15 @@ namespace f4cf::common
 
         Strings _strings;
         std::string _language = "en";
+
+        // what the last load was given, which a reload loads again
+        std::string _name;
+        std::string _modEnglish;
+        std::filesystem::path _folder;
+        bool _loaded = false;
+
+        // Mods Config FO4 VR's menu's language, lower case, which a load takes over the one it is given: empty for none
+        std::string _menuLanguage;
     };
 
     /**

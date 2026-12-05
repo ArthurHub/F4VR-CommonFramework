@@ -16,6 +16,11 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   ([imgui README](../src/core/imgui/README.md#a-mods-panel)). **Upgrading:** a panel whose layout was not 15 units
   high draws its flat text at another size: a layout of 16, as Mods Config FO4's, draws it a fifteenth larger; its
   `fTextSize` default sets it back. A mod with no `fScreenHeight` of its own gets the taller window.
+- **A mod's texts in the menu's language**: where Mods Config FO4 VR of API version 3 is installed, a mod's
+  `common::Texts` load in the language of its menu, which the player can pick there, and load again as it changes. The
+  client header is version 3: `ModsConfigFO4Client::language()` and the `LanguageChanged` menu event
+  ([modsconfig README](../src/core/modsconfig/README.md#one-client-per-mod)).
+
 - **The framework's own texts by key**: a switcher's Off and On, where a mod gives none, and the words of the VR
   keyboard's Space, Clear and Done are `f4cf.` keys of `data/strings/f4cf_en.txt`, so a mod's translation file
   translates them too. A word too wide for its key is drawn smaller. Shift, Caps, Backspace and Enter are drawn as the

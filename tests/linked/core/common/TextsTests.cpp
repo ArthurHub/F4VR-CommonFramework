@@ -80,6 +80,28 @@ TEST_CASE("Texts: a load takes the place of the one before, and no language is E
     CHECK(Texts::get().strings().layers() == 2);
 }
 
+TEST_CASE("Texts: the menu's language beats the one a load gives, and a reload loads its change")
+{
+    test_files::TempFolder folder;
+    test_files::writeFile(folder.file("MyMod_de.txt"), "$footer.save\tSpeichern\n");
+    test_files::writeFile(folder.file("MyMod_fr.txt"), "$footer.save\tEnregistrer\n");
+
+    REQUIRE(Texts::get().setMenuLanguage("DE"));
+    CHECK_FALSE(Texts::get().setMenuLanguage("de"));
+    Texts::get().load("MyMod", MOD_ENGLISH, "fr", folder.path);
+    CHECK(Texts::get().language() == "de");
+    CHECK(f4cf::common::text("footer.save") == "Speichern");
+
+    REQUIRE(Texts::get().setMenuLanguage(""));
+    Texts::get().reload();
+    // with no menu's language, the language the texts are in stays
+    CHECK(Texts::get().language() == "de");
+    Texts::get().load("MyMod", MOD_ENGLISH, "fr", folder.path);
+    CHECK(f4cf::common::text("footer.save") == "Enregistrer");
+
+    Texts::get().load("MyMod", MOD_ENGLISH, "en", folder.path);
+}
+
 TEST_CASE("Texts: each f4cf key the framework's code shows is in its English, and each key of its English is shown")
 {
     // a key is written whole in the code, as a string literal
