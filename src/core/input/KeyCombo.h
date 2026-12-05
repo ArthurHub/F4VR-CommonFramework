@@ -9,7 +9,8 @@
 // A key a mod reads on flat, as Mods Config's `keyBinding` row of `valueType` string writes it: `Ctrl+Shift+45`, the
 // modifiers' words, then the codes held before the key, then the key's code, each an F4SE code (a key's virtual-key code,
 // a mouse button from 256, a gamepad button from 266). Plain std, so it is unit tested. A config reads it with
-// `getKeyComboValue`, and flat's `game::GameInput::wasPressed(combo)` matches it.
+// `getKeyComboValue`, and flat's `game::GameInput::wasPressed(combo)` matches it. `keyComboText` writes it back, and
+// `keyName`, `keyComboName` and `keysHeldName` name it as the menu shows it.
 
 namespace f4cf::input
 {
@@ -31,5 +32,8 @@ namespace f4cf::input
     };
 
     std::expected<KeyCombo, std::string> parseKeyCombo(std::string_view text);
+    std::string keyComboText(const KeyCombo& combo);
+    std::string keyName(std::uint32_t code);
     std::string keyComboName(const KeyCombo& combo);
+    std::string keysHeldName(std::uint32_t modifiers, const std::vector<std::uint32_t>& held);
 }

@@ -10,8 +10,9 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 ## 0.8.0 — unreleased
 
 - **Key bindings on flat**: `input::KeyCombo` (`core/input/KeyCombo.h`, plain std) is a key with its Shift, Ctrl and Alt
-  and the codes held before it, as Mods Config's `keyBinding` row writes it, `"Ctrl+45"`: `parseKeyCombo` reads the text,
-  `keyComboName` names it as the menu does (`Ctrl-Insert`), the config reader `getKeyComboValue` reads a key of the
+  and the codes held before it, as Mods Config's `keyBinding` row writes it, `"Ctrl+45"`: `parseKeyCombo` reads the text
+  and `keyComboText` writes it, `keyComboName` names it as the menu does (`Ctrl-Insert`), `keyName` one key and
+  `keysHeldName` the keys held so far while a key binding waits for its key (`Ctrl-...`), the config reader `getKeyComboValue` reads a key of the
   file, and `game::GameInput::wasPressed(combo)` is whether it was pressed this frame
   ([config README](../src/core/config/README.md#reading-values)).
 - **Overlay text in any script**: the VR overlay's text, the VR UI's and debug draw's, draws any character

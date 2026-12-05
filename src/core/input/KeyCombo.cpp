@@ -98,21 +98,31 @@ namespace
     constexpr std::array<std::pair<std::uint32_t, std::string_view>, 3> MODIFIER_WORDS{ { { MODIFIER_CONTROL, "Ctrl" }, { MODIFIER_ALT, "Alt" }, { MODIFIER_SHIFT, "Shift" } } };
 
     /**
-     * The name of one key by its F4SE code, as Mods Config's menu names it; a key it has no name for is "Key <code>".
+     * The words of the modifiers, then the names of the codes, joined by "-": a gamepad's button after another says "Pad"
+     * once, as "Pad LB-A".
      */
-    std::string keyName(const std::uint32_t code)
+    std::string joinedKeyNames(const std::uint32_t modifiers, const std::vector<std::uint32_t>& codes)
     {
-        if ((code >= 'A' && code <= 'Z') || (code >= '0' && code <= '9')) {
-            return std::string(1, static_cast<char>(code));
+        std::string name;
+        const auto add = [&name](const std::string_view part) {
+            name += name.empty() ? std::string(part) : std::format("-{}", part);
+        };
+        for (const auto& [bit, word] : MODIFIER_WORDS) {
+            if (modifiers & bit) {
+                add(word);
+            }
         }
-        if (code >= 112 && code <= 123) {
-            return std::format("F{}", code - 111);
+        bool afterPad = false;
+        for (const auto code : codes) {
+            const bool pad = code >= FIRST_GAMEPAD_BUTTON && code <= LAST_GAMEPAD_BUTTON;
+            auto part = f4cf::input::keyName(code);
+            if (pad && afterPad && part.starts_with(PAD_PREFIX)) {
+                part.erase(0, PAD_PREFIX.size());
+            }
+            afterPad = pad;
+            add(part);
         }
-        if (code >= 96 && code <= 105) {
-            return std::format("NumPad{}", code - 96);
-        }
-        const auto named = std::ranges::find(KEY_NAMES, code, &KeyName::first);
-        return named != KEY_NAMES.end() ? std::string(named->second) : std::format("Key {}", code);
+        return name;
     }
 
     /**
@@ -197,6 +207,46 @@ namespace f4cf::input
     }
 
     /**
+     * A key binding as its text, as Mods Config's menu writes it, so two texts of one key are the same text: the modifiers
+     * first, in the order `Ctrl+Alt+Shift`, then the codes held and the key's code, with no spaces. Empty for no key.
+     */
+    std::string keyComboText(const KeyCombo& combo)
+    {
+        if (combo.key == 0) {
+            return {};
+        }
+        std::string text;
+        for (const auto& [bit, word] : MODIFIER_WORDS) {
+            if (combo.modifiers & bit) {
+                text += std::format("{}+", word);
+            }
+        }
+        for (const auto held : combo.held) {
+            text += std::format("{}+", held);
+        }
+        return text + std::format("{}", combo.key);
+    }
+
+    /**
+     * The name of one key by its F4SE code, as Mods Config's menu names it, after MCM's names; a key it has no name for is
+     * "Key <code>".
+     */
+    std::string keyName(const std::uint32_t code)
+    {
+        if ((code >= 'A' && code <= 'Z') || (code >= '0' && code <= '9')) {
+            return std::string(1, static_cast<char>(code));
+        }
+        if (code >= 112 && code <= 123) {
+            return std::format("F{}", code - 111);
+        }
+        if (code >= 96 && code <= 105) {
+            return std::format("NumPad{}", code - 96);
+        }
+        const auto named = std::ranges::find(KEY_NAMES, code, &KeyName::first);
+        return named != KEY_NAMES.end() ? std::string(named->second) : std::format("Key {}", code);
+    }
+
+    /**
      * A key binding as Mods Config's menu names it, its modifiers, the codes held and the key joined by "-": "Ctrl-Insert",
      * "Pad LB-A". Empty for no key.
      */
@@ -205,27 +255,20 @@ namespace f4cf::input
         if (combo.key == 0) {
             return {};
         }
-        std::string name;
-        const auto add = [&name](const std::string_view part) {
-            name += name.empty() ? std::string(part) : std::format("-{}", part);
-        };
-        for (const auto& [bit, word] : MODIFIER_WORDS) {
-            if (combo.modifiers & bit) {
-                add(word);
-            }
-        }
         std::vector<std::uint32_t> codes = combo.held;
         codes.push_back(combo.key);
-        bool afterPad = false;
-        for (const auto code : codes) {
-            const bool pad = code >= FIRST_GAMEPAD_BUTTON && code <= LAST_GAMEPAD_BUTTON;
-            auto part = keyName(code);
-            if (pad && afterPad && part.starts_with(PAD_PREFIX)) {
-                part.erase(0, PAD_PREFIX.size());
-            }
-            afterPad = pad;
-            add(part);
+        return joinedKeyNames(combo.modifiers, codes);
+    }
+
+    /**
+     * What a box that waits for a key says of the keys held so far, before the key: "Ctrl-Shift-...", "Pad LB-...". Empty
+     * while none is held.
+     */
+    std::string keysHeldName(const std::uint32_t modifiers, const std::vector<std::uint32_t>& held)
+    {
+        if (modifiers == 0 && held.empty()) {
+            return {};
         }
-        return name;
+        return joinedKeyNames(modifiers, held) + "-...";
     }
 }

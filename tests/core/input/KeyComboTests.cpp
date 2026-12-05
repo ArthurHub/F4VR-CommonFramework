@@ -46,3 +46,30 @@ TEST_CASE("KeyCombo: named as Mods Config names it")
     CHECK(keyComboName({ .modifiers = 0, .held = {}, .key = 999 }) == "Key 999");
     CHECK(keyComboName({}).empty());
 }
+
+TEST_CASE("KeyCombo: written back as its text, the modifiers first")
+{
+    CHECK(keyComboText({ .modifiers = MODIFIER_SHIFT | MODIFIER_CONTROL | MODIFIER_ALT, .held = {}, .key = 121 }) == "Ctrl+Alt+Shift+121");
+    CHECK(keyComboText({ .modifiers = 0, .held = { 274 }, .key = 276 }) == "274+276");
+    CHECK(keyComboText({ .modifiers = 0, .held = {}, .key = 45 }) == "45");
+    CHECK(keyComboText({}).empty());
+    CHECK(keyComboText(*parseKeyCombo(" shift + CTRL +121 ")) == "Ctrl+Shift+121");
+}
+
+TEST_CASE("KeyCombo: one key named as Mods Config names it")
+{
+    CHECK(keyName('G') == "G");
+    CHECK(keyName(0x79) == "F10");
+    CHECK(keyName(0x63) == "NumPad3");
+    CHECK(keyName(0x21) == "PgUp");
+    CHECK(keyName(256) == "Left click");
+    CHECK(keyName(276) == "Pad A");
+    CHECK(keyName(0xFF) == "Key 255");
+}
+
+TEST_CASE("KeyCombo: the keys held before the key")
+{
+    CHECK(keysHeldName(MODIFIER_CONTROL | MODIFIER_SHIFT, {}) == "Ctrl-Shift-...");
+    CHECK(keysHeldName(0, { 274, 275 }) == "Pad LB-RB-...");
+    CHECK(keysHeldName(0, {}).empty());
+}
