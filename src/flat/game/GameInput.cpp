@@ -102,6 +102,22 @@ namespace f4cf::game
     }
 
     /**
+     * Whether a key binding went down in the queue the frame reads: its key with exactly its Shift, Ctrl and Alt held,
+     * and every code it holds before it held, as a gamepad's chord. No key is never pressed. Game thread.
+     */
+    bool GameInput::wasPressed(const input::KeyCombo& combo) const
+    {
+        if (combo.key == 0) {
+            return false;
+        }
+        return std::ranges::any_of(pressedKeys(), [&](const KeyPress& press) {
+            return press.keyCode == combo.key && press.modifiers == combo.modifiers && std::ranges::all_of(combo.held, [this](const std::uint32_t held) {
+                return isHeld(held);
+            });
+        });
+    }
+
+    /**
      * Whether the key or button of the given F4SE code is down now, by the queue read last: pressed and not released
      * since, also while the queue is stopped. A gamepad's buttons are up once it is disconnected. For a chord, as a
      * button `wasPressed` while others are held. Game thread.

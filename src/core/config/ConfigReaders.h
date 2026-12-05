@@ -8,6 +8,7 @@
 namespace f4cf::input
 {
     struct InputBinding;
+    struct KeyCombo;
 }
 
 namespace f4cf::game
@@ -32,6 +33,7 @@ namespace f4cf::config
         static RE::NiTransform getTransformValue(const toml::table& config, const char* section, const char* key, const RE::NiTransform& defaultValue);
         static std::array<float, 22> getHandPoseValue(const toml::table& config, const char* section, const char* key, const std::array<float, 22>& defaultValue);
         static input::InputBinding getInputBindingValue(const toml::table& config, const char* section, const char* key, const input::InputBinding& defaultValue);
+        static input::KeyCombo getKeyComboValue(const toml::table& config, const char* section, const char* key, const input::KeyCombo& defaultValue);
         static render::Color getColorValue(const toml::table& config, const char* section, const char* key, const render::Color& defaultValue);
         static std::vector<std::string> getStringListValue(const toml::table& config, const char* section, const char* key, const std::vector<std::string>& defaultValue);
         static game::WandActivationConfig loadWandActivationConfig(const toml::table& config, const char* section, const game::WandActivationConfig& defaults);

@@ -46,6 +46,7 @@ add_executable(${PROJECT_NAME}_tests
   vr/render/SceneDepthSharedTests.cpp
   vr/input/AxisRepeatTests.cpp
   core/input/InputBindingParserTests.cpp
+  core/input/KeyComboTests.cpp
   vr/vrui/UIDevLayoutFileTests.cpp
   # the plain-std sources under test
   ${SOURCE_DIR}/core/common/TomlEditor.cpp
@@ -71,6 +72,7 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/vr/render/SceneDepthShared.cpp
   ${SOURCE_DIR}/vr/input/AxisRepeat.cpp
   ${SOURCE_DIR}/core/input/InputBindingParser.cpp
+  ${SOURCE_DIR}/core/input/KeyCombo.cpp
   ${SOURCE_DIR}/vr/vrui/UIDevLayoutFile.cpp
 )
 

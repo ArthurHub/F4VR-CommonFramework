@@ -15,7 +15,7 @@ code (a `Config` class, a read, a subscriber, an override) is in the
 | File | Contents |
 |------|----------|
 | [`ConfigBase`](ConfigBase.h) | The base class a mod's config derives from: load, watch, save, overrides, subscribers, migration. |
-| [`ConfigReaders`](ConfigReaders.h) | The readers of the values that are text or tables: `getTransformValue`, `getHandPoseValue`, `getInputBindingValue`, `getColorValue`, `getStringListValue`, `loadWandActivationConfig`. `ConfigBase` derives from it, so a mod calls them by name. |
+| [`ConfigReaders`](ConfigReaders.h) | The readers of the values that are text or tables: `getTransformValue`, `getHandPoseValue`, `getInputBindingValue`, `getKeyComboValue`, `getColorValue`, `getStringListValue`, `loadWandActivationConfig`. `ConfigBase` derives from it, so a mod calls them by name. |
 | [`OffsetsFiles`](OffsetsFiles.h) | Loading and saving the offsets JSON files (`loadOffsetsFromFilesystem`, `saveOffsetsToJsonFile`, ...). `ConfigBase` derives from it too. |
 | [`DebugSection`](DebugSection.h) | The values of the `[Debug]` section, read as `config->debug`, and `DebugAdjustTarget`. |
 | [`ConfigFile`](ConfigFile.h) | The file as the mod last loaded or saved it, which decides whether a change on disk is someone else's. |
@@ -62,6 +62,7 @@ A key's type prefix names its form, read with its reader:
 | `c` | a color, `{ rgb = [r, g, b], alpha = a }` in 0..255; a missing key keeps the default's channels | `getColorValue` |
 | `h` | a hand pose, `{ thumb = [prox, mid, dist, splay], index, middle, ring, pinky, palm = [pitch, yaw] }`; a missing finger is zeros | `getHandPoseValue` |
 | `k` | a controller binding, `{ hand = "offhand", type = "tap", button = "grip" }` ([`docs/input-binding.md`](../../../docs/input-binding.md)) | `getInputBindingValue` |
+| `s` | flat: a key the mod reads, as Mods Config's `keyBinding` row writes it, `"Ctrl+Shift+45"` (the modifiers, the codes held, the key's F4SE code), `""` no key; a code alone, `i`, is read too | `getKeyComboValue` |
 
 A section and a key are TOML dotted keys (`config::ConfigKey`): `saveConfigValue("Main", "hand.x", 1.5f)`
 saves `x` in `[Main.hand]` or in Main's inline table `hand`. Overrides, `getConfigValue`, the readers

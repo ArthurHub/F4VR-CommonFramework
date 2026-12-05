@@ -8,7 +8,8 @@ mod reads it. OpenVR is vcpkg's when installed, otherwise the vendored SDK in
 
 The bindings and their parser, and the haptic patterns, which a mod reads and edits as values on both
 runtimes, are in [`core/input/`](../../core/input/): `InputBinding.h` (with `DISABLED_BINDING`),
-`InputBindingParser.h` and `HapticPatterns.h`.
+`InputBindingParser.h` and `HapticPatterns.h`; and flat's key bindings, `KeyCombo.h` (Mods Config's `keyBinding`
+text, `"Ctrl+45"`), which `game::GameInput::wasPressed(combo)` matches.
 
 > Part of the [FO4 Common Framework](../../README.md) source tree.
 
