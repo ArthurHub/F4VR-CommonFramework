@@ -27,7 +27,7 @@ activation-sphere icons. Read it to write a layer of your own, or to know why so
 | [`RenderUtils.h`](RenderUtils.h) | The game's D3D11 device and context, and `ScopedPipelineState`. |
 | [`StereoCamera.h`](../../vr/render/StereoCamera.h) | VR only. The per-eye `StereoCameraConstants` a draw callback is handed. |
 | [`ScreenSize.h`](../../flat/render/ScreenSize.h) | Flat only. `screenSize()`, the size of the screen the UI pass draws. |
-| [`TextFont.h`](TextFont.h) | The font as a distance-field atlas, and text measuring (`measureText`, `fitText`, `textDescent`, `measureTextRun`). |
+| [`TextFont.h`](TextFont.h) | The font as a distance-field atlas its glyphs are drawn into as text needs them, and text measuring (`measureText`, `fitText`, `textDescent`, `measureTextRun`). |
 | [`Texture.h`](Texture.h) | Images through the engine's own loader, shared per path (loose and BA2), and images from pixels. |
 | [`SceneDepthCapture.h`](../../vr/render/SceneDepthCapture.h) | Takes the engine's scene depth for the frame, read-only, for occlusion. |
 | [`SceneDepthResample.h`](../../vr/render/SceneDepthResample.h) | The copy made under an upscaler (DLSS, FSR). |
@@ -80,9 +80,15 @@ The framework's font, Roboto Medium or the mod's `Data\Interface\<ModName>\<ModN
 
 - **Read once,** the first time text needs it, so replacing it takes a restart. The ImGui canvases use
   the same bytes, and its bold and italic faces (`<ModName>-Bold.ttf`, `<ModName>-Italic.ttf`).
-- **Building the atlas stalls a frame** (~0.1 s), on the first draw of anything, as lines and fills
-  sample it too. A mod that draws sets `ModBase::Settings::preloadRendering`: the atlas is then built on
-  a background thread from plugin load, and the pipeline at game loaded.
+- **Glyphs are drawn as text needs them,** any character the font has, in any script: a character's
+  metrics are read the first time it is measured or laid out, and its distance field drawn on a worker
+  thread, then uploaded by the render thread before a frame into a 2048x2048 atlas kept on the GPU alone. A glyph not drawn yet is
+  skipped for a frame or two; text measured on the game thread before it is drawn, as the VR UI's, is
+  usually ready. A character the font lacks draws as `?`. A full atlas, about 1100 glyphs, starts over
+  with the glyphs drawn from then on.
+- **Nothing is built ahead:** the font loads, in a few milliseconds, when text is first measured or
+  laid out, and its worker thread and atlas are made then, so a mod that draws no overlay text has
+  neither. `ModBase::Settings::preloadRendering` builds the render pipeline at game loaded.
 - **Sizes are a capital letter's height.** `measureText(text, textHeight)` gives a width in that unit,
   `textDescent` the room below the baseline.
 

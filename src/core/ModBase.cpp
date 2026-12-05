@@ -189,8 +189,6 @@ namespace f4cf
             // before any hook can open a zone; nothing unless the build links Tracy (F4CF_WITH_TRACY)
             perf::startTracy(_name.c_str());
 
-            GameRuntime::get().onPluginLoaded(_settings.preloadRendering);
-
             logger::info("Register F4SE messages...");
             _messaging = F4SE::GetMessagingInterface();
             _messaging->RegisterListener(onF4SEMessageListener);

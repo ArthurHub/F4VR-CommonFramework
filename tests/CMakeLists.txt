@@ -118,6 +118,7 @@ add_executable(${PROJECT_NAME}_linked_tests
   linked/core/game/DebugInventoryTests.cpp
   linked/core/modsconfig/ConfigPreviewsTests.cpp
   linked/core/render/DrawCallbacksTests.cpp
+  linked/core/render/TextFontTests.cpp
   linked/core/render/TextureTests.cpp
   linked/core/input/HapticPatternsTests.cpp
   # the files the tests read from the executable, embedded as a mod's are in its DLL

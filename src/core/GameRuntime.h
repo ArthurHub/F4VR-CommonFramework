@@ -35,7 +35,6 @@ namespace f4cf
 
         bool supports(const REL::Version& runtime) const;
         FrameCall frameCall() const;
-        void onPluginLoaded(bool preloadRendering);
         void onGameLoaded(bool preloadRendering);
         void resetInput();
         void onFrameStart();

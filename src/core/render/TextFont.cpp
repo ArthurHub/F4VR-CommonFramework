@@ -1,20 +1,18 @@
 #include "TextFont.h"
 
 #include <algorithm>
-#include <array>
-#include <chrono>
-#include <cstring>
+#include <condition_variable>
+#include <deque>
 #include <filesystem>
 #include <format>
 #include <fstream>
-#include <functional>
-#include <limits>
 #include <mutex>
-#include <numeric>
 #include <optional>
+#include <ranges>
 #include <span>
 #include <string>
 #include <thread>
+#include <unordered_map>
 
 #include "core/ModBase.h"
 
@@ -34,15 +32,19 @@ namespace f4cf::render::internal
 
 namespace
 {
+    using f4cf::render::internal::AtlasChanges;
+    using f4cf::render::internal::AtlasUpload;
     using f4cf::render::internal::FontAtlas;
     using f4cf::render::internal::GlyphQuad;
+    using f4cf::render::internal::ShelfPacker;
 
     // Capital height the glyphs are rasterized at, in atlas texels. The distance field stays sharp
-    // magnified to several times this and the mip chain covers smaller; at 40 the whole supported
-    // range packs onto one 1024-wide atlas.
+    // magnified to several times this, and the renderer's mip chain covers smaller.
     constexpr float CAP_HEIGHT_TEXELS = 40.0f;
 
-    constexpr std::uint32_t ATLAS_WIDTH = 1024;
+    // The atlas's fixed size: about 1100 glyphs of a Latin or CJK font at CAP_HEIGHT_TEXELS. Full, it
+    // starts over with the glyphs drawn from then on.
+    constexpr std::uint32_t ATLAS_SIZE = 2048;
 
     // Empty texels between packed glyphs, so filtering at a quad's edge reads none of its neighbour.
     constexpr std::uint32_t GLYPH_GAP_TEXELS = 2;
@@ -52,20 +54,35 @@ namespace
     constexpr std::uint32_t SOLID_BLOCK_TEXELS = 8;
     constexpr std::uint32_t SOLID_BLOCK_CLEARANCE_TEXELS = 24;
 
-    // The characters the atlas carries: printable ASCII, then the Latin-1 supplement (accented
-    // letters, degree, plus-minus...). Control characters draw as a space, anything else as '?'.
-    constexpr char32_t ASCII_FIRST = 0x20;
-    constexpr char32_t ASCII_LAST = 0x7E;
-    constexpr char32_t LATIN1_FIRST = 0xA0;
-    constexpr char32_t LATIN1_LAST = 0xFF;
-    constexpr std::size_t ASCII_COUNT = ASCII_LAST - ASCII_FIRST + 1;
-    constexpr std::size_t GLYPH_COUNT = ASCII_COUNT + (LATIN1_LAST - LATIN1_FIRST + 1);
-    constexpr std::size_t SPACE_SLOT = 0;
-    constexpr std::size_t FALLBACK_SLOT = '?' - ASCII_FIRST;
+    // The characters whose deepest descender is the room a row keeps below its baseline: printable ASCII,
+    // then the Latin-1 supplement. Read as the font loads, metrics only, so it holds as other glyphs come.
+    constexpr std::pair<char32_t, char32_t> DESCENT_RANGES[] = { { 0x20, 0x7E }, { 0xA0, 0xFF } };
 
     /**
-     * One character's metrics and quad, in text-height units relative to its pen position: x
-     * rightward, y downward from the top of the capitals.
+     * One font file the glyphs come from, with its scale: font units to capital heights, and to atlas
+     * texels. A character comes from the first face that has it.
+     */
+    struct Face
+    {
+        stbtt_fontinfo info{};
+        float heightsPerUnit = 0.0f;
+        float texelsPerUnit = 0.0f;
+    };
+
+    /**
+     * Where a glyph's distance field is: not asked for (or dropped as the atlas started over), being
+     * drawn by the worker, or in the atlas, where quad is its rectangle.
+     */
+    enum class RasterState : std::uint8_t
+    {
+        Unrequested,
+        Pending,
+        Placed
+    };
+
+    /**
+     * One glyph's metrics, in capital heights relative to its pen position, and its distance field's
+     * place in the atlas once drawn: the quad x rightward, y downward from the top of the capitals.
      */
     struct Glyph
     {
@@ -76,38 +93,29 @@ namespace
         float inkRight = 0.0f;
         bool hasInk = false;
 
+        RasterState state = RasterState::Unrequested;
         GlyphQuad quad{};
     };
 
-    struct Font
+    /**
+     * A glyph's distance field as the worker drew it, waiting for the render thread to pack it.
+     */
+    struct Raster
     {
-        FontAtlas atlas;
-        std::array<Glyph, GLYPH_COUNT> glyphs{};
-
-        // extra advance between each ordered pair of slots, indexed left * GLYPH_COUNT + right
-        std::vector<float> kerning;
-
-        float descent = 0.0f;
-        bool loaded = false;
+        std::uint32_t key = 0;
+        std::vector<std::uint8_t> texels;
+        int width = 0;
+        int height = 0;
+        int offsetX = 0;
+        int offsetY = 0;
     };
 
-    std::size_t slotOf(const char32_t codepoint)
+    /**
+     * A glyph's key: its face in the top byte, its index in that font below.
+     */
+    std::uint32_t glyphKey(const std::uint32_t face, const int index)
     {
-        if (codepoint < ASCII_FIRST) {
-            return SPACE_SLOT;
-        }
-        if (codepoint <= ASCII_LAST) {
-            return codepoint - ASCII_FIRST;
-        }
-        if (codepoint >= LATIN1_FIRST && codepoint <= LATIN1_LAST) {
-            return ASCII_COUNT + (codepoint - LATIN1_FIRST);
-        }
-        return FALLBACK_SLOT;
-    }
-
-    char32_t codepointOf(const std::size_t slot)
-    {
-        return slot < ASCII_COUNT ? static_cast<char32_t>(ASCII_FIRST + slot) : static_cast<char32_t>(LATIN1_FIRST + (slot - ASCII_COUNT));
+        return face << 24 | static_cast<std::uint32_t>(index);
     }
 
     /**
@@ -138,61 +146,6 @@ namespace
         return codepoint;
     }
 
-    void addSolidBlock(FontAtlas& atlas)
-    {
-        auto& texels = atlas.mips.front();
-        for (std::uint32_t y = 0; y < SOLID_BLOCK_TEXELS; ++y) {
-            for (std::uint32_t x = 0; x < SOLID_BLOCK_TEXELS; ++x) {
-                texels[static_cast<std::size_t>(y) * atlas.width + x] = 255;
-            }
-        }
-        atlas.solidU = static_cast<float>(SOLID_BLOCK_TEXELS) * 0.5f / static_cast<float>(atlas.width);
-        atlas.solidV = static_cast<float>(SOLID_BLOCK_TEXELS) * 0.5f / static_cast<float>(atlas.height);
-    }
-
-    /**
-     * Fill in the mip chain below level 0, each level a 2x2 box filter of the one above.
-     *
-     * An averaged distance field is not exactly the field of the smaller glyph, but it is close at
-     * the sizes a mip gets sampled at - and without mips, text drawn small undersamples its strokes
-     * and flickers as the head moves.
-     */
-    void buildMips(FontAtlas& atlas)
-    {
-        std::uint32_t width = atlas.width;
-        std::uint32_t height = atlas.height;
-        while (width > 1 || height > 1) {
-            const std::vector<std::uint8_t>& above = atlas.mips.back();
-            const std::uint32_t nextWidth = (std::max)(1u, width / 2);
-            const std::uint32_t nextHeight = (std::max)(1u, height / 2);
-            std::vector<std::uint8_t> level(static_cast<std::size_t>(nextWidth) * nextHeight);
-            for (std::uint32_t y = 0; y < nextHeight; ++y) {
-                const std::size_t top = static_cast<std::size_t>(y * 2) * width;
-                const std::size_t bottom = static_cast<std::size_t>((std::min)(y * 2 + 1, height - 1)) * width;
-                for (std::uint32_t x = 0; x < nextWidth; ++x) {
-                    const std::uint32_t left = x * 2;
-                    const std::uint32_t right = (std::min)(left + 1, width - 1);
-                    const unsigned sum = above[top + left] + above[top + right] + above[bottom + left] + above[bottom + right];
-                    level[static_cast<std::size_t>(y) * nextWidth + x] = static_cast<std::uint8_t>((sum + 2) / 4);
-                }
-            }
-            atlas.mips.push_back(std::move(level));
-            width = nextWidth;
-            height = nextHeight;
-        }
-    }
-
-    FontAtlas solidOnlyAtlas()
-    {
-        FontAtlas atlas;
-        atlas.width = SOLID_BLOCK_TEXELS;
-        atlas.height = SOLID_BLOCK_TEXELS;
-        atlas.mips.emplace_back(static_cast<std::size_t>(SOLID_BLOCK_TEXELS) * SOLID_BLOCK_TEXELS, std::uint8_t{ 0 });
-        addSolidBlock(atlas);
-        buildMips(atlas);
-        return atlas;
-    }
-
     /**
      * Whether bytes hold a font the atlas can be built from: one stb_truetype parses, with an 'H' to
      * measure capitals by.
@@ -208,215 +161,366 @@ namespace
     }
 
     /**
-     * Load the text font and bake every supported character into the distance-field atlas,
-     * along with the metrics and kerning that lay it out.
+     * The text font's glyphs, drawn as text needs them: one instance, shared by the game thread, which
+     * measures text, the render thread, which lays it out and uploads the atlas, and a worker thread,
+     * which draws the distance fields.
      *
-     * The glyphs are packed onto shelves, tallest first, so each shelf is filled by glyphs of about
-     * its own height. A character the font lacks borrows '?'.
+     * A character's metrics are read from the font the first time it is looked up, on the thread that
+     * looks, and its distance field is queued for the worker then, so text measured on the game thread
+     * is usually drawn by the time the render thread lays it out. The render thread packs what the
+     * worker drew into the atlas (takeAtlasChanges) before it lays out a frame; a glyph not packed yet
+     * is skipped and shows a frame or two later. One mutex guards it all; the worker draws outside it,
+     * as stb_truetype only reads the font. Never destroyed, and its worker detached, so nothing waits on
+     * a thread as the process exits.
      */
-    Font buildFont()
+    class GlyphCache
     {
-        const auto started = std::chrono::steady_clock::now();
-        Font font;
-
-        stbtt_fontinfo info{};
-        const auto& file = f4cf::render::internal::textFontFile();
-        const unsigned char* data = file.bytes().data();
-        if (!stbtt_InitFont(&info, data, stbtt_GetFontOffsetForIndex(data, 0))) {
-            logger::error("Text font: {} failed to load; text will not draw", file.source);
-            font.atlas = solidOnlyAtlas();
-            return font;
+    public:
+        static GlyphCache& get()
+        {
+            static GlyphCache& instance = *new GlyphCache();
+            return instance;
         }
 
-        // text height is a capital letter's, so it is measured off one
-        int capLeft = 0;
-        int capBottom = 0;
-        int capRight = 0;
-        int capTop = 0;
-        const int capGlyph = stbtt_FindGlyphIndex(&info, 'H');
-        if (capGlyph == 0 || !stbtt_GetGlyphBox(&info, capGlyph, &capLeft, &capBottom, &capRight, &capTop) || capTop <= 0) {
-            logger::error("Text font: {} has no usable 'H' to measure capitals by; text will not draw", file.source);
-            font.atlas = solidOnlyAtlas();
-            return font;
+        bool loaded() const
+        {
+            return _loaded;
         }
-        const float texelsPerUnit = CAP_HEIGHT_TEXELS / static_cast<float>(capTop);
-        const float heightsPerUnit = 1.0f / static_cast<float>(capTop);
 
-        std::array<int, GLYPH_COUNT> glyphIndices{};
-        for (std::size_t slot = 0; slot < GLYPH_COUNT; ++slot) {
-            glyphIndices[slot] = stbtt_FindGlyphIndex(&info, static_cast<int>(codepointOf(slot)));
+        float descent() const
+        {
+            return _descent;
         }
-        for (auto& index : glyphIndices) {
-            if (index == 0) {
-                index = glyphIndices[FALLBACK_SLOT];
+
+        /**
+         * Walk text character by character with kerning applied, calling visit(glyph, pen, end) with
+         * the pen position the glyph sits at and the byte offset just past it. visit returns false to
+         * stop the walk there. Holds the lock throughout, so visit takes no other.
+         */
+        template <typename Visit>
+        void walk(const std::string_view text, Visit&& visit)
+        {
+            if (!_loaded) {
+                return;
+            }
+
+            std::scoped_lock lock(_mutex);
+            float pen = 0.0f;
+            std::optional<std::uint32_t> previous;
+            std::size_t pos = 0;
+            while (pos < text.size()) {
+                const std::uint32_t key = keyOf(decodeUtf8(text, pos));
+                if (previous) {
+                    pen += kerning(*previous, key);
+                }
+                Glyph& glyph = _glyphs.at(key);
+                if (glyph.hasInk && glyph.state == RasterState::Unrequested) {
+                    request(key, glyph);
+                }
+                if (!visit(static_cast<const Glyph&>(glyph), pen, pos)) {
+                    return;
+                }
+                pen += glyph.advance;
+                previous = key;
             }
         }
 
-        struct Raster
+        /**
+         * Pack what the worker drew into the atlas and hand over the images to upload, each in its place,
+         * for the render thread. A full atlas starts over: the texture is cleared, and every glyph it held
+         * goes back to unrequested, asked for again as text is next laid out. False when nothing changed.
+         */
+        bool takeAtlasChanges(AtlasChanges& out)
         {
-            unsigned char* texels = nullptr;
-            int width = 0;
-            int height = 0;
-            int offsetX = 0;
-            int offsetY = 0;
-        };
+            std::scoped_lock lock(_mutex);
+            for (Raster& raster : _ready) {
+                place(std::move(raster));
+            }
+            _ready.clear();
 
-        std::array<Raster, GLYPH_COUNT> rasters{};
+            out.clear = _clearPending;
+            out.uploads = std::move(_uploads);
+            _clearPending = false;
+            _uploads.clear();
+            return out.clear || !out.uploads.empty();
+        }
 
-        for (std::size_t slot = 0; slot < GLYPH_COUNT; ++slot) {
-            const int index = glyphIndices[slot];
-            Glyph& glyph = font.glyphs[slot];
+        /**
+         * Block until the worker has drawn every glyph asked for so far.
+         */
+        void waitIdle()
+        {
+            std::unique_lock lock(_mutex);
+            _idle.wait(lock, [this] {
+                return _queue.empty() && !_drawing;
+            });
+        }
 
+    private:
+        GlyphCache()
+            : _packer(ATLAS_SIZE, ATLAS_SIZE, GLYPH_GAP_TEXELS, SOLID_BLOCK_CLEARANCE_TEXELS, SOLID_BLOCK_TEXELS)
+        {
+            // a texture made without data is undefined, so it is cleared before the first upload
+            addSolidBlock();
+            const auto& file = f4cf::render::internal::textFontFile();
+            Face face;
+            const unsigned char* data = file.bytes().data();
+            if (!stbtt_InitFont(&face.info, data, stbtt_GetFontOffsetForIndex(data, 0))) {
+                logger::error("Text font: {} failed to load; text will not draw", file.source);
+                return;
+            }
+
+            // text height is a capital letter's, so it is measured off one
+            int capLeft = 0;
+            int capBottom = 0;
+            int capRight = 0;
+            int capTop = 0;
+            const int capGlyph = stbtt_FindGlyphIndex(&face.info, 'H');
+            if (capGlyph == 0 || !stbtt_GetGlyphBox(&face.info, capGlyph, &capLeft, &capBottom, &capRight, &capTop) || capTop <= 0) {
+                logger::error("Text font: {} has no usable 'H' to measure capitals by; text will not draw", file.source);
+                return;
+            }
+            face.heightsPerUnit = 1.0f / static_cast<float>(capTop);
+            face.texelsPerUnit = CAP_HEIGHT_TEXELS / static_cast<float>(capTop);
+            _faces.push_back(face);
+            _loaded = true;
+
+            std::scoped_lock lock(_mutex);
+            for (const auto [first, last] : DESCENT_RANGES) {
+                for (char32_t codepoint = first; codepoint <= last; ++codepoint) {
+                    keyOf(codepoint);
+                }
+            }
+            _readingDescent = false;
+            std::thread([this] {
+                workerLoop();
+            }).detach();
+            logger::info("Text font: {}, glyphs drawn as text needs them on a {}x{} distance-field atlas", file.source, ATLAS_SIZE, ATLAS_SIZE);
+        }
+
+        /**
+         * The glyph a character draws with, its metrics read the first time: from the first face that
+         * has it, a control character as a space, and one no face has as '?'.
+         */
+        std::uint32_t keyOf(const char32_t codepoint)
+        {
+            if (const auto found = _keys.find(codepoint); found != _keys.end()) {
+                return found->second;
+            }
+
+            const char32_t wanted = codepoint < 0x20 ? U' ' : codepoint;
+            std::uint32_t faceIndex = 0;
+            int index = 0;
+            for (std::uint32_t i = 0; i < _faces.size() && index == 0; ++i) {
+                index = stbtt_FindGlyphIndex(&_faces[i].info, static_cast<int>(wanted));
+                faceIndex = i;
+            }
+            if (index == 0) {
+                faceIndex = 0;
+                index = stbtt_FindGlyphIndex(&_faces[0].info, '?');
+            }
+
+            const std::uint32_t key = glyphKey(faceIndex, index);
+            if (!_glyphs.contains(key)) {
+                _glyphs.emplace(key, readMetrics(_faces[faceIndex], index));
+            }
+            _keys.emplace(codepoint, key);
+            return key;
+        }
+
+        /**
+         * A glyph's advance and ink, in capital heights.
+         */
+        Glyph readMetrics(const Face& face, const int index)
+        {
+            Glyph glyph;
             int advance = 0;
             int bearing = 0;
-            stbtt_GetGlyphHMetrics(&info, index, &advance, &bearing);
-            glyph.advance = static_cast<float>(advance) * heightsPerUnit;
+            stbtt_GetGlyphHMetrics(&face.info, index, &advance, &bearing);
+            glyph.advance = static_cast<float>(advance) * face.heightsPerUnit;
 
             int inkLeft = 0;
             int inkBottom = 0;
             int inkRight = 0;
             int inkTop = 0;
-            if (stbtt_IsGlyphEmpty(&info, index) || !stbtt_GetGlyphBox(&info, index, &inkLeft, &inkBottom, &inkRight, &inkTop)) {
-                continue;
+            if (!stbtt_IsGlyphEmpty(&face.info, index) && stbtt_GetGlyphBox(&face.info, index, &inkLeft, &inkBottom, &inkRight, &inkTop)) {
+                glyph.hasInk = true;
+                glyph.inkLeft = static_cast<float>(inkLeft) * face.heightsPerUnit;
+                glyph.inkRight = static_cast<float>(inkRight) * face.heightsPerUnit;
+                if (_readingDescent) {
+                    _descent = (std::max)(_descent, static_cast<float>(-inkBottom) * face.heightsPerUnit);
+                }
             }
-
-            Raster& raster = rasters[slot];
-            raster.texels = stbtt_GetGlyphSDF(&info,
-                texelsPerUnit,
-                index,
-                f4cf::render::internal::SDF_SPREAD_TEXELS,
-                static_cast<unsigned char>(f4cf::render::internal::SDF_ON_EDGE),
-                f4cf::render::internal::SDF_DISTANCE_SCALE,
-                &raster.width,
-                &raster.height,
-                &raster.offsetX,
-                &raster.offsetY);
-            if (!raster.texels) {
-                continue;
-            }
-
-            glyph.hasInk = true;
-            glyph.inkLeft = static_cast<float>(inkLeft) * heightsPerUnit;
-            glyph.inkRight = static_cast<float>(inkRight) * heightsPerUnit;
-            font.descent = (std::max)(font.descent, static_cast<float>(-inkBottom) * heightsPerUnit);
+            return glyph;
         }
 
-        std::array<std::size_t, GLYPH_COUNT> order{};
-        std::iota(order.begin(), order.end(), std::size_t{ 0 });
-        std::ranges::stable_sort(order, std::greater{}, [&rasters](const std::size_t slot) {
-            return rasters[slot].height;
-        });
-
-        std::array<std::pair<std::uint32_t, std::uint32_t>, GLYPH_COUNT> placements{};
-        std::uint32_t shelfX = SOLID_BLOCK_CLEARANCE_TEXELS;
-        std::uint32_t shelfY = 0;
-        std::uint32_t shelfHeight = SOLID_BLOCK_TEXELS;
-        for (const std::size_t slot : order) {
-            const Raster& raster = rasters[slot];
-            if (!raster.texels) {
-                continue;
+        /**
+         * The extra advance between two glyphs, looked up once per pair, since a lookup through the
+         * font's GPOS table is too slow to repeat per character per frame. Glyphs of two faces have none.
+         */
+        float kerning(const std::uint32_t left, const std::uint32_t right)
+        {
+            if (left >> 24 != right >> 24) {
+                return 0.0f;
             }
-            const auto width = static_cast<std::uint32_t>(raster.width);
-            const auto height = static_cast<std::uint32_t>(raster.height);
-            if (shelfX + width > ATLAS_WIDTH) {
-                shelfX = 0;
-                shelfY += shelfHeight + GLYPH_GAP_TEXELS;
-                shelfHeight = 0;
+            const std::uint64_t pair = static_cast<std::uint64_t>(left) << 32 | right;
+            if (const auto found = _kerning.find(pair); found != _kerning.end()) {
+                return found->second;
             }
-            placements[slot] = { shelfX, shelfY };
-            shelfX += width + GLYPH_GAP_TEXELS;
-            shelfHeight = (std::max)(shelfHeight, height);
+            const Face& face = _faces[left >> 24];
+            const int adjust = stbtt_GetGlyphKernAdvance(&face.info, static_cast<int>(left & 0xFFFFFF), static_cast<int>(right & 0xFFFFFF));
+            const float value = static_cast<float>(adjust) * face.heightsPerUnit;
+            _kerning.emplace(pair, value);
+            return value;
         }
 
-        font.atlas.width = ATLAS_WIDTH;
-        // rounded up to a multiple of 16 rather than to a power of two: D3D mips any size, and the
-        // glyphs fill barely half of the next power up
-        font.atlas.height = (shelfY + shelfHeight + 15) & ~std::uint32_t{ 15 };
-        const auto atlasWidth = static_cast<float>(font.atlas.width);
-        const auto atlasHeight = static_cast<float>(font.atlas.height);
-
-        std::vector<std::uint8_t> texels(static_cast<std::size_t>(font.atlas.width) * font.atlas.height, std::uint8_t{ 0 });
-        for (std::size_t slot = 0; slot < GLYPH_COUNT; ++slot) {
-            const Raster& raster = rasters[slot];
-            if (!raster.texels) {
-                continue;
-            }
-            const auto [atlasX, atlasY] = placements[slot];
-            for (int row = 0; row < raster.height; ++row) {
-                const std::size_t destination = (static_cast<std::size_t>(atlasY) + static_cast<std::size_t>(row)) * font.atlas.width + atlasX;
-                std::memcpy(&texels[destination], raster.texels + static_cast<std::size_t>(row) * static_cast<std::size_t>(raster.width), static_cast<std::size_t>(raster.width));
-            }
-
-            // the raster's offset is from the pen on the baseline, and the capitals' top is a whole
-            // cap height above that
-            font.glyphs[slot].quad = GlyphQuad{
-                .x0 = static_cast<float>(raster.offsetX) / CAP_HEIGHT_TEXELS,
-                .y0 = (static_cast<float>(raster.offsetY) + CAP_HEIGHT_TEXELS) / CAP_HEIGHT_TEXELS,
-                .x1 = static_cast<float>(raster.offsetX + raster.width) / CAP_HEIGHT_TEXELS,
-                .y1 = (static_cast<float>(raster.offsetY + raster.height) + CAP_HEIGHT_TEXELS) / CAP_HEIGHT_TEXELS,
-                .u0 = static_cast<float>(atlasX) / atlasWidth,
-                .v0 = static_cast<float>(atlasY) / atlasHeight,
-                .u1 = static_cast<float>(atlasX + static_cast<std::uint32_t>(raster.width)) / atlasWidth,
-                .v1 = static_cast<float>(atlasY + static_cast<std::uint32_t>(raster.height)) / atlasHeight,
-            };
-            stbtt_FreeSDF(raster.texels, nullptr);
+        void request(const std::uint32_t key, Glyph& glyph)
+        {
+            glyph.state = RasterState::Pending;
+            _queue.push_back(key);
+            _wake.notify_one();
         }
-        font.atlas.mips.push_back(std::move(texels));
-        addSolidBlock(font.atlas);
-        buildMips(font.atlas);
 
-        // resolved once for every pair, since a lookup through the font's GPOS table is too slow to
-        // repeat per character per frame
-        font.kerning.assign(GLYPH_COUNT * GLYPH_COUNT, 0.0f);
-        for (std::size_t left = 0; left < GLYPH_COUNT; ++left) {
-            for (std::size_t right = 0; right < GLYPH_COUNT; ++right) {
-                if (const int adjust = stbtt_GetGlyphKernAdvance(&info, glyphIndices[left], glyphIndices[right])) {
-                    font.kerning[left * GLYPH_COUNT + right] = static_cast<float>(adjust) * heightsPerUnit;
+        /**
+         * The worker: draws the distance field of each glyph asked for, outside the lock, and leaves it
+         * for the render thread to pack.
+         */
+        void workerLoop()
+        {
+            std::unique_lock lock(_mutex);
+            while (true) {
+                _wake.wait(lock, [this] {
+                    return !_queue.empty();
+                });
+                const std::uint32_t key = _queue.front();
+                _queue.pop_front();
+                _drawing = true;
+                const Face& face = _faces[key >> 24];
+                lock.unlock();
+
+                Raster raster{ .key = key };
+                unsigned char* texels = stbtt_GetGlyphSDF(&face.info,
+                    face.texelsPerUnit,
+                    static_cast<int>(key & 0xFFFFFF),
+                    f4cf::render::internal::SDF_SPREAD_TEXELS,
+                    static_cast<unsigned char>(f4cf::render::internal::SDF_ON_EDGE),
+                    f4cf::render::internal::SDF_DISTANCE_SCALE,
+                    &raster.width,
+                    &raster.height,
+                    &raster.offsetX,
+                    &raster.offsetY);
+                if (texels) {
+                    raster.texels.assign(texels, texels + static_cast<std::size_t>(raster.width) * static_cast<std::size_t>(raster.height));
+                    stbtt_FreeSDF(texels, nullptr);
+                }
+
+                lock.lock();
+                _ready.push_back(std::move(raster));
+                _drawing = false;
+                if (_queue.empty()) {
+                    _idle.notify_all();
                 }
             }
         }
 
-        font.loaded = true;
-        const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started);
-        logger::info("Text font: {}, {} characters on a {}x{} distance-field atlas, built in {}ms", file.source, GLYPH_COUNT, font.atlas.width, font.atlas.height, elapsed.count());
-        return font;
-    }
-
-    const Font& textFont()
-    {
-        static const Font font = buildFont();
-        return font;
-    }
-
-    /**
-     * Walk text character by character with kerning applied, calling visit(glyph, pen, end) with
-     * the pen position the glyph sits at and the byte offset just past it. visit returns false to
-     * stop the walk there.
-     */
-    template <typename Visit>
-    void walkGlyphs(const std::string_view text, Visit&& visit)
-    {
-        const Font& font = textFont();
-        if (!font.loaded) {
-            return;
-        }
-
-        float pen = 0.0f;
-        std::size_t previous = GLYPH_COUNT;
-        std::size_t pos = 0;
-        while (pos < text.size()) {
-            const std::size_t slot = slotOf(decodeUtf8(text, pos));
-            if (previous < GLYPH_COUNT) {
-                pen += font.kerning[previous * GLYPH_COUNT + slot];
-            }
-            const Glyph& glyph = font.glyphs[slot];
-            if (!visit(glyph, pen, pos)) {
+        /**
+         * Pack one drawn glyph into the atlas, starting the atlas over when it is full. A glyph with no
+         * distance field, or one larger than the atlas, is left without ink.
+         */
+        void place(Raster&& raster)
+        {
+            Glyph& glyph = _glyphs.at(raster.key);
+            if (raster.texels.empty()) {
+                glyph.hasInk = false;
                 return;
             }
-            pen += glyph.advance;
-            previous = slot;
+
+            const auto width = static_cast<std::uint32_t>(raster.width);
+            const auto height = static_cast<std::uint32_t>(raster.height);
+            auto spot = _packer.place(width, height);
+            if (!spot) {
+                startOver();
+                spot = _packer.place(width, height);
+            }
+            if (!spot) {
+                glyph.hasInk = false;
+                return;
+            }
+
+            const auto [atlasX, atlasY] = *spot;
+
+            // the raster's offset is from the pen on the baseline, and the capitals' top is a whole
+            // cap height above that
+            constexpr auto atlasSize = static_cast<float>(ATLAS_SIZE);
+            glyph.quad = GlyphQuad{
+                .x0 = static_cast<float>(raster.offsetX) / CAP_HEIGHT_TEXELS,
+                .y0 = (static_cast<float>(raster.offsetY) + CAP_HEIGHT_TEXELS) / CAP_HEIGHT_TEXELS,
+                .x1 = static_cast<float>(raster.offsetX + raster.width) / CAP_HEIGHT_TEXELS,
+                .y1 = (static_cast<float>(raster.offsetY + raster.height) + CAP_HEIGHT_TEXELS) / CAP_HEIGHT_TEXELS,
+                .u0 = static_cast<float>(atlasX) / atlasSize,
+                .v0 = static_cast<float>(atlasY) / atlasSize,
+                .u1 = static_cast<float>(atlasX + width) / atlasSize,
+                .v1 = static_cast<float>(atlasY + height) / atlasSize,
+            };
+            glyph.state = RasterState::Placed;
+            _uploads.push_back(AtlasUpload{ .x = atlasX, .y = atlasY, .width = width, .height = height, .texels = std::move(raster.texels) });
         }
-    }
+
+        /**
+         * Empty the full atlas but for its solid block: the texture is cleared, and what was to be
+         * uploaded is dropped. The glyphs it held are asked for again as text is next laid out; those
+         * still being drawn keep their place in the queue.
+         */
+        void startOver()
+        {
+            logger::info("Text font: the atlas is full, starting it over");
+            _uploads.clear();
+            addSolidBlock();
+            _packer.reset();
+            for (Glyph& glyph : _glyphs | std::views::values) {
+                if (glyph.state == RasterState::Placed) {
+                    glyph.state = RasterState::Unrequested;
+                }
+            }
+        }
+
+        /**
+         * Clear the texture, and put the solid block back in its corner after.
+         */
+        void addSolidBlock()
+        {
+            _clearPending = true;
+            _uploads.push_back(AtlasUpload{ .x = 0,
+                .y = 0,
+                .width = SOLID_BLOCK_TEXELS,
+                .height = SOLID_BLOCK_TEXELS,
+                .texels = std::vector<std::uint8_t>(static_cast<std::size_t>(SOLID_BLOCK_TEXELS) * SOLID_BLOCK_TEXELS, std::uint8_t{ 255 }) });
+        }
+
+        std::vector<Face> _faces;
+        bool _loaded = false;
+        float _descent = 0.0f;
+
+        // while DESCENT_RANGES is read, whose deepest descender is the font's descent
+        bool _readingDescent = true;
+
+        std::mutex _mutex;
+        std::unordered_map<char32_t, std::uint32_t> _keys;
+        std::unordered_map<std::uint32_t, Glyph> _glyphs;
+        std::unordered_map<std::uint64_t, float> _kerning;
+
+        // the worker's queue, what it drew, and whether it is drawing one now
+        std::condition_variable _wake;
+        std::condition_variable _idle;
+        std::deque<std::uint32_t> _queue;
+        std::vector<Raster> _ready;
+        bool _drawing = false;
+
+        // where the atlas's glyphs go, and what the render thread is to do to the texture next
+        ShelfPacker _packer;
+        bool _clearPending = false;
+        std::vector<AtlasUpload> _uploads;
+    };
 }
 
 namespace f4cf::render
@@ -425,7 +529,7 @@ namespace f4cf::render
     {
         std::optional<float> inkLeft;
         float inkRight = 0.0f;
-        walkGlyphs(text, [&](const Glyph& glyph, const float pen, std::size_t) {
+        GlyphCache::get().walk(text, [&](const Glyph& glyph, const float pen, std::size_t) {
             if (glyph.hasInk) {
                 if (!inkLeft) {
                     inkLeft = pen + glyph.inkLeft;
@@ -446,7 +550,7 @@ namespace f4cf::render
         const float limit = maxWidth / textHeight;
         std::optional<float> origin;
         std::size_t fits = 0;
-        walkGlyphs(text, [&](const Glyph& glyph, const float pen, const std::size_t end) {
+        GlyphCache::get().walk(text, [&](const Glyph& glyph, const float pen, const std::size_t end) {
             if (glyph.hasInk) {
                 if (!origin) {
                     origin = pen + glyph.inkLeft;
@@ -463,13 +567,13 @@ namespace f4cf::render
 
     float textDescent(const float textHeight)
     {
-        return textFont().descent * textHeight;
+        return GlyphCache::get().descent() * textHeight;
     }
 
     TextRunMetrics measureTextRun(const std::string_view text, const float textHeight)
     {
         TextRunMetrics metrics;
-        walkGlyphs(text, [&](const Glyph& glyph, const float pen, std::size_t) {
+        GlyphCache::get().walk(text, [&](const Glyph& glyph, const float pen, std::size_t) {
             if (glyph.hasInk) {
                 if (!metrics.hasInk) {
                     metrics.inkLeft = pen + glyph.inkLeft;
@@ -485,30 +589,53 @@ namespace f4cf::render
         metrics.inkRight *= textHeight;
         return metrics;
     }
-
-    /**
-     * The build is textFont()'s function-local static, whose initialization the language already
-     * makes thread-safe: a game-thread caller arriving mid-build blocks until it is done, and a
-     * build that throws leaves it uninitialized for the next caller to retry. Detached, since
-     * nothing needs to join it - its result lands in that static.
-     */
-    void preloadTextFont()
-    {
-        static std::once_flag started;
-        std::call_once(started, [] {
-            std::thread([] {
-                try {
-                    textFont();
-                } catch (const std::exception& ex) {
-                    logger::error("Text font: background build failed, it will be built on first use: {}", ex.what());
-                }
-            }).detach();
-        });
-    }
 }
 
 namespace f4cf::render::internal
 {
+    ShelfPacker::ShelfPacker(const std::uint32_t width, const std::uint32_t height, const std::uint32_t gap, const std::uint32_t reservedWidth, const std::uint32_t reservedHeight)
+        : _width(width),
+          _height(height),
+          _gap(gap),
+          _reservedWidth(reservedWidth),
+          _reservedHeight(reservedHeight)
+    {
+        reset();
+    }
+
+    /**
+     * Where a rectangle goes: after the last on the current shelf, or at the start of a new shelf
+     * under it when the shelf has no room left. None when it runs past the bottom.
+     */
+    std::optional<std::pair<std::uint32_t, std::uint32_t>> ShelfPacker::place(const std::uint32_t width, const std::uint32_t height)
+    {
+        if (width > _width) {
+            return std::nullopt;
+        }
+        if (_shelfX + width > _width) {
+            _shelfX = 0;
+            _shelfY += _shelfHeight + _gap;
+            _shelfHeight = 0;
+        }
+        if (_shelfY + height > _height) {
+            return std::nullopt;
+        }
+        const std::pair spot{ _shelfX, _shelfY };
+        _shelfX += width + _gap;
+        _shelfHeight = (std::max)(_shelfHeight, height);
+        return spot;
+    }
+
+    /**
+     * Empty: the first shelf starts after the reserved corner, as tall as it.
+     */
+    void ShelfPacker::reset()
+    {
+        _shelfX = _reservedWidth;
+        _shelfY = 0;
+        _shelfHeight = _reservedHeight;
+    }
+
     /**
      * The mod's own font at pathFormat, with {0} the mod's name, when it ships a usable one there, and
      * the embedded font otherwise. A file that is there and not usable is logged.
@@ -551,16 +678,52 @@ namespace f4cf::render::internal
         return file;
     }
 
+    /**
+     * The atlas's fixed size and its solid block's spot, which never change. If the font cannot be
+     * loaded the atlas holds only the solid block, so lines and fills still draw and text draws nothing.
+     */
     const FontAtlas& fontAtlas()
     {
-        return textFont().atlas;
+        static constexpr FontAtlas atlas{
+            .width = ATLAS_SIZE,
+            .height = ATLAS_SIZE,
+            .solidU = static_cast<float>(SOLID_BLOCK_TEXELS) * 0.5f / static_cast<float>(ATLAS_SIZE),
+            .solidV = static_cast<float>(SOLID_BLOCK_TEXELS) * 0.5f / static_cast<float>(ATLAS_SIZE),
+        };
+        return atlas;
     }
 
+    /**
+     * What changed in the atlas since the last call, for the render thread to apply to the texture
+     * before it lays out a frame: it packs the glyphs the worker has drawn first, so text laid out after
+     * it finds them.
+     */
+    bool takeAtlasChanges(AtlasChanges& out)
+    {
+        return GlyphCache::get().takeAtlasChanges(out);
+    }
+
+    /**
+     * Block until every glyph asked for so far is drawn, for a test that lays out what it measured.
+     */
+    void waitForGlyphs()
+    {
+        GlyphCache::get().waitIdle();
+    }
+
+    /**
+     * Append the quads for text to out, kerned, stopping before the first letter whose ink would
+     * pass maxWidth (in text-height units). Characters without ink, like spaces, add no quad, and
+     * neither does a glyph not in the atlas yet, which still takes its room.
+     *
+     * Returns the width of the ink it laid out, in text-height units - measureText's width for the
+     * part that fit, so a caller can size something to the run as drawn rather than as written.
+     */
     float layoutText(const std::string_view text, const float maxWidth, std::vector<GlyphQuad>& out)
     {
         std::optional<float> origin;
         float inkWidth = 0.0f;
-        walkGlyphs(text, [&](const Glyph& glyph, const float pen, std::size_t) {
+        GlyphCache::get().walk(text, [&](const Glyph& glyph, const float pen, std::size_t) {
             if (!glyph.hasInk) {
                 return true;
             }
@@ -571,10 +734,12 @@ namespace f4cf::render::internal
             if (x + glyph.inkRight > maxWidth) {
                 return false;
             }
-            GlyphQuad quad = glyph.quad;
-            quad.x0 += x;
-            quad.x1 += x;
-            out.push_back(quad);
+            if (glyph.state == RasterState::Placed) {
+                GlyphQuad quad = glyph.quad;
+                quad.x0 += x;
+                quad.x1 += x;
+                out.push_back(quad);
+            }
             inkWidth = x + glyph.inkRight;
             return true;
         });

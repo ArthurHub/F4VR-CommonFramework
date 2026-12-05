@@ -5,7 +5,6 @@
 #include "core/game/DebugDump.h"
 #include "core/game/PlayerNodes.h"
 #include "core/modsconfig/ModsConfigFO4Api.h"
-#include "core/render/TextFont.h"
 #include "vr/debug/DebugAdjuster.h"
 #include "vr/debug/DebugDraw.h"
 #include "vr/game/VRPlayerNodes.h"
@@ -60,17 +59,6 @@ namespace f4cf
     {
         const auto& site = RE::VRHookSites::MainUpdateFrameTick;
         return { site.address(), site.callee() };
-    }
-
-    /**
-     * The font atlas the overlays draw text from, built in the background when the mod asked for its rendering early: CPU
-     * only, so it can start now and be done long before the main menu.
-     */
-    void GameRuntime::onPluginLoaded(const bool preloadRendering)
-    {
-        if (preloadRendering) {
-            render::preloadTextFont();
-        }
     }
 
     /**

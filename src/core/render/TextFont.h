@@ -2,9 +2,11 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace f4cf::render
@@ -75,15 +77,6 @@ namespace f4cf::render
      * their seams.
      */
     TextRunMetrics measureTextRun(std::string_view text, float textHeight);
-
-    /**
-     * Start building the font atlas on a background thread, so the first text drawn does not stall
-     * its frame for the build (about a tenth of a second). Idempotent.
-     *
-     * Anything that needs the font before the build finishes waits for it rather than building it a
-     * second time. ModBase calls this at plugin load when Settings::preloadRendering is set.
-     */
-    void preloadTextFont();
 }
 
 namespace f4cf::render::internal
@@ -98,7 +91,8 @@ namespace f4cf::render::internal
     inline constexpr float SDF_DISTANCE_SCALE = SDF_ON_EDGE / static_cast<float>(SDF_SPREAD_TEXELS);
 
     /**
-     * The font's glyphs as one single-channel distance-field texture, with its mip chain.
+     * The single-channel distance-field texture the font's glyphs are drawn into as text needs them, of
+     * a fixed size, so a glyph's texture coordinates hold while others are added.
      *
      * It also carries a solid block - texels deep inside a shape - so untextured geometry (lines,
      * fills) can go through the same shader by sampling there and come out fully opaque.
@@ -107,12 +101,54 @@ namespace f4cf::render::internal
     {
         std::uint32_t width = 0;
         std::uint32_t height = 0;
-
-        // level 0 first, each level half the size of the one before, down to 1x1
-        std::vector<std::vector<std::uint8_t>> mips;
-
         float solidU = 0.0f;
         float solidV = 0.0f;
+    };
+
+    /**
+     * One rectangle of the atlas's level 0 to upload, as a glyph's distance field or the solid block.
+     */
+    struct AtlasUpload
+    {
+        std::uint32_t x = 0;
+        std::uint32_t y = 0;
+        std::uint32_t width = 0;
+        std::uint32_t height = 0;
+        std::vector<std::uint8_t> texels;
+    };
+
+    /**
+     * What changed in the atlas since the renderer last took it: whether to clear the texture first, as
+     * it is new or starting over, and the rectangles to upload after. The renderer regenerates the mips.
+     * No copy of the atlas is kept off the GPU.
+     */
+    struct AtlasChanges
+    {
+        bool clear = false;
+        std::vector<AtlasUpload> uploads;
+    };
+
+    /**
+     * Packs rectangles onto shelves left to right, a shelf as tall as its tallest rectangle, the first
+     * starting after a reserved corner. A rectangle that fits nowhere is refused, and reset starts over.
+     */
+    class ShelfPacker
+    {
+    public:
+        ShelfPacker(std::uint32_t width, std::uint32_t height, std::uint32_t gap, std::uint32_t reservedWidth, std::uint32_t reservedHeight);
+
+        std::optional<std::pair<std::uint32_t, std::uint32_t>> place(std::uint32_t width, std::uint32_t height);
+        void reset();
+
+    private:
+        std::uint32_t _width;
+        std::uint32_t _height;
+        std::uint32_t _gap;
+        std::uint32_t _reservedWidth;
+        std::uint32_t _reservedHeight;
+        std::uint32_t _shelfX = 0;
+        std::uint32_t _shelfY = 0;
+        std::uint32_t _shelfHeight = 0;
     };
 
     /**
@@ -155,19 +191,8 @@ namespace f4cf::render::internal
     FontFile resolveFontFile(std::string_view pathFormat, std::span<const std::uint8_t> embedded, std::string_view embeddedName);
     const FontFile& textFontFile();
 
-    /**
-     * The atlas, built from textFontFile the first time anything uses it - about a tenth of a
-     * second, once, on whichever thread gets there first. If the font cannot be loaded it holds
-     * only the solid block, so lines and fills still draw and text draws nothing.
-     */
     const FontAtlas& fontAtlas();
-
-    /**
-     * Append the quads for text to out, kerned, stopping before the first letter whose ink would
-     * pass maxWidth (in text-height units). Characters without ink, like spaces, add no quad.
-     *
-     * Returns the width of the ink it laid out, in text-height units - measureText's width for the
-     * part that fit, so a caller can size something to the run as drawn rather than as written.
-     */
+    bool takeAtlasChanges(AtlasChanges& out);
+    void waitForGlyphs();
     float layoutText(std::string_view text, float maxWidth, std::vector<GlyphQuad>& out);
 }

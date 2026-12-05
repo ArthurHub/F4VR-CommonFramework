@@ -14,6 +14,11 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   `keyComboName` names it as the menu does (`Ctrl-Insert`), the config reader `getKeyComboValue` reads a key of the
   file, and `game::GameInput::wasPressed(combo)` is whether it was pressed this frame
   ([config README](../src/core/config/README.md#reading-values)).
+- **Overlay text in any script**: the VR overlay's text, the VR UI's and debug draw's, draws any character
+  its font has, Cyrillic, Polish or Greek as well as Latin-1: a glyph's distance field is drawn on a worker
+  thread the first time text needs it, into a 2048x2048 atlas, and shows a frame or two later. Nothing is
+  built ahead: `render::preloadTextFont` is gone, and `preloadRendering` builds only the pipeline
+  ([render README](../src/core/render/README.md#text)).
 - **The wrist buttons' words by key**: in VR, the words under the Restore and Exit buttons of a minimized panel are
   the framework's texts `f4cf.wrist.restore` and `f4cf.wrist.exit`, looked up as the buttons show, so they follow the
   menu's language ([common README](../src/core/common/README.md#a-mods-texts)). **Upgrading:** `PanelContent` loses

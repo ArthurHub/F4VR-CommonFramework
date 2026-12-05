@@ -98,9 +98,11 @@ namespace f4cf::render
         std::array<ID3D11DepthStencilState*, 9> s_depthTestStates{};
         ID3D11BlendState* s_blendState = nullptr;
 
-        // the font atlas every pipeline samples, and the spot in it lines and fills read their
-        // solid block from; see TextFont.h
+        // the font atlas every pipeline samples, which glyphs are added to as text needs them, and the
+        // spot in it lines and fills read their solid block from; see TextFont.h
+        ID3D11Texture2D* s_fontTexture = nullptr;
         ID3D11ShaderResourceView* s_fontView = nullptr;
+        ID3D11RenderTargetView* s_fontTarget = nullptr; // its level 0, to clear it
         ID3D11SamplerState* s_fontSampler = nullptr;
         float s_solidU = 0.0f;
         float s_solidV = 0.0f;
@@ -256,7 +258,8 @@ float4 main(PS_INPUT input) : SV_Target {
 )";
 
         /**
-         * Upload the font atlas with its whole mip chain, and the sampler that reads it.
+         * Create the font atlas's texture, with a full mip chain the GPU generates, and the sampler that
+         * reads it. It holds nothing yet: syncFontAtlas clears it and uploads glyphs as they are added.
          */
         bool createFontTexture(ID3D11Device* device)
         {
@@ -265,26 +268,22 @@ float4 main(PS_INPUT input) : SV_Target {
             D3D11_TEXTURE2D_DESC desc{};
             desc.Width = atlas.width;
             desc.Height = atlas.height;
-            desc.MipLevels = static_cast<UINT>(atlas.mips.size());
+            desc.MipLevels = 0; // the whole chain, down to 1x1
             desc.ArraySize = 1;
             desc.Format = DXGI_FORMAT_R8_UNORM;
             desc.SampleDesc.Count = 1;
-            desc.Usage = D3D11_USAGE_IMMUTABLE;
-            desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+            desc.Usage = D3D11_USAGE_DEFAULT;
+            // GenerateMips needs the texture to be a render target too
+            desc.BindFlags = D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET;
+            desc.MiscFlags = D3D11_RESOURCE_MISC_GENERATE_MIPS;
 
-            std::vector<D3D11_SUBRESOURCE_DATA> levels(atlas.mips.size());
-            for (std::size_t level = 0; level < levels.size(); ++level) {
-                levels[level].pSysMem = atlas.mips[level].data();
-                levels[level].SysMemPitch = (std::max)(1u, atlas.width >> level);
-            }
-
-            ID3D11Texture2D* texture = nullptr;
-            if (FAILED(device->CreateTexture2D(&desc, levels.data(), &texture))) {
+            if (FAILED(device->CreateTexture2D(&desc, nullptr, &s_fontTexture))) {
                 return false;
             }
-            const HRESULT hr = device->CreateShaderResourceView(texture, nullptr, &s_fontView);
-            texture->Release(); // the view keeps its own reference
-            if (FAILED(hr)) {
+            if (FAILED(device->CreateShaderResourceView(s_fontTexture, nullptr, &s_fontView))) {
+                return false;
+            }
+            if (FAILED(device->CreateRenderTargetView(s_fontTexture, nullptr, &s_fontTarget))) {
                 return false;
             }
 
@@ -302,6 +301,29 @@ float4 main(PS_INPUT input) : SV_Target {
             s_solidU = atlas.solidU;
             s_solidV = atlas.solidV;
             return true;
+        }
+
+        /**
+         * Apply what the font changed in the atlas since the last frame - clear it when it is new or
+         * starting over, upload the glyphs the worker drew, each in its place - and regenerate the mips,
+         * before anything lays out text. Runs on the render thread, which owns the context; a frame drawn
+         * earlier keeps the atlas it was recorded with.
+         */
+        void syncFontAtlas(ID3D11DeviceContext* context)
+        {
+            static internal::AtlasChanges changes;
+            if (!internal::takeAtlasChanges(changes)) {
+                return;
+            }
+            if (changes.clear) {
+                constexpr FLOAT empty[4] = {};
+                context->ClearRenderTargetView(s_fontTarget, empty);
+            }
+            for (const internal::AtlasUpload& upload : changes.uploads) {
+                const D3D11_BOX box{ upload.x, upload.y, 0, upload.x + upload.width, upload.y + upload.height, 1 };
+                context->UpdateSubresource(s_fontTexture, 0, &box, upload.texels.data(), upload.width, 0);
+            }
+            context->GenerateMips(s_fontView);
         }
 
         /**
@@ -1021,6 +1043,7 @@ float4 main(PS_INPUT input) : SV_Target {
         void drawPrimitives(const DrawFrame& submitFrame, const PrimitiveDraw& frame, const bool occluded)
         {
             auto* context = submitFrame.context;
+            syncFontAtlas(context);
             const auto& eye0 = submitFrame.camera->viewProj[0];
             const auto& eye1 = submitFrame.camera->viewProj[1];
             const auto& adjust0 = submitFrame.camera->posAdjust[0];
