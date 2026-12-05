@@ -130,6 +130,8 @@ target_precompile_headers(${PROJECT_NAME}_linked_tests PRIVATE ${SOURCE_DIR}/PCH
 target_include_directories(${PROJECT_NAME}_linked_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/linked)
 target_compile_options(${PROJECT_NAME}_linked_tests PRIVATE /utf-8 /permissive- /W4 /external:anglebrackets /external:W0)
 target_link_libraries(${PROJECT_NAME}_linked_tests PRIVATE ${PROJECT_NAME} F4CF::test_main F4CF::test_no_game delayimp)
+# the framework's code and its English, which a test checks the keys of against each other
+target_compile_definitions(${PROJECT_NAME}_linked_tests PRIVATE F4CF_SOURCE_DIR="${SOURCE_DIR}" F4CF_STRINGS_EN="${ROOT_DIR}/data/strings/f4cf_en.txt")
 
 # the tests of the VR-only files, which the flat build does not have
 if(F4CF_RUNTIME STREQUAL "VR")

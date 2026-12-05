@@ -108,7 +108,7 @@ namespace f4cf::imgui::controls
         bool typing = false;
     };
 
-    bool labelledSwitcher(std::string_view label, bool& on, const Labelled& row = {}, const char* offLabel = "Off", const char* onLabel = "On");
+    bool labelledSwitcher(std::string_view label, bool& on, const Labelled& row = {}, const char* offLabel = nullptr, const char* onLabel = nullptr);
     bool labelledSlider(std::string_view label, float& value, const SliderRange& range, const SliderText& text = {}, const Labelled& row = {});
     bool labelledStepper(std::string_view label, std::size_t& chosen, std::span<const std::string_view> options, const Labelled& row = {});
     bool labelledDropdown(std::string_view label, std::size_t& chosen, std::span<const std::string_view> options, const Labelled& row = {}, const ListExtras& extras = {},

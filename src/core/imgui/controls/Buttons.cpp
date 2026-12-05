@@ -3,6 +3,7 @@
 #include "Frames.h"
 #include "Targets.h"
 #include "Text.h"
+#include "core/common/Texts.h"
 
 namespace f4cf::imgui::controls
 {
@@ -60,8 +61,9 @@ namespace f4cf::imgui::controls
 
     /**
      * A switcher that ends at the right: an off and an on cell, with the one of its value marked in its tone's color. On
-     * is a solid fill, and off a ring, so a solid fill always says on. One with no value has neither marked. It only
-     * draws: the caller takes the press. Returns its left edge.
+     * is a solid fill, and off a ring, so a solid fill always says on. One with no value has neither marked. Its cells
+     * say the labels given, or the framework's texts `f4cf.switcher.off` and `f4cf.switcher.on` for none. It only draws:
+     * the caller takes the press. Returns its left edge.
      */
     float drawSwitcher(const float right, const float top, const std::optional<bool> on, const Tone tone, const char* offLabel, const char* onLabel)
     {
@@ -78,8 +80,8 @@ namespace f4cf::imgui::controls
             ImGui::GetWindowDrawList()->AddRectFilled(offCell.Min, offCell.Max, ImGui::GetColorU32(colors.pressed), rounding, ImDrawFlags_RoundCornersLeft);
             drawOutline(offCell.Min, offCell.Max, toneColors.color);
         }
-        drawTextIn(offCell, offLabel, on == false ? toneColors.color : colors.muted, 0.5f);
-        drawTextIn(onCell, onLabel, on == true ? toneColors.onColor : colors.muted, 0.5f);
+        drawTextIn(offCell, offLabel ? std::string(offLabel) : common::text("f4cf.switcher.off"), on == false ? toneColors.color : colors.muted, 0.5f);
+        drawTextIn(onCell, onLabel ? std::string(onLabel) : common::text("f4cf.switcher.on"), on == true ? toneColors.onColor : colors.muted, 0.5f);
         return box.Min.x;
     }
 }

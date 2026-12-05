@@ -9,6 +9,12 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## 0.8.0 — unreleased
 
+- **The framework's own texts by key**: a switcher's Off and On, where a mod gives none, and the words of the VR
+  keyboard's keys that do something (Space, Backspace, Clear, Shift, Caps, Enter, Done) are `f4cf.` keys of
+  `data/strings/f4cf_en.txt`, so a mod's translation file translates them too. A word too wide for its key is drawn
+  smaller. `drawSwitcher` and `labelledSwitcher` take null labels by default for those texts
+  ([common README](../src/core/common/README.md#a-mods-texts)).
+
 - **An action's main button disabled alone**: with `ActionAmount::mainDisabled`, a `labelledAction`'s main button is
   dimmed and pressed by nothing, a press on the row included, while its label, second button and slot stay enabled, as
   Attach on the mod attached now beside its Add loose ([controls README](../src/core/imgui/controls/README.md#controls-with-their-label)).

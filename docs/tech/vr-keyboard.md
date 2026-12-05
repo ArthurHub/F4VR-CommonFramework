@@ -43,7 +43,9 @@ with ImGui's own key and character events.
   types with Shift, Enter and both Shifts where it has them; Clear is where Tab is. The symbols
   (`?123`), each a key of its own, with the marks and signs of Latin-1 such as ¿ « € °. The accented
   letters of Latin-1 and of the languages of Europe beside it, with their capitals (`áé`). Each page
-  ends in two page keys, Space and Done, and has Backspace, Clear and Enter. A key shows what it types:
+  ends in two page keys, Space and Done, and has Backspace, Clear and Enter. Their words are the framework's
+  texts (`f4cf.keyboard.*`), in the mod's language, drawn smaller where one is too wide for its key; devbench
+  presses them by their English names all the same. A key shows what it types:
   its shifted character while Shift is on. Shift shifts one character; Caps shifts the letters until
   pressed again. A key wider than one spans the gaps it covers, so the rows are staggered as on a
   keyboard, and a row with fewer keys is centered. The keys that do not type a character are darker,

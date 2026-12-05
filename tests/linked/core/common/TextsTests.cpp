@@ -1,5 +1,13 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
+#include <filesystem>
+#include <fstream>
+#include <regex>
+#include <set>
+#include <sstream>
+#include <string>
+
 #include "TestFiles.h"
 #include "core/common/Texts.h"
 
@@ -36,7 +44,12 @@ TEST_CASE("Texts: a language's file on disk comes before the mod's English, and 
     CHECK(f4cf::common::text("footer.save") == "Speichern");
     CHECK(f4cf::common::text("footer.discard") == "Discard");
     CHECK(f4cf::common::formatText("changes.count", 3) == "3 changes");
-    CHECK(Texts::get().strings().missingKeys(0).size() == 2);
+    // the mod's keys it misses, and the framework's, which a translation of the mod has too
+    const auto missing = Texts::get().strings().missingKeys(0);
+    CHECK(std::ranges::find(missing, "footer.discard") != missing.end());
+    CHECK(std::ranges::find(missing, "changes.count") != missing.end());
+    CHECK(std::ranges::find(missing, "f4cf.switcher.off") != missing.end());
+    CHECK(std::ranges::find(missing, "footer.save") == missing.end());
 }
 
 TEST_CASE("Texts: an English file on disk rewords the embedded English, and a language with no file is English")
@@ -65,4 +78,41 @@ TEST_CASE("Texts: a load takes the place of the one before, and no language is E
     CHECK(f4cf::common::text("footer.save") == "Save");
     // the mod's English, then the framework's
     CHECK(Texts::get().strings().layers() == 2);
+}
+
+TEST_CASE("Texts: each f4cf key the framework's code shows is in its English, and each key of its English is shown")
+{
+    // a key is written whole in the code, as a string literal
+    const auto read = [](const std::filesystem::path& path) {
+        std::ostringstream text;
+        text << std::ifstream(path, std::ios::binary).rdbuf();
+        return text.str();
+    };
+    std::set<std::string> english;
+    std::istringstream lines(read(F4CF_STRINGS_EN));
+    for (std::string line; std::getline(lines, line);) {
+        if (const auto tab = line.find('\t'); line.starts_with('$') && tab != std::string::npos) {
+            english.insert(line.substr(1, tab - 1));
+        }
+    }
+    static const std::regex literal(R"re("(f4cf(\.[A-Za-z][A-Za-z0-9]*)+)")re");
+    std::set<std::string> code;
+    for (const auto& entry : std::filesystem::recursive_directory_iterator(F4CF_SOURCE_DIR)) {
+        if (const auto extension = entry.path().extension(); extension != ".cpp" && extension != ".h") {
+            continue;
+        }
+        const auto text = read(entry.path());
+        for (std::sregex_iterator it(text.begin(), text.end(), literal), end; it != end; ++it) {
+            code.insert((*it)[1]);
+        }
+    }
+    REQUIRE_FALSE(code.empty());
+    for (const auto& key : code) {
+        INFO(key);
+        CHECK(english.contains(key));
+    }
+    for (const auto& key : english) {
+        INFO(key);
+        CHECK((code.contains(key) || (key.ends_with(".flat") && code.contains(key.substr(0, key.size() - 5)))));
+    }
 }

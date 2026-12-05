@@ -123,7 +123,10 @@ common::formatText("changes.count", count);                 // "{} changes": std
 - **The lookup**, file by file: `Data\Interface\Translations\<name>_<language>.txt`, then `<name>_en.txt` there (an
   English wording fixed without a new DLL), then the mod's embedded English, then the framework's
   (`data/strings/f4cf_en.txt`, keys `f4cf.`, embedded in the library). A key no file has shows as its token
-  (`$footer.none`), so it is seen. A mod rewords a framework text by giving its key in its own file.
+  (`$footer.none`), so it is seen. A mod rewords a framework text by giving its key in its own file. The framework's
+  texts are the words its controls say where a mod gives none, a switcher's `f4cf.switcher.off` and `on`, and the VR
+  keyboard's keys that do something, `f4cf.keyboard.space` to `f4cf.keyboard.done`; a test checks that the code's
+  keys and the file's are the same.
 - **Flat wording**: a text worded otherwise on flat is a second key, `<key>.flat`, in the same file. The flat build
   asks each file for `<key>.flat` before `<key>`, so a translation without the flat wording still shows its language.
 - **A plural** is two keys, `<key>.one` and `<key>.other`, which the mod picks by the count.

@@ -10,6 +10,7 @@
 
 #include "UIImGuiPanel.h"
 #include "core/common/MatrixUtils.h"
+#include "core/common/Texts.h"
 #include "core/imgui/ImGuiFonts.h"
 #include "vr/input/VRControllersHaptic.h"
 #include "vr/vrui/UIManager.h"
@@ -113,6 +114,32 @@ namespace f4cf::imgui
                 return "Line";
             }
             return "";
+        }
+
+        /**
+         * The framework's text a key that does something says, by what it does: none for a key that types a character,
+         * turns the page, whose label is a sample of it, or is drawn as an arrow.
+         */
+        std::string_view actionTextKey(const KeyAction action)
+        {
+            switch (action) {
+            case KeyAction::Space:
+                return "f4cf.keyboard.space";
+            case KeyAction::Backspace:
+                return "f4cf.keyboard.backspace";
+            case KeyAction::Clear:
+                return "f4cf.keyboard.clear";
+            case KeyAction::Shift:
+                return "f4cf.keyboard.shift";
+            case KeyAction::Caps:
+                return "f4cf.keyboard.caps";
+            case KeyAction::NewLine:
+                return "f4cf.keyboard.enter";
+            case KeyAction::Done:
+                return "f4cf.keyboard.done";
+            default:
+                return {};
+            }
         }
 
         std::string_view pageName(const internal::KeyboardPage page)
@@ -665,10 +692,16 @@ namespace f4cf::imgui
             if (!font) {
                 continue;
             }
-            const std::string_view label = _typing.labelOf(key);
+            // a word in the player's language, which a key too narrow for it shows in a smaller size
+            const auto textKey = actionTextKey(key.action);
+            const std::string label = textKey.empty() ? std::string(_typing.labelOf(key)) : common::text(textKey);
             const bool word = key.action != KeyAction::Character;
-            const float fontSize = std::round(rect.height * (word ? WORD_TEXT_SHARE : KEY_TEXT_SHARE));
-            const ImVec2 extent = font->CalcTextSizeA(fontSize, FLT_MAX, 0.0f, label.data(), label.data() + label.size());
+            float fontSize = std::round(rect.height * (word ? WORD_TEXT_SHARE : KEY_TEXT_SHARE));
+            ImVec2 extent = font->CalcTextSizeA(fontSize, FLT_MAX, 0.0f, label.data(), label.data() + label.size());
+            if (const float room = (keyMax.x - keyMin.x) * 0.9f; extent.x > room) {
+                fontSize = std::floor(fontSize * room / extent.x);
+                extent = font->CalcTextSizeA(fontSize, FLT_MAX, 0.0f, label.data(), label.data() + label.size());
+            }
             drawList->AddText(font, fontSize, ImVec2(center.x - extent.x * 0.5f, center.y - extent.y * 0.5f), textColor, label.data(), label.data() + label.size());
         }
     }

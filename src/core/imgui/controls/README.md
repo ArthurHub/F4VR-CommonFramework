@@ -352,7 +352,7 @@ controls::clippedRows(items.size(), [&](const std::size_t index) {
 ```cpp
 #include "core/imgui/controls/Labelled.h"
 
-controls::labelledSwitcher("Enabled", _enabled);  // a mod's own texts: labelledSwitcher(label, on, row, "Off", "On")
+controls::labelledSwitcher("Enabled", _enabled);  // Off and On are the framework's texts; a mod's own: labelledSwitcher(label, on, row, "No", "Yes")
 if (controls::labelledSlider("Distance", _distance, { .min = 0.0f, .max = 10.0f, .step = 0.5f }, { .decimals = 1, .unit = " m" })) { save(); }
 controls::labelledDropdown("Quality", _quality, qualityNames, { .mark = controls::Mark::Warning, .tone = controls::Tone::Warning });
 if (ImGui::IsItemHovered()) { helpLine = "How fine the shadows are."; }
