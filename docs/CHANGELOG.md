@@ -33,6 +33,9 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   blank until then, and a CJK language loads them as a renderer starts. A layout kept across frames is redone when
   `render::textFontVersion()` changes. A mod's own font files are mapped, not read whole
   ([render README](../src/core/render/README.md#text), [imgui README](../src/core/imgui/README.md#font)).
+- **Typing CJK on a physical keyboard**: a Windows IME's text reaches an ImGui text field in UTF-16, read from the IME as
+  its composition ends, as the game's message loop would cut it to the system's code page; on flat the IME's windows
+  are put at the field. Untested in the game ([imgui README](../src/core/imgui/README.md#text-fields-and-the-keyboard)).
 - **Wrapped text breaks CJK**: `common::nextLineBreak` (`core/common/LineBreaks.h`, plain std) breaks after spaces and
   between Chinese and Japanese characters, with kinsoku keeping `。` or `」` off a line's start; Korean breaks at its
   spaces. The controls' wrap, which now keeps a text's line breaks, and `vrui::UITextPanel` follow it, and

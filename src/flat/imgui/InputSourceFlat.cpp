@@ -5,8 +5,13 @@
 #include <cmath>
 #include <format>
 #include <string>
+#include <vector>
 
 #include <imgui.h>
+
+#include <windows.h>
+
+#include <imm.h>
 
 #include "CanvasWindow.h"
 #include "GamepadCursor.h"
@@ -395,15 +400,98 @@ namespace f4cf::imgui::internal
             // the gamepad's buttons that hold the left button down
             std::uint8_t _padClicks = 0;
         };
+
+        /**
+         * Where the IME shows what it composes and its candidates: at the text field ImGui types in, put from ImGui's
+         * display back on the game window by the canvas it is on, as the cursor is put the other way. ImGui's own way
+         * would use its display's pixels as the window's, which a canvas on the screen is not.
+         */
+        class ImePlacement
+        {
+        public:
+            static ImePlacement& get()
+            {
+                static ImePlacement instance;
+                return instance;
+            }
+
+            /**
+             * The canvases of this frame, in ImGui's display and on the screen, which the IME's place is read from.
+             */
+            void update(const std::vector<PointerTarget>& targets)
+            {
+                _canvases.clear();
+                for (const auto& target : targets) {
+                    const float screenWidth = target.topRight.x - target.topLeft.x;
+                    if (!target.canvas || screenWidth <= 0.0f || target.canvas->pixelWidth() <= 0) {
+                        continue;
+                    }
+                    _canvases.push_back({ .displayX = target.displayX,
+                        .displayY = target.displayY,
+                        .width = static_cast<float>(target.canvas->pixelWidth()),
+                        .height = static_cast<float>(target.canvas->pixelHeight()),
+                        .screenX = target.topLeft.x,
+                        .screenY = target.topLeft.y,
+                        .toScreen = screenWidth / static_cast<float>(target.canvas->pixelWidth()) });
+                }
+            }
+
+            /**
+             * ImGui's Platform_SetImeDataFn: the IME's composition and candidate windows at the field's place on the
+             * game window. A place on no canvas leaves them where the IME has them.
+             */
+            static void setImeData(ImGuiContext*, ImGuiViewport* viewport, ImGuiPlatformImeData* data)
+            {
+                const auto window = static_cast<HWND>(viewport->PlatformHandleRaw);
+                if (!window || !data->WantVisible) {
+                    return;
+                }
+                for (const auto& canvas : get()._canvases) {
+                    const float x = data->InputPos.x - canvas.displayX;
+                    const float y = data->InputPos.y - canvas.displayY;
+                    if (x < 0.0f || y < 0.0f || x > canvas.width || y > canvas.height) {
+                        continue;
+                    }
+                    const POINT at{ static_cast<LONG>(canvas.screenX + x * canvas.toScreen), static_cast<LONG>(canvas.screenY + y * canvas.toScreen) };
+                    if (const HIMC context = ImmGetContext(window)) {
+                        COMPOSITIONFORM composition{ .dwStyle = CFS_FORCE_POSITION, .ptCurrentPos = at, .rcArea = {} };
+                        ImmSetCompositionWindow(context, &composition);
+                        CANDIDATEFORM candidates{ .dwIndex = 0, .dwStyle = CFS_CANDIDATEPOS, .ptCurrentPos = at, .rcArea = {} };
+                        ImmSetCandidateWindow(context, &candidates);
+                        ImmReleaseContext(window, context);
+                    }
+                    return;
+                }
+            }
+
+        private:
+            /**
+             * A canvas's rectangle in ImGui's display, and the screen's place of its top left and pixels per layout pixel.
+             */
+            struct CanvasOnScreen
+            {
+                float displayX = 0.0f;
+                float displayY = 0.0f;
+                float width = 0.0f;
+                float height = 0.0f;
+                float screenX = 0.0f;
+                float screenY = 0.0f;
+                float toScreen = 1.0f;
+            };
+
+            std::vector<CanvasOnScreen> _canvases;
+        };
     }
 
     /**
-     * Once the ImGui context is ready: the keys of the game's window, found by Main::hwnd.
+     * Once the ImGui context is ready: the keys of the game's window, found by Main::hwnd, and the IME's windows put at
+     * the field ImGui types in.
      */
     void InputSource::install()
     {
         const auto* main = RE::Main::GetSingleton();
         WindowKeys::get().install(main ? reinterpret_cast<HWND>(main->hwnd) : nullptr);
+        ImGui::GetPlatformIO().Platform_SetImeDataFn = &ImePlacement::setImeData;
     }
 
     /**
@@ -436,6 +524,7 @@ namespace f4cf::imgui::internal
         // Escape is the mod's Back, read from the queue
         WindowKeys::get().setTakingKeys(takesInput, false);
         CursorInput::get().update(targets, takesInput, deltaSeconds);
+        ImePlacement::get().update(targets);
     }
 
     void InputSource::setWanted(bool)

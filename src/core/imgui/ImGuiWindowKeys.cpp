@@ -8,10 +8,41 @@
 #endif
 #include <imgui_impl_win32.h>
 
+#include <imm.h>
+#pragma comment(lib, "imm32")
+
+#include <string>
+
 #include "InputSource.h"
 
 // declared by imgui_impl_win32.h only in a comment, for the app to copy
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
+
+namespace
+{
+    /**
+     * Gives ImGui the text an IME composition ended with, read in UTF-16 from the IME itself. The game's message loop
+     * reads its messages in the system's code page, so the WM_IME_CHAR and WM_CHAR an IME's text otherwise arrives as
+     * reach the window cut to it: Chinese, Japanese or Korean on a Western Windows would be '?'.
+     */
+    void addImeResult(const HWND window)
+    {
+        const HIMC context = ImmGetContext(window);
+        if (!context) {
+            return;
+        }
+        const LONG bytes = ImmGetCompositionStringW(context, GCS_RESULTSTR, nullptr, 0);
+        if (bytes > 0) {
+            std::wstring text(static_cast<std::size_t>(bytes) / sizeof(wchar_t), L'\0');
+            ImmGetCompositionStringW(context, GCS_RESULTSTR, text.data(), static_cast<DWORD>(bytes));
+            auto& io = ImGui::GetIO();
+            for (const wchar_t c : text) {
+                io.AddInputCharacterUTF16(static_cast<ImWchar16>(c));
+            }
+        }
+        ImmReleaseContext(window, context);
+    }
+}
 
 namespace f4cf::imgui::internal
 {
@@ -69,11 +100,24 @@ namespace f4cf::imgui::internal
 
     /**
      * The game's window procedure while it is hooked: its keyboard messages are handed to ImGui while it takes them, and
-     * every message then goes on to the game's procedure.
+     * every message then goes on to the game's procedure. An IME composition's text, while ImGui takes keys, is ImGui's
+     * alone: read from the IME as the composition ends, and its WM_IME_CHAR kept from the game, so it is typed once.
      */
     LRESULT CALLBACK WindowKeys::windowProc(const HWND window, const UINT message, const WPARAM wParam, const LPARAM lParam)
     {
         switch (message) {
+        case WM_IME_COMPOSITION:
+            if (get()._takingKeys && (lParam & GCS_RESULTSTR)) {
+                addImeResult(window);
+                // the default procedure would send the text again as WM_IME_CHAR
+                return 0;
+            }
+            break;
+        case WM_IME_CHAR:
+            if (get()._takingKeys) {
+                return 0;
+            }
+            break;
         case WM_KEYDOWN:
         case WM_KEYUP:
         case WM_SYSKEYDOWN:

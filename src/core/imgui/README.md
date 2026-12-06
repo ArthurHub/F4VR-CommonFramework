@@ -309,6 +309,12 @@ it, the framework shows its keyboard under the field's canvas, typed with the ra
 every VR runtime. A physical keyboard types into it too, and on flat only that. See
 [VR keyboard](../../../docs/tech/vr-keyboard.md).
 
+- **Chinese, Japanese and Korean** are typed through the player's Windows IME: a composition's text is read from the IME
+  in UTF-16 as it ends, and on flat the IME's windows are put at the field. Untested in the game. Exclusive fullscreen
+  likely hides the IME's windows.
+- **The game's message loop reads in the system's code page:** a character outside it, typed with a plain keyboard layout
+  (Hebrew or Cyrillic on a Western Windows), arrives as `?`. Pasting (Ctrl+V) takes any text.
+
 ```cpp
 imgui::keyboard().setCloseBinding(backBinding); // Back closes it, as its Done does
 auto style = imgui::keyboard().style();
