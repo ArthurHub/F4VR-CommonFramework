@@ -26,6 +26,18 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   thread the first time text needs it, into a 2048x2048 atlas, and shows a frame or two later. Nothing is
   built ahead: `render::preloadTextFont` is gone, and `preloadRendering` builds only the pipeline
   ([render README](../src/core/render/README.md#text)).
+- **Chinese, Japanese and Korean text**: both the overlay text and the ImGui canvases draw a CJK character the mod's
+  font lacks from Windows' own fonts, Yu Gothic, Microsoft YaHei, Microsoft JhengHei and Malgun Gothic, ordered by the
+  language of the mod's texts so its Han shapes win, scaled to the font's em; the canvas's bold face takes their bold
+  files. Nothing loads for text with no CJK: the first CJK character maps them on Windows' thread pool and is a one-em
+  blank until then, and a CJK language loads them as a renderer starts. A layout kept across frames is redone when
+  `render::textFontVersion()` changes. A mod's own font files are mapped, not read whole
+  ([render README](../src/core/render/README.md#text), [imgui README](../src/core/imgui/README.md#font)).
+- **Wrapped text breaks CJK**: `common::nextLineBreak` (`core/common/LineBreaks.h`, plain std) breaks after spaces and
+  between Chinese and Japanese characters, with kinsoku keeping `。` or `」` off a line's start; Korean breaks at its
+  spaces. The controls' wrap, which now keeps a text's line breaks, and `vrui::UITextPanel` follow it, and
+  `controls::paragraph(text)` is ImGui's `TextWrapped` by it ([controls README](../src/core/imgui/controls/README.md)).
+  **Upgrading:** text wrapped with ImGui's `PushTextWrapPos` breaks no CJK: draw it with `controls::paragraph`.
 - **The wrist buttons' words by key**: in VR, the words under the Restore and Exit buttons of a minimized panel are
   the framework's texts `f4cf.wrist.restore` and `f4cf.wrist.exit`, looked up as the buttons show, so they follow the
   menu's language ([common README](../src/core/common/README.md#a-mods-texts)). **Upgrading:** `PanelContent` loses
