@@ -144,6 +144,19 @@ namespace f4cf::common
     }
 
     /**
+     * Whether a UTF-8 text has a character of isCjk.
+     */
+    bool containsCjk(const std::string_view text)
+    {
+        for (std::size_t place = 0; place < text.size();) {
+            if (isCjk(decode(text, place))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Whether a line may break on either side of a character with no space there: the ideographs, kana, bopomofo,
      * CJK punctuation and full-width forms. Hangul isn't, as Korean breaks at its spaces.
      */

@@ -105,9 +105,7 @@ namespace f4cf::imgui::controls
      */
     void dialogText(const std::string_view text)
     {
-        ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextUnformatted(text.data(), text.data() + text.size());
-        ImGui::PopTextWrapPos();
+        paragraph(text);
     }
 
     /**

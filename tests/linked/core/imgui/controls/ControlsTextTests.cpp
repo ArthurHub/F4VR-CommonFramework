@@ -107,3 +107,27 @@ TEST_CASE("Controls text: wrapped text is a line of the font size for each line,
     CHECK(common::fEqual(drawWrappedText(pieces, TextAlign::Center, ImVec2(0.0f, 0.0f), 700.0f), FONT_SIZE));
     CHECK(common::fEqual(drawWrappedText({}, TextAlign::Left, ImVec2(0.0f, 0.0f), 700.0f), FONT_SIZE));
 }
+
+TEST_CASE("Controls text: Chinese and Japanese wrap between their characters, and a closing mark never starts a line")
+{
+    const TestFrame frame;
+    // 设置已保存。 "settings saved."
+    const std::array pieces{ TextPiece{ .text = "\xE8\xAE\xBE\xE7\xBD\xAE\xE5\xB7\xB2\xE4\xBF\x9D\xE5\xAD\x98\xE3\x80\x82", .color = IM_COL32_WHITE } };
+    const float character = textWidth("\xE8\xAE\xBE");
+    REQUIRE(character > 0.0f);
+
+    // two characters a line: the last line keeps 存 with its 。
+    CHECK(countTextLines(pieces, character * 2.0f + 0.5f) == 3);
+    // five characters fit the first line, but 。 may not start the second, so 存 goes down with it
+    CHECK(countTextLines(pieces, character * 5.0f + 0.5f) == 2);
+}
+
+TEST_CASE("Controls text: a Korean word wider than the width is cut between its letters")
+{
+    const TestFrame frame;
+    // 저장되었습니다 "has been saved", one word as Korean spaces its words
+    const std::array pieces{ TextPiece{ .text = "\xEC\xA0\x80\xEC\x9E\xA5\xEB\x90\x98\xEC\x97\x88\xEC\x8A\xB5\xEB\x8B\x88\xEB\x8B\xA4", .color = IM_COL32_WHITE } };
+    const float letter = textWidth("\xEC\xA0\x80");
+    REQUIRE(letter > 0.0f);
+    CHECK(countTextLines(pieces, letter * 3.0f + 0.5f) == 3);
+}

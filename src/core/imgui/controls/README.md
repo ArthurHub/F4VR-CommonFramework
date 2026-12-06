@@ -85,7 +85,11 @@ controls::drawTextIn(box, "Medium", controls::get().colors().accent, 0.5f);
 - **Current font:** text is drawn in ImGui's current font and size; a `TextPiece` may name its own face and size.
 - **Wrapped text:** `drawWrappedText` sets a paragraph of pieces in a width by its align; `countTextLines` and
   `drawTextPieces` lay out pieces a line of the current size apart, the last line cut with an ellipsis. A
-  `TextPiece` with a `mark` is that mark, with the room of a space after it.
+  `TextPiece` with a `mark` is that mark, with the room of a space after it. `paragraph(text)` is a wrapped text as an
+  item at the cursor, ImGui's `TextWrapped` by these rules. Lines break after spaces and between Chinese and Japanese
+  characters, with kinsoku keeping `。` or `」` off a line's start (`common::nextLineBreak`); a CJK word too long for a
+  line, as Korean's, is cut between its letters, and a longer word of other scripts is a line by itself. ImGui's own
+  `PushTextWrapPos` wrap knows none of this, so wrapped text goes through these.
 - **Disabled:** inside `ImGui::BeginDisabled`, the frames, marks and `drawText` are faded. A `TextPiece` is drawn in
   its color as given, so a caller passes `ImGui::GetColorU32(color)` for a faded piece.
 - **Popups:** `popupTop` places a popup under its box, over it, or at the bottom of its window, never above its top.

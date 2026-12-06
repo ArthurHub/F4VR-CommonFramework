@@ -7,6 +7,7 @@
 #include <string_view>
 #include <utility>
 
+#include "core/common/LineBreaks.h"
 #include "core/render/TextFont.h"
 
 namespace f4cf::vrui
@@ -129,8 +130,18 @@ namespace f4cf::vrui
                         addSpaces(span, pos, end - pos);
                         pos = end;
                     } else {
+                        // a run with no space is a word, or several where a line may break inside it: between
+                        // Chinese and Japanese characters (common::nextLineBreak)
                         const std::size_t end = (std::min)(text.find_first_of(WORD_ENDS, pos), text.size());
-                        _word.push_back({ span, pos, end - pos, render::measureTextRun(text.substr(pos, end - pos), _textHeight) });
+                        const std::string_view run = text.substr(pos, end - pos);
+                        for (std::size_t start = 0; start < run.size();) {
+                            const std::size_t pieceEnd = common::nextLineBreak(run, start);
+                            if (start > 0) {
+                                flushWord();
+                            }
+                            _word.push_back({ span, pos + start, pieceEnd - start, render::measureTextRun(run.substr(start, pieceEnd - start), _textHeight) });
+                            start = pieceEnd;
+                        }
                         pos = end;
                     }
                 }

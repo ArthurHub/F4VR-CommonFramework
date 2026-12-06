@@ -74,6 +74,8 @@ TEST_CASE("LineBreaks: the scripts the search matches inside a word")
     CHECK(isCjk(U'설'));
     CHECK_FALSE(isCjk(U'a'));
     CHECK_FALSE(isCjk(U'Ж'));
+    CHECK(containsCjk("Holster 설정"));
+    CHECK_FALSE(containsCjk("Holster size"));
 
     CHECK(breaksBetweenCharacters(U'设'));
     CHECK(breaksBetweenCharacters(U'。'));

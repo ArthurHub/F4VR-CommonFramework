@@ -35,4 +35,5 @@ namespace f4cf::imgui::controls
     float drawWrappedText(std::span<const TextPiece> pieces, TextAlign align, const ImVec2& pos, float width);
     int countTextLines(std::span<const TextPiece> pieces, float width);
     void drawTextPieces(std::span<const TextPiece> pieces, const ImVec2& pos, float width, int maxLines);
+    float paragraph(std::string_view text, float width = 0.0f);
 }
