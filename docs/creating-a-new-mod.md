@@ -98,7 +98,7 @@ mv data/mod/ModsConfigFO4/Config/MyMod data/mod/ModsConfigFO4/Config/HelloVR
 ## 4. Point the build at the game
 
 In `CMakeUserPresets.json`, delete the comment block at the top (JSON has no comments), then set where
-each build copies the DLL: your MO2 mod folder or the game's `Data` folder.
+each build copies the DLL and `data/mod/`: your MO2 mod folder or the game's `Data` folder.
 
 ```json
 "cacheVariables": {
@@ -109,8 +109,8 @@ each build copies the DLL: your MO2 mod folder or the game's `Data` folder.
 }
 ```
 
-- **`COPY_PLUGIN_BASE_PATH`:** the DLL and its `.pdb` go to `<path>/F4SE/Plugins/`. Several paths are
-  separated by `;`. Use forward slashes: a backslash is an escape in JSON.
+- **`COPY_PLUGIN_BASE_PATH`:** the DLL and its `.pdb` go to `<path>/F4SE/Plugins/`, and `data/mod/`'s
+  content to `<path>/`, its changed files on every build. Several paths are separated by `;`. Use forward slashes: a backslash is an escape in JSON.
 - **`COPY_PLUGIN_CONFIGURATIONS`:** `all`, or the configurations to copy on, as `"Release;Tracy"`.
 - **`F4VR_COMMON_FRAMEWORK_PATH`:** empty uses the submodule.
 
@@ -234,8 +234,8 @@ To make the button configurable too, read an `InputBinding` with `getInputBindin
 
 ## 8. Test in game
 
-With `COPY_PLUGIN_BASE_PATH` set, the DLL is in place after each build. Otherwise copy
-`HelloVR.dll` (and `HelloVR.pdb`, for crash symbols) to `Data/F4SE/Plugins/`. Ship `data/mod/` beside
+With `COPY_PLUGIN_BASE_PATH` set, the DLL and `data/mod/` are in place after each build. Otherwise copy
+`HelloVR.dll` (and `HelloVR.pdb`, for crash symbols) to `Data/F4SE/Plugins/`, and `data/mod/` beside
 it as a `Data` tree: without the `f4cf\` assets, activation spheres, their icons and binding prompts
 draw nothing.
 

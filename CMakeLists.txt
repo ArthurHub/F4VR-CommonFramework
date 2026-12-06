@@ -410,6 +410,9 @@ string(REPLACE "/Ob2" "/Ob3" CMAKE_CXX_FLAGS_TRACY "${CMAKE_CXX_FLAGS_TRACY}")
 # F4CF::test_no_game and f4cf_discover_tests_by_folder (docs/mod-tests.md)
 include(${ROOT_DIR}/cmake/tests.cmake)
 
+# >>> f4cf_copy_to_game, which copies a mod's DLL and data into the game on each build (cmake/copy-to-game.cmake)
+include(${ROOT_DIR}/cmake/copy-to-game.cmake)
+
 # >>> Unit tests for the game-independent logic (tests/), run with ctest. ON when the framework is built on its
 # own; a mod that adds it with add_subdirectory turns it on to build and run them with its own tests, and then
 # needs catch2 in its vcpkg.json.

@@ -9,6 +9,12 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## 0.8.0 — unreleased
 
+- **A mod's data copied into the game on each build**: `f4cf_copy_to_game(<target> DATA_DIRS <folder>...)`
+  ([`cmake/copy-to-game.cmake`](../cmake/copy-to-game.cmake)) copies the DLL and its `.pdb` after they link, as the
+  template's copy did, and the data folders' changed files on every build, even when the DLL is up to date, so an
+  edited config spec or translation reaches the game with any build. It reads the same `POST_BUILD_COPY_PLUGIN`,
+  `COPY_PLUGIN_BASE_PATH` and `COPY_PLUGIN_CONFIGURATIONS`. **Upgrading:** replace the `# >>> Post build command to
+  copy plugins` block of the mod's `CMakeLists.txt` with the template's `f4cf_copy_to_game` call.
 - **Key bindings on flat**: `input::KeyCombo` (`core/input/KeyCombo.h`, plain std) is a key with its Shift, Ctrl and Alt
   and the codes held before it, as Mods Config's `keyBinding` row writes it, `"Ctrl+45"`: `parseKeyCombo` reads the text
   and `keyComboText` writes it, `keyComboName` names it as the menu does (`Ctrl-Insert`), `keyName` one key and
