@@ -41,7 +41,9 @@ add_executable(${PROJECT_NAME}_tests
   core/perf/HistogramTests.cpp
   core/perf/PerfReportTests.cpp
   core/perf/PerfSiteTests.cpp
+  core/render/CjkFontChainTests.cpp
   core/render/DdsHeaderTests.cpp
+  core/render/FontTablesTests.cpp
   vr/render/SceneDepthLayoutTests.cpp
   vr/render/SceneDepthSharedTests.cpp
   vr/input/AxisRepeatTests.cpp
@@ -68,7 +70,9 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/core/perf/FrameContext.cpp
   ${SOURCE_DIR}/core/perf/Perf.cpp
   ${SOURCE_DIR}/core/perf/Report.cpp
+  ${SOURCE_DIR}/core/render/CjkFontChain.cpp
   ${SOURCE_DIR}/core/render/DdsHeader.cpp
+  ${SOURCE_DIR}/core/render/FontTables.cpp
   ${SOURCE_DIR}/vr/render/SceneDepthShared.cpp
   ${SOURCE_DIR}/vr/input/AxisRepeat.cpp
   ${SOURCE_DIR}/core/input/InputBindingParser.cpp
@@ -117,6 +121,7 @@ add_executable(${PROJECT_NAME}_linked_tests
   linked/core/game/CoSaveTests.cpp
   linked/core/game/DebugInventoryTests.cpp
   linked/core/modsconfig/ConfigPreviewsTests.cpp
+  linked/core/render/CjkFontsTests.cpp
   linked/core/render/DrawCallbacksTests.cpp
   linked/core/render/TextFontTests.cpp
   linked/core/render/TextureTests.cpp

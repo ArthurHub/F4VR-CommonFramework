@@ -16,7 +16,7 @@ namespace f4cf::render
      * {0} the mod's name: Data\Interface\<ModName>\<ModName>.ttf. The primitive renderer and the
      * ImGui panels both draw from it, so every panel keeps one typeface.
      *
-     * TrueType or OpenType. It is read once, the first time any text needs the font, so replacing
+     * TrueType or OpenType. It is mapped once, the first time any text needs the font, so replacing
      * it takes a restart. A file that will not load, or has no 'H' to size capitals by, is logged
      * and the embedded Roboto Medium used instead; characters the font lacks draw as '?'. The parser
      * does not bounds-check the file, so a damaged one can crash the game rather than be rejected.
@@ -175,8 +175,8 @@ namespace f4cf::render::internal
      */
     struct FontFile
     {
-        // the mod's file, or empty for the embedded font
-        std::vector<std::uint8_t> custom;
+        // the mod's file, mapped for the life of the process, or empty for the embedded font
+        std::span<const std::uint8_t> custom;
         std::span<const std::uint8_t> embedded;
 
         // which of the two it is, for logs
@@ -184,7 +184,7 @@ namespace f4cf::render::internal
 
         std::span<const std::uint8_t> bytes() const
         {
-            return custom.empty() ? embedded : std::span<const std::uint8_t>(custom);
+            return custom.empty() ? embedded : custom;
         }
     };
 

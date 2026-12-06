@@ -78,7 +78,8 @@ void MyMod::onFrameUpdate()
 The framework's font, Roboto Medium or the mod's `Data\Interface\<ModName>\<ModName>.ttf`
 (`CUSTOM_TEXT_FONT_PATH`), drawn from a distance-field atlas, sharp at any size, distance or angle.
 
-- **Read once,** the first time text needs it, so replacing it takes a restart. The ImGui canvases use
+- **Mapped once,** the first time text needs it, so replacing it takes a restart; only the pages its glyphs touch are
+  read, so a large font costs little. The ImGui canvases use
   the same bytes, and its bold and italic faces (`<ModName>-Bold.ttf`, `<ModName>-Italic.ttf`).
 - **Glyphs are drawn as text needs them,** any character the font has, in any script: a character's
   metrics are read the first time it is measured or laid out, and its distance field drawn on a worker

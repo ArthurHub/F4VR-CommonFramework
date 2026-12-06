@@ -5,7 +5,6 @@
 #include <deque>
 #include <filesystem>
 #include <format>
-#include <fstream>
 #include <mutex>
 #include <optional>
 #include <ranges>
@@ -14,6 +13,7 @@
 #include <thread>
 #include <unordered_map>
 
+#include "MappedFile.h"
 #include "core/ModBase.h"
 
 // Vendored in external/stb rather than taken from the imgui port, so text works with
@@ -638,7 +638,8 @@ namespace f4cf::render::internal
 
     /**
      * The mod's own font at pathFormat, with {0} the mod's name, when it ships a usable one there, and
-     * the embedded font otherwise. A file that is there and not usable is logged.
+     * the embedded font otherwise. The mod's file is mapped for the life of the process, not read, so a large
+     * one costs only the pages its glyphs touch. A file that is there and not usable is logged.
      */
     FontFile resolveFontFile(const std::string_view pathFormat, const std::span<const std::uint8_t> embedded, const std::string_view embeddedName)
     {
@@ -654,16 +655,13 @@ namespace f4cf::render::internal
             return file;
         }
 
-        const auto size = std::filesystem::file_size(path, error);
-        std::vector<std::uint8_t> bytes(error ? 0 : static_cast<std::size_t>(size));
-        std::ifstream stream(path, std::ios::binary);
-        stream.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
-        if (!stream || !isUsableFont(bytes)) {
+        const auto bytes = mapFileForProcess(path);
+        if (!bytes || !isUsableFont(*bytes)) {
             logger::warn("Text font: '{}' is not a font the framework can use; using the {}", path, embeddedName);
             return file;
         }
 
-        file.custom = std::move(bytes);
+        file.custom = *bytes;
         file.source = std::format("'{}'", path);
         return file;
     }

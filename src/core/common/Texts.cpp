@@ -6,6 +6,8 @@
 #include <optional>
 #include <sstream>
 
+#include "core/render/CjkFonts.h"
+
 namespace f4cf::common::internal
 {
     // data/strings/f4cf_en.txt, embedded by the build (cmake/embed-binary.cmake)
@@ -122,6 +124,8 @@ namespace f4cf::common
 
         _strings = std::move(strings);
         _language = normalized;
+        // the CJK fonts the text falls back to put the language's Han shapes first
+        render::internal::CjkFonts::get().setLanguage(_language);
         logger::info("Texts of '{}' loaded in '{}': {} texts in {} files", name, _language, _strings.size(), _strings.layers());
         _name = name;
         _modEnglish = modEnglish;
