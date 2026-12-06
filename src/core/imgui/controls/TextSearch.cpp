@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <utility>
 
+#include "core/common/LineBreaks.h"
+
 namespace
 {
     // the letter each character of Latin-1's upper half folds to, from U+00C0: `*` for a letter with no other,
@@ -51,15 +53,6 @@ namespace
         }
         return (c >= 0xA0 && c <= 0xBF) || c == 0xD7 || c == 0xF7 || (c >= 0x2000 && c <= 0x206F) || (c >= 0x3000 && c <= 0x303F) || (c >= 0xFF01 && c <= 0xFF0F) ||
                (c >= 0xFF1A && c <= 0xFF20) || (c >= 0xFF3B && c <= 0xFF40) || (c >= 0xFF5B && c <= 0xFF65);
-    }
-
-    /**
-     * Whether a character is of a script that writes no space between its words: Chinese, Japanese and Korean.
-     */
-    bool isCjk(const char32_t c)
-    {
-        return (c >= 0x3040 && c <= 0x30FF) || (c >= 0x3400 && c <= 0x4DBF) || (c >= 0x4E00 && c <= 0x9FFF) || (c >= 0xAC00 && c <= 0xD7AF) || (c >= 0xF900 && c <= 0xFAFF) ||
-               (c >= 0xFF66 && c <= 0xFF9F);
     }
 
     /**
@@ -187,7 +180,7 @@ namespace f4cf::imgui::controls
     std::optional<TextRange> FoldedName::match(const std::u32string& word) const
     {
         std::optional<std::size_t> at;
-        if (std::ranges::any_of(word, isCjk)) {
+        if (std::ranges::any_of(word, f4cf::common::isCjk)) {
             if (const auto found = _text.find(word); found != std::u32string::npos) {
                 at = found;
             }
