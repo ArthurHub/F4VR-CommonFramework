@@ -85,11 +85,17 @@ The framework's font, Roboto Medium or the mod's `Data\Interface\<ModName>\<ModN
   metrics are read the first time it is measured or laid out, and its distance field drawn on a worker
   thread, then uploaded by the render thread before a frame into a 2048x2048 atlas kept on the GPU alone. A glyph not drawn yet is
   skipped for a frame or two; text measured on the game thread before it is drawn, as the VR UI's, is
-  usually ready. A character the font lacks draws as `?`. A full atlas, about 1100 glyphs, starts over
+  usually ready. A character the font lacks draws as `?`, but for CJK (below). A full atlas, about 1100 Latin or 850 CJK glyphs, starts over
   with the glyphs drawn from then on.
 - **Nothing is built ahead:** the font loads, in a few milliseconds, when text is first measured or
   laid out, and its worker thread and atlas are made then, so a mod that draws no overlay text has
   neither. `ModBase::Settings::preloadRendering` builds the render pipeline at game loaded.
+- **CJK from Windows' fonts:** a Chinese, Japanese or Korean character the font lacks comes from Yu Gothic, Microsoft
+  YaHei, Microsoft JhengHei or Malgun Gothic, the first that has it, ordered by the language of the mod's texts so its
+  Han shapes win (`CjkFonts.h`). They are mapped from Windows' Fonts folder on its thread pool the first time such a
+  character is measured, or as the font loads where the language is CJK, and the character is a blank one em wide
+  until then. Scaled to the main font's em, with no kerning. A layout kept across frames is redone when
+  `textFontVersion()` changes, as `vrui::UITextPanel`'s is. Nothing of them is loaded for text with no CJK.
 - **Sizes are a capital letter's height.** `measureText(text, textHeight)` gives a width in that unit,
   `textDescent` the room below the baseline.
 

@@ -1,6 +1,7 @@
 #include "TextFont.h"
 
 #include <algorithm>
+#include <atomic>
 #include <condition_variable>
 #include <deque>
 #include <filesystem>
@@ -13,8 +14,10 @@
 #include <thread>
 #include <unordered_map>
 
+#include "CjkFonts.h"
 #include "MappedFile.h"
 #include "core/ModBase.h"
+#include "core/common/LineBreaks.h"
 
 // Vendored in external/stb rather than taken from the imgui port, so text works with
 // F4CF_WITH_IMGUI_UI off. STBTT_STATIC keeps every function private to this file, so it cannot
@@ -58,9 +61,15 @@ namespace
     // then the Latin-1 supplement. Read as the font loads, metrics only, so it holds as other glyphs come.
     constexpr std::pair<char32_t, char32_t> DESCENT_RANGES[] = { { 0x20, 0x7E }, { 0xA0, 0xFF } };
 
+    // The key of the blank a CJK character draws as until the CJK fonts load: no font's glyph, one em wide.
+    constexpr std::uint32_t PLACEHOLDER_KEY = 0xFFFFFFFF;
+
+    // Changes as the glyphs text is laid out with change under it: the CJK fonts loading, or reordered for a language.
+    std::atomic<std::uint32_t> g_fontVersion = 0;
+
     /**
      * One font file the glyphs come from, with its scale: font units to capital heights, and to atlas
-     * texels. A character comes from the first face that has it.
+     * texels. A character comes from the first face that has it: the main font, then the CJK fonts.
      */
     struct Face
     {
@@ -103,6 +112,9 @@ namespace
     struct Raster
     {
         std::uint32_t key = 0;
+
+        // the CJK fonts' order it was drawn in, as a key of a CJK font names another glyph once they are reordered
+        std::uint32_t cjkOrder = 0;
         std::vector<std::uint8_t> texels;
         int width = 0;
         int height = 0;
@@ -116,6 +128,20 @@ namespace
     std::uint32_t glyphKey(const std::uint32_t face, const int index)
     {
         return face << 24 | static_cast<std::uint32_t>(index);
+    }
+
+    bool isCjkFontKey(const std::uint32_t key)
+    {
+        return key != PLACEHOLDER_KEY && key >> 24 != 0;
+    }
+
+    /**
+     * Whether a character the main font lacks is one the CJK fonts are loaded for: a Chinese, Japanese or Korean
+     * letter, or CJK punctuation or a full-width form.
+     */
+    bool wantsCjkFont(const char32_t c)
+    {
+        return f4cf::common::isCjk(c) || f4cf::common::breaksBetweenCharacters(c);
     }
 
     /**
@@ -172,6 +198,10 @@ namespace
      * is skipped and shows a frame or two later. One mutex guards it all; the worker draws outside it,
      * as stb_truetype only reads the font. Never destroyed, and its worker detached, so nothing waits on
      * a thread as the process exits.
+     *
+     * A CJK character the main font lacks is a blank one em wide until the CJK fonts load (CjkFonts), which it
+     * starts, or at once where the text's language is CJK; then the fonts join after the main one, and text is laid
+     * out again (textFontVersion). A new language reorders them, and the glyphs of the CJK fonts are read again.
      */
     class GlyphCache
     {
@@ -205,6 +235,7 @@ namespace
             }
 
             std::scoped_lock lock(_mutex);
+            syncCjkFonts();
             float pen = 0.0f;
             std::optional<std::uint32_t> previous;
             std::size_t pos = 0;
@@ -282,10 +313,17 @@ namespace
             }
             face.heightsPerUnit = 1.0f / static_cast<float>(capTop);
             face.texelsPerUnit = CAP_HEIGHT_TEXELS / static_cast<float>(capTop);
+            _emHeights = face.heightsPerUnit / stbtt_ScaleForMappingEmToPixels(&face.info, 1.0f);
             _faces.push_back(face);
             _loaded = true;
 
+            // where the text's language is CJK, the CJK fonts are loaded now rather than at the first character
+            if (auto& cjk = f4cf::render::internal::CjkFonts::get(); cjk.languageIsCjk()) {
+                cjk.requestLoad();
+            }
+
             std::scoped_lock lock(_mutex);
+            _glyphs.emplace(PLACEHOLDER_KEY, Glyph{ .advance = _emHeights });
             for (const auto [first, last] : DESCENT_RANGES) {
                 for (char32_t codepoint = first; codepoint <= last; ++codepoint) {
                     keyOf(codepoint);
@@ -300,7 +338,9 @@ namespace
 
         /**
          * The glyph a character draws with, its metrics read the first time: from the first face that
-         * has it, a control character as a space, and one no face has as '?'.
+         * has it, a control character as a space, and one no face has as '?'. A CJK character no face has
+         * while the CJK fonts aren't in starts their load and is a blank meanwhile, which isn't kept, so the
+         * character is looked up again once they are.
          */
         std::uint32_t keyOf(const char32_t codepoint)
         {
@@ -316,6 +356,10 @@ namespace
                 faceIndex = i;
             }
             if (index == 0) {
+                if (!_cjkFontsIn && !_readingDescent && wantsCjkFont(wanted)) {
+                    f4cf::render::internal::CjkFonts::get().requestLoad();
+                    return PLACEHOLDER_KEY;
+                }
                 faceIndex = 0;
                 index = stbtt_FindGlyphIndex(&_faces[0].info, '?');
             }
@@ -356,11 +400,12 @@ namespace
 
         /**
          * The extra advance between two glyphs, looked up once per pair, since a lookup through the
-         * font's GPOS table is too slow to repeat per character per frame. Glyphs of two faces have none.
+         * font's GPOS table is too slow to repeat per character per frame. Glyphs of two faces have none,
+         * and neither have the CJK fonts' glyphs: theirs is almost always none, and every new pair would be kept.
          */
         float kerning(const std::uint32_t left, const std::uint32_t right)
         {
-            if (left >> 24 != right >> 24) {
+            if (left >> 24 != right >> 24 || left >> 24 != 0) {
                 return 0.0f;
             }
             const std::uint64_t pair = static_cast<std::uint64_t>(left) << 32 | right;
@@ -382,6 +427,51 @@ namespace
         }
 
         /**
+         * Takes the CJK fonts in after the main one once they are loaded, and again in a new order when the text's
+         * language reorders them: the glyphs of the CJK fonts, and the blanks, are dropped and looked up again, and
+         * text is laid out again. Where the new language is CJK, starts their load. Under the lock.
+         */
+        void syncCjkFonts()
+        {
+            auto& cjk = f4cf::render::internal::CjkFonts::get();
+            const auto generation = cjk.generation();
+            if (generation == _cjkGeneration) {
+                return;
+            }
+            _cjkGeneration = generation;
+            if (cjk.languageIsCjk()) {
+                cjk.requestLoad();
+            }
+            if (!cjk.ready()) {
+                return;
+            }
+
+            _faces.resize(1);
+            std::erase_if(_keys, [](const auto& entry) {
+                return entry.second == PLACEHOLDER_KEY || isCjkFontKey(entry.second);
+            });
+            std::erase_if(_glyphs, [](const auto& entry) {
+                return isCjkFontKey(entry.first);
+            });
+            std::erase_if(_queue, isCjkFontKey);
+            ++_cjkOrder;
+
+            for (const auto& file : cjk.fonts(false)) {
+                Face face;
+                if (!stbtt_InitFont(&face.info, file.bytes.data(), static_cast<int>(file.tables.faceOffset))) {
+                    logger::warn("Text font: the CJK font '{}' failed to load; skipped", file.name);
+                    continue;
+                }
+                // the same em as the main font's, so the ideographs are as large beside its letters as their designers meant
+                face.heightsPerUnit = _emHeights / static_cast<float>(file.tables.unitsPerEm);
+                face.texelsPerUnit = face.heightsPerUnit * CAP_HEIGHT_TEXELS;
+                _faces.push_back(face);
+            }
+            _cjkFontsIn = true;
+            g_fontVersion.fetch_add(1, std::memory_order_acq_rel);
+        }
+
+        /**
          * The worker: draws the distance field of each glyph asked for, outside the lock, and leaves it
          * for the render thread to pack.
          */
@@ -395,10 +485,11 @@ namespace
                 const std::uint32_t key = _queue.front();
                 _queue.pop_front();
                 _drawing = true;
-                const Face& face = _faces[key >> 24];
+                // a copy, as the CJK fonts may be reordered while it draws; the font's bytes live for the process
+                const Face face = _faces[key >> 24];
+                Raster raster{ .key = key, .cjkOrder = _cjkOrder };
                 lock.unlock();
 
-                Raster raster{ .key = key };
                 unsigned char* texels = stbtt_GetGlyphSDF(&face.info,
                     face.texelsPerUnit,
                     static_cast<int>(key & 0xFFFFFF),
@@ -425,11 +516,16 @@ namespace
 
         /**
          * Pack one drawn glyph into the atlas, starting the atlas over when it is full. A glyph with no
-         * distance field, or one larger than the atlas, is left without ink.
+         * distance field, or one larger than the atlas, is left without ink. A CJK font's glyph drawn before the
+         * fonts were reordered is dropped, as its key now names another.
          */
         void place(Raster&& raster)
         {
-            Glyph& glyph = _glyphs.at(raster.key);
+            const auto found = _glyphs.find(raster.key);
+            if (found == _glyphs.end() || (isCjkFontKey(raster.key) && raster.cjkOrder != _cjkOrder)) {
+                return;
+            }
+            Glyph& glyph = found->second;
             if (raster.texels.empty()) {
                 glyph.hasInk = false;
                 return;
@@ -497,9 +593,18 @@ namespace
                 .texels = std::vector<std::uint8_t>(static_cast<std::size_t>(SOLID_BLOCK_TEXELS) * SOLID_BLOCK_TEXELS, std::uint8_t{ 255 }) });
         }
 
+        // the main font, then the CJK fonts once they are in
         std::vector<Face> _faces;
         bool _loaded = false;
         float _descent = 0.0f;
+
+        // the main font's em in capital heights, which the CJK fonts are scaled to and a blank is wide
+        float _emHeights = 0.0f;
+
+        // the CJK fonts' generation taken in, whether they are, and how many times they were (re)ordered
+        std::optional<std::uint32_t> _cjkGeneration;
+        bool _cjkFontsIn = false;
+        std::uint32_t _cjkOrder = 0;
 
         // while DESCENT_RANGES is read, whose deepest descender is the font's descent
         bool _readingDescent = true;
@@ -568,6 +673,15 @@ namespace f4cf::render
     float textDescent(const float textHeight)
     {
         return GlyphCache::get().descent() * textHeight;
+    }
+
+    /**
+     * Changes whenever the glyphs text measures with change under it: when the CJK fonts load, so a CJK character's
+     * blank becomes its glyph, and when a new language reorders them. A layout kept across frames is redone on a change.
+     */
+    std::uint32_t textFontVersion()
+    {
+        return g_fontVersion.load(std::memory_order_acquire);
     }
 
     TextRunMetrics measureTextRun(const std::string_view text, const float textHeight)

@@ -619,7 +619,8 @@ namespace f4cf::vrui
      * The callback runs every frame, but it usually produces the same rows as last frame, so only what
      * affects the layout is compared - texts, spans and heights - and the layout is redone only when one
      * differs, or the width, text height, tab width or image scale does, or an image laid out without its
-     * size has loaded. The rows are taken either way, so a colour or decoration change still reaches the draw.
+     * size has loaded, or the font's glyphs changed (render::textFontVersion). The rows are taken either
+     * way, so a colour or decoration change still reaches the draw.
      *
      * An image reaching above the first line's capitals or below the last line's descenders makes the
      * block that much taller.
@@ -636,7 +637,7 @@ namespace f4cf::vrui
         std::swap(_rows, _scratchRows);
 
         if (layoutChanged || !_linesValid || availableWidth != _linesWrapWidth || _textHeightUnits != _linesTextHeight || _tabWidthUnits != _linesTabWidth ||
-            _imageScale != _linesImageScale || awaitedImageLoaded()) {
+            _imageScale != _linesImageScale || render::textFontVersion() != _linesFontVersion || awaitedImageLoaded()) {
             wrapRows(availableWidth);
         }
 
@@ -669,6 +670,7 @@ namespace f4cf::vrui
         _linesTextHeight = _textHeightUnits;
         _linesTabWidth = _tabWidthUnits;
         _linesImageScale = _imageScale;
+        _linesFontVersion = render::textFontVersion();
         _linesValid = true;
 
         // the images are gathered afresh, reusing the textures the last layout held

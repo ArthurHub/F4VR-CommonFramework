@@ -1,10 +1,16 @@
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_floating_point.hpp>
 
+#include <chrono>
+#include <cstdlib>
+#include <filesystem>
+#include <thread>
 #include <vector>
 
 #include <d3d11.h>
 #include <wrl/client.h>
 
+#include "core/render/CjkFonts.h"
 #include "core/render/TextFont.h"
 
 using namespace f4cf;
@@ -25,6 +31,24 @@ namespace
         std::vector<render::internal::GlyphQuad> quads;
         render::internal::layoutText(text, 1000.0f, quads);
         return quads;
+    }
+
+    bool windowsHasCjkFonts()
+    {
+        const char* windows = std::getenv("WINDIR");
+        return windows && std::filesystem::exists(std::filesystem::path(windows) / "Fonts" / "msyh.ttc");
+    }
+
+    /**
+     * Waits for the CJK fonts the pool loads, a few seconds at most.
+     */
+    bool waitForCjkFonts()
+    {
+        const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+        while (!render::internal::CjkFonts::get().ready() && std::chrono::steady_clock::now() < until) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+        return render::internal::CjkFonts::get().ready();
     }
 }
 
@@ -50,7 +74,7 @@ TEST_CASE("TextFont: Cyrillic and Polish letters are the font's own, and a chara
 
     CHECK(render::measureText("\xD0\x96", 1.0f) != question); // Ж
     CHECK(render::measureText("\xC5\x81", 1.0f) != question); // Ł
-    CHECK(render::measureText("\xE4\xB8\xAD", 1.0f) == question); // 中, in no face yet
+    CHECK(render::measureText("\xE0\xB8\x81", 1.0f) == question); // Thai ก, in no face
     CHECK(render::measureText("HH", 1.0f) > render::measureText("H", 1.0f));
 }
 
@@ -96,4 +120,43 @@ TEST_CASE("TextFont: the atlas's texel format lets the GPU generate its mips, as
     REQUIRE(SUCCEEDED(device->CheckFormatSupport(DXGI_FORMAT_R8_UNORM, &support)));
     CHECK((support & D3D11_FORMAT_SUPPORT_MIP_AUTOGEN) != 0);
     CHECK((support & D3D11_FORMAT_SUPPORT_RENDER_TARGET) != 0);
+}
+
+TEST_CASE("TextFont: a CJK character is a blank one em wide until the CJK fonts load, then their glyph, as wide")
+{
+    if (!windowsHasCjkFonts()) {
+        SKIP("this Windows has no Microsoft YaHei");
+    }
+    using Catch::Matchers::WithinAbs;
+
+    const auto version = render::textFontVersion();
+    const auto blank = render::measureTextRun("\xE8\xAE\xBE", 1.0f); // 设
+    CHECK_FALSE(blank.hasInk);
+    // Roboto's em is 2048 of its units, and its capitals 1456
+    CHECK_THAT(blank.advance, WithinAbs(2048.0 / 1456.0, 0.01));
+
+    REQUIRE(waitForCjkFonts());
+    const auto glyph = render::measureTextRun("\xE8\xAE\xBE", 1.0f);
+    CHECK(glyph.hasInk);
+    CHECK_THAT(glyph.advance, WithinAbs(blank.advance, 0.01));
+    CHECK(render::textFontVersion() != version);
+
+    // drawn from the atlas, beside a letter of the main font
+    CHECK(laidOut("A\xE8\xAE\xBE").size() == 2);
+}
+
+TEST_CASE("TextFont: a new language reorders the CJK fonts, and their glyphs are read again")
+{
+    if (!windowsHasCjkFonts()) {
+        SKIP("this Windows has no Microsoft YaHei");
+    }
+
+    render::measureText("\xE8\xAE\xBE", 1.0f);
+    REQUIRE(waitForCjkFonts());
+    CHECK(laidOut("\xE7\x9B\xB4").size() == 1); // 直, whose shape differs by language
+
+    const auto version = render::textFontVersion();
+    render::internal::CjkFonts::get().setLanguage("ja");
+    CHECK(laidOut("\xE7\x9B\xB4").size() == 1);
+    CHECK(render::textFontVersion() != version);
 }
