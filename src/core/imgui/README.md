@@ -478,6 +478,14 @@ A mod's faces are `<ModName>-Bold.ttf` and `<ModName>-Italic.ttf` beside its fon
 ([`TextFont.h`](../render/TextFont.h)); one it doesn't ship is Roboto Black or Roboto Medium Italic.
 Faces share a baseline only when their vertical metrics match, as one family's do.
 
+**CJK** comes from Windows' fonts, as the overlay text's does ([render README](../render/README.md#text)): each face
+takes Yu Gothic, Microsoft YaHei, Microsoft JhengHei and Malgun Gothic after its own font, in the order the language of
+the mod's texts gives, scaled to its em. The bold face takes their bold files; the italic face their regular ones,
+upright, as CJK has no italics. Nothing of them loads for text with no CJK: the first CJK character drawn loads them on
+Windows' thread pool and is a blank one em wide meanwhile, and they are merged into the faces between frames once in,
+which draws the faces' glyphs again once. Where the language is CJK they load as the canvas font does. A character
+above U+FFFF, as a rare Extension B ideograph, doesn't draw: ImGui is built with 16-bit characters.
+
 ## How it is drawn
 
 ```

@@ -433,6 +433,8 @@ namespace f4cf::imgui::internal
             if (mainContext) {
                 // the theme's style before the frame begins, as ImGui reads its font size then
                 controls::get().updateImGuiStyle();
+                // the CJK fonts the faces take in once loaded, while neither context is in a frame
+                updateCanvasCjkFonts();
                 ImGui_ImplDX11_NewFrame();
             }
             ImGui::NewFrame();

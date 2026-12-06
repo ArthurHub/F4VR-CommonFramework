@@ -19,8 +19,8 @@ namespace f4cf::render
      * TrueType, or OpenType of TrueType outlines: the overlay text draws CFF outlines wrong. It is mapped
      * once, the first time any text needs the font, so replacing it takes a restart. A file that will not
      * load, or has no 'H' to size capitals by, is logged and the embedded Roboto Medium used instead.
-     * The overlay text takes a CJK character the font lacks from Windows' CJK fonts, so a font of the mod's
-     * own with CJK glyphs beats them; any other character it lacks draws as '?'. The parser
+     * Both take a CJK character the font lacks from Windows' CJK fonts, so a font of the mod's own with
+     * CJK glyphs beats them; any other character it lacks draws as '?'. The parser
      * does not bounds-check the file, so a damaged one can crash the game rather than be rejected.
      */
     inline constexpr std::string_view CUSTOM_TEXT_FONT_PATH = "Data\\Interface\\{0}\\{0}.ttf";

@@ -23,4 +23,5 @@ namespace f4cf::imgui
 namespace f4cf::imgui::internal
 {
     ImFont* loadCanvasFont(float sizePixels);
+    void updateCanvasCjkFonts();
 }

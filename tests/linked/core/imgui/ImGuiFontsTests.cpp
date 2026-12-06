@@ -2,11 +2,17 @@
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
 #include <cfloat>
+#include <chrono>
+#include <cstdlib>
+#include <filesystem>
+#include <string_view>
+#include <thread>
 
 #include <imgui.h>
 
 #include "core/common/CommonUtils.h"
 #include "core/imgui/ImGuiFonts.h"
+#include "core/render/CjkFonts.h"
 
 using namespace f4cf;
 using Catch::Matchers::WithinAbs;
@@ -34,6 +40,33 @@ namespace
             ImGui::DestroyContext();
         }
     };
+
+    bool windowsHasCjkFonts()
+    {
+        const char* windows = std::getenv("WINDIR");
+        return windows && std::filesystem::exists(std::filesystem::path(windows) / "Fonts" / "msyh.ttc");
+    }
+
+    /**
+     * Loads the CJK fonts on the pool and waits for them, a few seconds at most, then takes them into the faces, as the layer does
+     * before a frame.
+     */
+    bool loadCjkFonts()
+    {
+        render::internal::CjkFonts::get().requestLoad();
+        const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+        while (!render::internal::CjkFonts::get().ready() && std::chrono::steady_clock::now() < until) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+        imgui::internal::updateCanvasCjkFonts();
+        return render::internal::CjkFonts::get().ready();
+    }
+
+    // the names of a face's sources: its own font, the CJK trigger, then the CJK fonts
+    std::string_view sourceName(ImFont* font, const int index)
+    {
+        return index < font->Sources.Size ? std::string_view(font->Sources[index]->Name) : std::string_view();
+    }
 
     float widthOf(ImFont* font, const char* text)
     {
@@ -77,4 +110,64 @@ TEST_CASE("ImGui fonts: a word in bold or italic is as large as the words around
         CHECK_THAT(capital->Y0, WithinAbs(regularCapital.Y0, 1.0));
         CHECK_THAT(capital->Y1, WithinAbs(regularCapital.Y1, 1.0));
     }
+}
+
+TEST_CASE("ImGui fonts: a CJK character is a blank one em wide until the CJK fonts load, then their glyph, as wide")
+{
+    if (!windowsHasCjkFonts()) {
+        SKIP("this Windows has no Microsoft YaHei");
+    }
+    const TestFonts fonts;
+    ImFont* regular = imgui::canvasFont(imgui::FontStyle::Regular);
+    // Roboto's em is 2048 of the 2400 units from its ascent to its descent, which ImGui sizes it by
+    const float em = FONT_SIZE * 2048.0f / 2400.0f;
+
+    const ImFontGlyph* blank = regular->GetFontBaked(FONT_SIZE)->FindGlyph(U'设'); // 设
+    REQUIRE(blank);
+    CHECK_FALSE(blank->Visible);
+    CHECK_THAT(blank->AdvanceX, WithinAbs(em, 0.01));
+
+    REQUIRE(loadCjkFonts());
+    CHECK(regular->Sources.Size == 6);
+    const ImFontGlyph* glyph = regular->GetFontBaked(FONT_SIZE)->FindGlyph(U'设');
+    REQUIRE(glyph);
+    CHECK(glyph->Visible);
+    CHECK_THAT(glyph->AdvanceX, WithinAbs(em, 0.5));
+    // a letter of the face's own font is still its own
+    CHECK(regular->GetFontBaked(FONT_SIZE)->FindGlyph('H')->SourceIdx == 0);
+}
+
+TEST_CASE("ImGui fonts: the bold face takes the CJK fonts' bold files, and the italic face their regular ones")
+{
+    if (!windowsHasCjkFonts()) {
+        SKIP("this Windows has no Microsoft YaHei");
+    }
+    const TestFonts fonts;
+    render::internal::CjkFonts::get().setLanguage("en");
+    REQUIRE(loadCjkFonts());
+
+    CHECK(sourceName(imgui::canvasFont(imgui::FontStyle::Regular), 2) == "msyh.ttc");
+    CHECK(sourceName(imgui::canvasFont(imgui::FontStyle::Bold), 2) == "msyhbd.ttc");
+    CHECK(sourceName(imgui::canvasFont(imgui::FontStyle::Italic), 2) == "msyh.ttc");
+}
+
+TEST_CASE("ImGui fonts: a new language reorders the CJK fonts of every face")
+{
+    if (!windowsHasCjkFonts()) {
+        SKIP("this Windows has no Microsoft YaHei");
+    }
+    const TestFonts fonts;
+    render::internal::CjkFonts::get().setLanguage("en");
+    REQUIRE(loadCjkFonts());
+    ImFont* regular = imgui::canvasFont(imgui::FontStyle::Regular);
+    CHECK(sourceName(regular, 2) == "msyh.ttc");
+
+    render::internal::CjkFonts::get().setLanguage("ja");
+    imgui::internal::updateCanvasCjkFonts();
+    CHECK(regular->Sources.Size == 6);
+    CHECK(sourceName(regular, 2) == "YuGothM.ttc");
+    CHECK(sourceName(imgui::canvasFont(imgui::FontStyle::Bold), 2) == "YuGothB.ttc");
+    const ImFontGlyph* glyph = regular->GetFontBaked(FONT_SIZE)->FindGlyph(U'直'); // 直
+    REQUIRE(glyph);
+    CHECK(glyph->Visible);
 }
