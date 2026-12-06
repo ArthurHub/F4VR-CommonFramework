@@ -51,6 +51,9 @@ namespace
 
         // the mark it is, with no text
         Mark mark = Mark::None;
+
+        // whether it starts a line of its own, after a line break of the text
+        bool lineBreak = false;
     };
 
     float widthOf(const std::string_view text, const Look& look)
@@ -69,14 +72,33 @@ namespace
 
     /**
      * Adds the words of a text in one look to those of its line: the pieces a line may break after
-     * (common::nextLineBreak), so a Chinese or Japanese character is a word of its own.
+     * (common::nextLineBreak), so a Chinese or Japanese character is a word of its own. A line break of the text, '\n'
+     * or "\r\n", starts the word after it on a line of its own, and an empty line is an empty word, which keeps its height.
      */
     void addWords(const std::string_view text, const Look& look, std::vector<Word>& words)
     {
-        for (std::size_t start = 0; start < text.size();) {
-            const auto end = f4cf::common::nextLineBreak(text, start);
-            words.push_back(wordOf(text.substr(start, end - start), look));
-            start = end;
+        for (std::size_t lineStart = 0;;) {
+            const auto lineEnd = (std::min)(text.find('\n', lineStart), text.size());
+            auto line = text.substr(lineStart, lineEnd - lineStart);
+            if (line.ends_with('\r')) {
+                line.remove_suffix(1);
+            }
+            const auto first = words.size();
+            for (std::size_t start = 0; start < line.size();) {
+                const auto end = f4cf::common::nextLineBreak(line, start);
+                words.push_back(wordOf(line.substr(start, end - start), look));
+                start = end;
+            }
+            if (words.size() == first && (lineStart > 0 || lineEnd < text.size())) {
+                words.push_back({ .text = line, .look = look });
+            }
+            if (lineStart > 0) {
+                words[first].lineBreak = true;
+            }
+            if (lineEnd == text.size()) {
+                return;
+            }
+            lineStart = lineEnd + 1;
         }
     }
 
@@ -107,6 +129,7 @@ namespace
                     end = next;
                 }
                 fitted.push_back(wordOf(word.text.substr(start, end - start), word.look));
+                fitted.back().lineBreak = word.lineBreak && start == 0;
                 start = end;
             }
         }
@@ -135,15 +158,15 @@ namespace
     }
 
     /**
-     * Where the lines of words start when they are wrapped in a width: the place of the first word of each. A word that
-     * is wider than the width is a line by itself.
+     * Where the lines of words start when they are wrapped in a width: the place of the first word of each. A word after
+     * a line break of the text starts a line, and a word that is wider than the width is a line by itself.
      */
     std::vector<std::size_t> wrapWords(const std::span<const Word> words, const float width)
     {
         std::vector<std::size_t> starts;
         float lineWidth = 0.0f;
         for (std::size_t i = 0; i < words.size(); ++i) {
-            if (i == 0 || lineWidth + words[i].inkWidth > width) {
+            if (i == 0 || words[i].lineBreak || lineWidth + words[i].inkWidth > width) {
                 starts.push_back(i);
                 lineWidth = 0.0f;
             }
@@ -184,7 +207,9 @@ namespace
                 continue;
             }
             const ImVec2 at(std::floor(x), std::floor(pos.y + height - look.fontSize));
-            drawList->AddText(look.font, look.fontSize, at, look.color, word.text.data(), word.text.data() + word.text.size());
+            if (!word.text.empty()) {
+                drawList->AddText(look.font, look.fontSize, at, look.color, word.text.data(), word.text.data() + word.text.size());
+            }
             if (look.underline) {
                 // to where the next word starts before it is set on a whole pixel, so the lines of two words meet
                 const float end = x + (&word == &words.back() ? word.inkWidth : word.width);

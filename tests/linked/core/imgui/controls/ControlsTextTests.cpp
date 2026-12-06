@@ -131,3 +131,23 @@ TEST_CASE("Controls text: a Korean word wider than the width is cut between its 
     REQUIRE(letter > 0.0f);
     CHECK(countTextLines(pieces, letter * 3.0f + 0.5f) == 3);
 }
+
+TEST_CASE("Controls text: a line break of the text starts a line, and an empty line keeps its height")
+{
+    const TestFrame frame;
+    const float wide = textWidth("alpha beta gamma") * 2.0f;
+    const std::array twoLines{ TextPiece{ .text = "alpha\nbeta", .color = IM_COL32_WHITE } };
+    CHECK(countTextLines(twoLines, wide) == 2);
+    const std::array windowsEnding{ TextPiece{ .text = "alpha\r\nbeta", .color = IM_COL32_WHITE } };
+    CHECK(countTextLines(windowsEnding, wide) == 2);
+    const std::array blankLine{ TextPiece{ .text = "alpha\n\nbeta", .color = IM_COL32_WHITE } };
+    CHECK(countTextLines(blankLine, wide) == 3);
+    const std::array leading{ TextPiece{ .text = "\nalpha", .color = IM_COL32_WHITE } };
+    CHECK(countTextLines(leading, wide) == 2);
+    // a piece after another goes on with its line
+    const std::array pieces{ TextPiece{ .text = "alpha ", .color = IM_COL32_WHITE }, TextPiece{ .text = "beta\ngamma", .color = IM_COL32_WHITE } };
+    CHECK(countTextLines(pieces, wide) == 2);
+
+    const float height = drawWrappedText(blankLine, TextAlign::Left, ImVec2(0.0f, 0.0f), wide);
+    CHECK_THAT(height, WithinAbs(FONT_SIZE * 3.0f, 0.5));
+}
