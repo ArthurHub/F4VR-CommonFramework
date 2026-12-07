@@ -70,6 +70,13 @@ change there reaches every mod.
   not a struct of statics; names are camelCase; a string parameter that is only read is `std::string_view`, and
   `const std::string&` where it is kept or handed to a C API; a getter matches its class's neighbors (`getX()` or
   `x()`); a `bool` parameter every caller passes the same way gets that as its default.
+- **The framework does the work:** where the framework can drive a feature itself, a mod implements no interface
+  and makes no per-frame call for it (`ModBase` calls the UI manager's frame update), with a way out only for a mod
+  that really differs (FRIK calls the UI update mid-frame). A setting that doesn't differ per element goes once on
+  the subsystem's manager, not on each element. It is still the smallest version that works.
+- **Controls:** the framework has basic and layout controls (`imgui::controls`); an editor that knows a mod's
+  setting (a color, a binding, a transform) stays in the mod, and a new kind of control (toasts, tables, tabs)
+  waits for a mod that needs it.
 
 ## Docs
 
