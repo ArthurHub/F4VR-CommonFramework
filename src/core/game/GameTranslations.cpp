@@ -2,6 +2,25 @@
 
 #include "GameUtils.h"
 
+namespace
+{
+    /**
+     * A translation table string as UTF-8, by the width its pool entry has: a plugin can add a narrow string to the
+     * table (Fallout 4 Cheat Menu's keys are), which is read as the UTF-8 it was written in, not as UTF-16.
+     */
+    std::optional<std::string> toUtf8(const RE::BSFixedStringWCS& a_string)
+    {
+        const auto entry = a_string.entry() ? a_string.entry()->leaf() : nullptr;
+        if (!entry) {
+            return std::string();
+        }
+        if (entry->wide()) {
+            return F4SE::stl::utf16_to_utf8({ entry->u16(), entry->length() });
+        }
+        return std::string(entry->u8(), entry->length());
+    }
+}
+
 namespace f4cf::game
 {
     /**
@@ -21,8 +40,8 @@ namespace f4cf::game
         }
 
         for (const auto& entry : static_cast<RE::BSScaleformTranslator*>(state)->translator.translationMap) {
-            auto token = F4SE::stl::utf16_to_utf8(entry.first);
-            auto text = F4SE::stl::utf16_to_utf8(entry.second);
+            auto token = toUtf8(entry.first);
+            auto text = toUtf8(entry.second);
             if (token && text) {
                 translations.add(std::move(*token), std::move(*text));
             }
