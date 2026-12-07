@@ -3,17 +3,15 @@
 #include <DirectXMath.h>
 #include <algorithm>
 #include <array>
-#include <chrono>
 #include <cmath>
 #include <cstddef>
-#include <format>
+#include <cstdint>
 #include <limits>
 #include <mutex>
 #include <string>
 #include <vector>
 
 #include <d3d11.h>
-#include <d3dcompiler.h>
 
 #include "core/render/TextFont.h"
 
@@ -25,6 +23,17 @@
 // onto the submitted stereo target is this file's.
 namespace f4cf::render
 {
+    namespace internal
+    {
+        // the shaders' bytecode, compiled from shaders/*.hlsl at build time (cmake/shaders.cmake)
+        extern const std::uint8_t PRIMITIVE_DRAW_VS[];
+        extern const std::size_t PRIMITIVE_DRAW_VS_SIZE;
+        extern const std::uint8_t PRIMITIVE_DRAW_TEXT_VS[];
+        extern const std::size_t PRIMITIVE_DRAW_TEXT_VS_SIZE;
+        extern const std::uint8_t PRIMITIVE_DRAW_PS[];
+        extern const std::size_t PRIMITIVE_DRAW_PS_SIZE;
+    }
+
     namespace
     {
         /**
@@ -128,135 +137,6 @@ namespace f4cf::render
             return Vertex{ p.x, p.y, p.z, s_solidU, s_solidV, color };
         }
 
-        // Stereo-instancing vertex shader: FO4VR renders both eyes into one double-wide target, so
-        // each primitive is drawn instanced x2 and the VS picks the eye matrix by SV_InstanceID,
-        // then packs X into the correct half with a clip/cull split. ROCK DebugBodyOverlay.cpp:239-280.
-        const char* K_VERTEX_SHADER_SOURCE = R"(
-struct VS_INPUT {
-    float3 vPos : POS;
-    float2 vUV : TEXCOORD0;
-    float4 vColor : COLOR0;
-    uint instanceId : SV_InstanceID;
-};
-
-struct VS_OUTPUT {
-    float4 vPos : SV_POSITION;
-    float4 vColor : COLOR0;
-    float2 vUV : TEXCOORD0;
-    float clipDistance : SV_ClipDistance0;
-    float cullDistance : SV_CullDistance0;
-};
-
-cbuffer Camera : register(b0) {
-    column_major float4x4 matProjView[2];
-    float4 posAdjust[2];
-};
-
-cbuffer Model : register(b1) {
-    row_major float4x4 matModel;
-    float4 params;
-};
-
-VS_OUTPUT main(VS_INPUT input) {
-    const float4 eyeClipEdge[2] = { { -1, 0, 0, 1 }, { 1, 0, 0, 1 } };
-    const float eyeOffsetScale[2] = { -0.5, 0.5 };
-
-    float4 pos = float4(input.vPos.xyz, 1.0f);
-    pos = mul(pos, matModel);
-    pos.xyz -= posAdjust[input.instanceId].xyz;
-    pos = mul(matProjView[input.instanceId], pos);
-
-    VS_OUTPUT output;
-    output.vColor = input.vColor;
-    output.vUV = input.vUV;
-    output.clipDistance = dot(pos, eyeClipEdge[input.instanceId]);
-    output.cullDistance = output.clipDistance;
-    output.vPos = pos;
-    output.vPos.x *= 0.5;
-    output.vPos.x += eyeOffsetScale[input.instanceId] * output.vPos.w;
-    return output;
-}
-)";
-
-        // Screen-space text vertex shader: quads already in clip space. ROCK DebugBodyOverlay.cpp:282-303.
-        const char* K_SCREEN_TEXT_VERTEX_SHADER_SOURCE = R"(
-struct VS_INPUT {
-    float3 vPos : POS;
-    float2 vUV : TEXCOORD0;
-    float4 vColor : COLOR0;
-};
-
-struct VS_OUTPUT {
-    float4 vPos : SV_POSITION;
-    float4 vColor : COLOR0;
-    float2 vUV : TEXCOORD0;
-};
-
-VS_OUTPUT main(VS_INPUT input) {
-    VS_OUTPUT output;
-    output.vPos = float4(input.vPos.xy, 0.0f, 1.0f);
-    output.vColor = input.vColor;
-    output.vUV = input.vUV;
-    return output;
-}
-)";
-
-        // Pixel shader shared by every pipeline, switched per draw by the shade mode in Model.params.x.
-        //
-        // Distance field (0) - text, and lines and fills through the atlas's solid block: the sampled
-        // distance to the glyph's outline is converted from atlas texels to screen pixels through the
-        // uv derivatives, and the pixel is covered by however much of it lies inside - one pixel of
-        // antialiasing at any size, distance or angle. Solid geometry samples far inside a shape, so
-        // it comes out opaque. SDF_ON_EDGE and SDF_DISTANCE_SCALE are defined at compile time, from
-        // TextFont.h.
-        //
-        // Image (1, or 2 for a view that decodes sRGB): the sample is the colour, times the tint. The
-        // target is not sRGB-encoded, so a view that linearized its sample is encoded back, or the
-        // image would come out darker than the file.
-        //
-        // Both results are computed and one selected, rather than branched between, so the
-        // derivatives the distance field takes never sit inside flow control.
-        const char* K_PIXEL_SHADER_SOURCE = R"(
-Texture2D shaderTexture : register(t0);
-SamplerState textureSampler : register(s0);
-
-cbuffer Model : register(b1) {
-    row_major float4x4 matModel;
-    float4 params;
-};
-
-struct PS_INPUT {
-    float4 pos : SV_POSITION;
-    float4 color : COLOR0;
-    float2 uv : TEXCOORD0;
-};
-
-float3 linearToSrgb(float3 value) {
-    value = saturate(value);
-    return value <= 0.0031308 ? value * 12.92 : 1.055 * pow(max(value, 1.0e-6), 1.0 / 2.4) - 0.055;
-}
-
-float4 main(PS_INPUT input) : SV_Target {
-    float4 texel = shaderTexture.Sample(textureSampler, input.uv);
-
-    float textureWidth;
-    float textureHeight;
-    shaderTexture.GetDimensions(textureWidth, textureHeight);
-    float2 texelsAlongX = ddx(input.uv) * float2(textureWidth, textureHeight);
-    float2 texelsAlongY = ddy(input.uv) * float2(textureWidth, textureHeight);
-    float texelsPerPixel = sqrt(0.5 * (dot(texelsAlongX, texelsAlongX) + dot(texelsAlongY, texelsAlongY)));
-
-    float texelsInside = (texel.r * 255.0 - SDF_ON_EDGE) / SDF_DISTANCE_SCALE;
-    float coverage = saturate(texelsInside / max(texelsPerPixel, 1.0e-4) + 0.5);
-    float4 glyph = float4(input.color.rgb, input.color.a * coverage);
-
-    float3 imageRgb = params.x > 1.5 ? linearToSrgb(texel.rgb) : texel.rgb;
-    float4 image = float4(imageRgb, texel.a) * input.color;
-
-    return params.x > 0.5 ? image : glyph;
-}
-)";
-
         /**
          * Create the font atlas's texture, with a full mip chain the GPU generates, and the sampler that
          * reads it. It holds nothing yet: syncFontAtlas clears it and uploads glyphs as they are added.
@@ -327,37 +207,16 @@ float4 main(PS_INPUT input) : SV_Target {
         }
 
         /**
-         * Compile the three shaders and create the fixed pipeline objects shared by every instance
+         * Create the three shaders from their bytecode and the fixed pipeline objects shared by every instance
          * (constant buffer, dynamic vertex buffers, rasterizer/depth/blend states, font atlas). The
          * camera constants at b0 belong to the hook host. ROCK DebugBodyOverlay.cpp:1004-1140.
          */
         bool createSharedPipeline(ID3D11Device* device)
         {
-            ID3DBlob* vsBlob = nullptr;
-            ID3DBlob* psBlob = nullptr;
-            ID3DBlob* errorBlob = nullptr;
-            HRESULT hr = D3DCompile(K_VERTEX_SHADER_SOURCE,
-                std::strlen(K_VERTEX_SHADER_SOURCE),
-                "F4CFDebugDrawVS",
-                nullptr,
-                nullptr,
-                "main",
-                "vs_5_0",
-                D3DCOMPILE_ENABLE_STRICTNESS | D3DCOMPILE_PACK_MATRIX_COLUMN_MAJOR,
-                0,
-                &vsBlob,
-                &errorBlob);
+            using namespace internal;
+            HRESULT hr = device->CreateVertexShader(PRIMITIVE_DRAW_VS, PRIMITIVE_DRAW_VS_SIZE, nullptr, &s_vertexShader);
             if (FAILED(hr)) {
-                if (errorBlob) {
-                    logger::error("Vertex shader compile failed: {}", static_cast<const char*>(errorBlob->GetBufferPointer()));
-                    errorBlob->Release();
-                }
-                return false;
-            }
-
-            hr = device->CreateVertexShader(vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(), nullptr, &s_vertexShader);
-            if (FAILED(hr)) {
-                vsBlob->Release();
+                logger::error("Vertex shader creation failed: {:#x}", static_cast<std::uint32_t>(hr));
                 return false;
             }
 
@@ -366,63 +225,20 @@ float4 main(PS_INPUT input) : SV_Target {
                 { "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, u)), D3D11_INPUT_PER_VERTEX_DATA, 0 },
                 { "COLOR", 0, DXGI_FORMAT_R8G8B8A8_UNORM, 0, static_cast<UINT>(offsetof(Vertex, color)), D3D11_INPUT_PER_VERTEX_DATA, 0 },
             };
-            hr = device->CreateInputLayout(layoutDesc, static_cast<UINT>(std::size(layoutDesc)), vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(), &s_inputLayout);
-            vsBlob->Release();
+            hr = device->CreateInputLayout(layoutDesc, static_cast<UINT>(std::size(layoutDesc)), PRIMITIVE_DRAW_VS, PRIMITIVE_DRAW_VS_SIZE, &s_inputLayout);
             if (FAILED(hr)) {
                 return false;
             }
 
-            hr = D3DCompile(K_SCREEN_TEXT_VERTEX_SHADER_SOURCE,
-                std::strlen(K_SCREEN_TEXT_VERTEX_SHADER_SOURCE),
-                "F4CFDebugDrawTextVS",
-                nullptr,
-                nullptr,
-                "main",
-                "vs_5_0",
-                D3DCOMPILE_ENABLE_STRICTNESS | D3DCOMPILE_PACK_MATRIX_COLUMN_MAJOR,
-                0,
-                &vsBlob,
-                &errorBlob);
+            hr = device->CreateVertexShader(PRIMITIVE_DRAW_TEXT_VS, PRIMITIVE_DRAW_TEXT_VS_SIZE, nullptr, &s_screenTextVertexShader);
             if (FAILED(hr)) {
-                if (errorBlob) {
-                    logger::error("Text vertex shader compile failed: {}", static_cast<const char*>(errorBlob->GetBufferPointer()));
-                    errorBlob->Release();
-                }
+                logger::error("Text vertex shader creation failed: {:#x}", static_cast<std::uint32_t>(hr));
                 return false;
             }
 
-            hr = device->CreateVertexShader(vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(), nullptr, &s_screenTextVertexShader);
-            vsBlob->Release();
+            hr = device->CreatePixelShader(PRIMITIVE_DRAW_PS, PRIMITIVE_DRAW_PS_SIZE, nullptr, &s_pixelShader);
             if (FAILED(hr)) {
-                return false;
-            }
-
-            // the atlas's distance encoding, from the one place it is defined
-            const std::string onEdge = std::format("{:.6f}", internal::SDF_ON_EDGE);
-            const std::string distanceScale = std::format("{:.6f}", internal::SDF_DISTANCE_SCALE);
-            const D3D_SHADER_MACRO pixelDefines[] = { { "SDF_ON_EDGE", onEdge.c_str() }, { "SDF_DISTANCE_SCALE", distanceScale.c_str() }, { nullptr, nullptr } };
-            hr = D3DCompile(K_PIXEL_SHADER_SOURCE,
-                std::strlen(K_PIXEL_SHADER_SOURCE),
-                "F4CFDebugDrawPS",
-                pixelDefines,
-                nullptr,
-                "main",
-                "ps_5_0",
-                D3DCOMPILE_ENABLE_STRICTNESS | D3DCOMPILE_PACK_MATRIX_COLUMN_MAJOR,
-                0,
-                &psBlob,
-                &errorBlob);
-            if (FAILED(hr)) {
-                if (errorBlob) {
-                    logger::error("Pixel shader compile failed: {}", static_cast<const char*>(errorBlob->GetBufferPointer()));
-                    errorBlob->Release();
-                }
-                return false;
-            }
-
-            hr = device->CreatePixelShader(psBlob->GetBufferPointer(), psBlob->GetBufferSize(), nullptr, &s_pixelShader);
-            psBlob->Release();
-            if (FAILED(hr)) {
+                logger::error("Pixel shader creation failed: {:#x}", static_cast<std::uint32_t>(hr));
                 return false;
             }
 
@@ -1147,19 +963,6 @@ float4 main(PS_INPUT input) : SV_Target {
     bool PrimitiveDrawRenderer::isInstalled() const
     {
         return _callbackId != INVALID_DRAW_CALLBACK && render::isInstalled();
-    }
-
-    bool PrimitiveDrawRenderer::preload()
-    {
-        const auto started = std::chrono::steady_clock::now();
-        const bool ready = ensureSharedPipeline() && render::ensureInstalled();
-        const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started);
-        if (ready) {
-            logger::info("Rendering preloaded in {}ms", elapsed.count());
-        } else {
-            logger::warn("Rendering preload incomplete, the rest is built on the first draw");
-        }
-        return ready;
     }
 
     /**

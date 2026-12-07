@@ -447,7 +447,7 @@ namespace f4cf
     {
         CPPTRACE_TRY
         {
-            GameRuntime::get().onGameLoaded(_settings.preloadRendering);
+            GameRuntime::get().onGameLoaded();
 
             if (_settings.setupMainGameLoop && _settings.setupMainGameLoopLate && !main_hook::hook()) {
                 game::GameThreadQueue::get().setAccepting(false);

@@ -89,7 +89,7 @@ The framework's font, Roboto Medium or the mod's `Data\Interface\<ModName>\<ModN
   with the glyphs drawn from then on.
 - **Nothing is built ahead:** the font loads, in a few milliseconds, when text is first measured or
   laid out, and its worker thread and atlas are made then, so a mod that draws no overlay text has
-  neither. `ModBase::Settings::preloadRendering` builds the render pipeline at game loaded.
+  neither. The render pipeline is built on the first frame that draws, in under a millisecond.
 - **CJK from Windows' fonts:** a Chinese, Japanese or Korean character the font lacks comes from Yu Gothic, Microsoft
   YaHei, Microsoft JhengHei or Malgun Gothic, the first that has it, ordered by the language of the mod's texts so its
   Han shapes win (`CjkFonts.h`). They are mapped from Windows' Fonts folder on its thread pool the first time such a
@@ -241,9 +241,14 @@ records or Tracy is connected, events only while a capture tool is attached.
 
 ## Zero cost until used, never removed
 
-- **Nothing is installed until a layer has something to draw.** `ensureInstalled()` compiles the
+- **Nothing is installed until a layer has something to draw.** `ensureInstalled()` creates the
   shaders, builds the pipeline and patches the compositor vtable; a missing dependency logs once and
   retries next frame.
+- **The shaders are compiled at build time:** each `shaders/*.hlsl` is compiled by the Windows SDK's `fxc` into its
+  bytecode, which is the same on every machine, and embedded in the library
+  ([`cmake/shaders.cmake`](../../../cmake/shaders.cmake)), so the game compiles no HLSL and only the driver's own step runs as a shader is created. A shader
+  includes a framework header by its path under `src/`, as the pixel shader the distance-field encoding of
+  `core/render/SdfEncoding.h`.
 - **With no callback active,** the hook is one atomic read and a tail call to `Submit`.
 - **The patch is never removed,** and the original `Submit` is always chained. Two mods may install on
   the same frame, so the slot swap is serialized by a process-wide named mutex: losing that race would

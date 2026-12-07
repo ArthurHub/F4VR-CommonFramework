@@ -12,7 +12,6 @@
 #include "vr/input/VRControllersHaptic.h"
 #include "vr/input/VRControllersManager.h"
 #include "vr/input/VRControllersSuppressor.h"
-#include "vr/render/PrimitiveDrawRenderer.h"
 #include "vr/render/SubmitHook.h"
 #include "vr/vrui/UIDevLayout.h"
 #include "vr/vrui/UIManager.h"
@@ -62,10 +61,9 @@ namespace f4cf
     }
 
     /**
-     * The controller input's devbench action, and the overlay's D3D resources when the mod asked for
-     * them early: the game's device is up by the main menu.
+     * The controller input's devbench action.
      */
-    void GameRuntime::onGameLoaded(const bool preloadRendering)
+    void GameRuntime::onGameLoaded()
     {
         devbench::internal::addFrameworkAction({ "input",
             "the controller input suppressed or inverted now, so the game and other mods do not see it as it is: each owner (a "
@@ -77,9 +75,6 @@ namespace f4cf
                 // game thread: only the game thread changes what is suppressed
                 return input::suppressor().toJson();
             } });
-        if (preloadRendering) {
-            render::PrimitiveDrawRenderer::preload();
-        }
     }
 
     /**

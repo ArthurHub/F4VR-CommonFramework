@@ -217,6 +217,18 @@ function(f4cf_embed_file file output namespace symbol)
   source_group("Generated Files" FILES "${source}")
 endfunction()
 
+# >>> Shaders, compiled at build time and embedded as their bytecode (cmake/shaders.cmake)
+include(${ROOT_DIR}/cmake/shaders.cmake)
+if(F4CF_RUNTIME STREQUAL "VR")
+  # the overlay of src/vr/render/PrimitiveDrawRenderer.cpp
+  f4cf_compile_shader(${PROJECT_NAME} "${SOURCE_DIR}/vr/render/shaders/PrimitiveDrawVS.hlsl" f4cf::render::internal PRIMITIVE_DRAW_VS)
+  f4cf_compile_shader(${PROJECT_NAME} "${SOURCE_DIR}/vr/render/shaders/PrimitiveDrawTextVS.hlsl" f4cf::render::internal PRIMITIVE_DRAW_TEXT_VS)
+  f4cf_compile_shader(${PROJECT_NAME} "${SOURCE_DIR}/vr/render/shaders/PrimitiveDrawPS.hlsl" f4cf::render::internal PRIMITIVE_DRAW_PS DEPENDS "${SOURCE_DIR}/core/render/SdfEncoding.h")
+  # the scene depth copy of src/vr/render/SceneDepthResample.cpp
+  f4cf_compile_shader(${PROJECT_NAME} "${SOURCE_DIR}/vr/render/shaders/SceneDepthResampleVS.hlsl" f4cf::render::sceneDepth::internal SCENE_DEPTH_RESAMPLE_VS)
+  f4cf_compile_shader(${PROJECT_NAME} "${SOURCE_DIR}/vr/render/shaders/SceneDepthResamplePS.hlsl" f4cf::render::sceneDepth::internal SCENE_DEPTH_RESAMPLE_PS)
+endif()
+
 # the text font of src/core/render/TextFont.cpp
 f4cf_embed_file("${SOURCE_DIR}/core/render/fonts/Roboto-Medium.ttf" EmbeddedTextFont.cpp f4cf::render::internal TEXT_FONT_TTF)
 # the framework's own English texts of src/core/common/Texts.cpp
@@ -229,10 +241,9 @@ target_include_directories(${PROJECT_NAME} PRIVATE "${ROOT_DIR}/external/stb")
 target_link_libraries(${PROJECT_NAME}
   PUBLIC
     CommonLibF4::CommonLibF4
-    # D3D11 + runtime shader compiler for the overlays and the ImGui canvases (src/*/render, src/core/imgui); PUBLIC so consumer
-    # DLLs linking this static lib pick them up
+    # D3D11 for the overlays and the ImGui canvases (src/*/render, src/core/imgui); PUBLIC so consumer DLLs linking this
+    # static lib pick it up
     d3d11
-    d3dcompiler
 )
 
 # cpptrace (via vcpkg)
@@ -277,6 +288,13 @@ if(F4CF_WITH_IMGUI_UI)
   # the bold and italic faces of the canvas font, beside the text font (src/core/imgui/ImGuiFonts.cpp)
   f4cf_embed_file("${SOURCE_DIR}/core/render/fonts/Roboto-Black.ttf" EmbeddedBoldFont.cpp f4cf::imgui::internal BOLD_FONT_TTF)
   f4cf_embed_file("${SOURCE_DIR}/core/render/fonts/Roboto-MediumItalic.ttf" EmbeddedItalicFont.cpp f4cf::imgui::internal ITALIC_FONT_TTF)
+  # the canvases' composite of src/core/imgui/ImGuiRenderer.cpp, its vertex shader the runtime's
+  string(TOLOWER "${F4CF_RUNTIME}" _F4CF_RUNTIME_FOLDER)
+  f4cf_compile_shader(${PROJECT_NAME} "${SOURCE_DIR}/${_F4CF_RUNTIME_FOLDER}/imgui/shaders/QuadVS.hlsl" f4cf::imgui::internal QUAD_VS)
+  f4cf_compile_shader(${PROJECT_NAME} "${SOURCE_DIR}/core/imgui/shaders/QuadPS.hlsl" f4cf::imgui::internal QUAD_PS)
+  f4cf_compile_shader(${PROJECT_NAME} "${SOURCE_DIR}/core/imgui/shaders/SrgbImagePS.hlsl" f4cf::imgui::internal SRGB_IMAGE_PS)
+  # ImGui's DX11 backend compiles its own shaders as it starts
+  target_link_libraries(${PROJECT_NAME} PUBLIC d3dcompiler)
   message(">>> Dear ImGui UI layer (f4cf::imgui): enabled")
 else()
   message(">>> Dear ImGui UI layer (f4cf::imgui): disabled")

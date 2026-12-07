@@ -3,12 +3,12 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <cstring>
+#include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
 
-#include <d3dcompiler.h>
 #include <wrl/client.h>
 
 #include "SceneDepthShared.h"
@@ -18,6 +18,12 @@
 
 namespace f4cf::render::sceneDepth::internal
 {
+    // the shaders' bytecode, compiled from shaders/*.hlsl at build time (cmake/shaders.cmake)
+    extern const std::uint8_t SCENE_DEPTH_RESAMPLE_VS[];
+    extern const std::size_t SCENE_DEPTH_RESAMPLE_VS_SIZE;
+    extern const std::uint8_t SCENE_DEPTH_RESAMPLE_PS[];
+    extern const std::size_t SCENE_DEPTH_RESAMPLE_PS_SIZE;
+
     namespace
     {
         using Microsoft::WRL::ComPtr;
@@ -31,37 +37,6 @@ namespace f4cf::render::sceneDepth::internal
         perf::Site s_resampleGpuSite(RESAMPLE_PERF_FUNCTION, nullptr, __FILE__, __LINE__, perf::SiteKind::Gpu);
         perf::Site s_resampleDrawGpuSite(RESAMPLE_PERF_FUNCTION, "draw", __FILE__, __LINE__, perf::SiteKind::Gpu);
         perf::GpuTimer s_resampleGpuTimer(s_resampleGpuSite, "gpu.sceneDepthCopyMs");
-
-        // One triangle that covers the whole target, from the vertex id alone, so the pass needs no
-        // vertex buffer or input layout: (-1,1), (3,1), (-1,-3) in clip space.
-        constexpr const char* K_VERTEX_SHADER_SOURCE = R"(
-float4 main(uint id : SV_VertexID) : SV_Position
-{
-    float2 corner = float2((id << 1) & 2, id & 2);
-    return float4(corner * float2(2.0, -2.0) + float2(-1.0, 1.0), 0.0, 1.0);
-}
-)";
-
-        // Each output pixel takes the engine depth at the matching point of the world's viewport. Load
-        // rather than Sample: depth must not be filtered, since an average of a near and a far surface
-        // is a surface that does not exist.
-        constexpr const char* K_PIXEL_SHADER_SOURCE = R"(
-Texture2D<float> engineDepth : register(t0);
-
-cbuffer Resample : register(b0)
-{
-    float2 scale;
-    float2 offset;
-    float2 lastTexel;
-    float2 padding;
-};
-
-float main(float4 position : SV_Position) : SV_Depth
-{
-    float2 texel = min(position.xy * scale + offset, lastTexel);
-    return engineDepth.Load(int3(texel, 0));
-}
-)";
 
         struct alignas(16) ResampleConstants
         {
@@ -150,18 +125,6 @@ float main(float4 position : SV_Position) : SV_Depth
             return true;
         }
 
-        bool compileShader(const char* source, const char* name, const char* target, ComPtr<ID3DBlob>& blob)
-        {
-            ComPtr<ID3DBlob> errors;
-            const HRESULT hr =
-                D3DCompile(source, std::strlen(source), name, nullptr, nullptr, "main", target, D3DCOMPILE_ENABLE_STRICTNESS, 0, blob.GetAddressOf(), errors.GetAddressOf());
-            if (FAILED(hr)) {
-                logger::error("{} compile failed: {}", name, errors ? static_cast<const char*>(errors->GetBufferPointer()) : "no compiler output");
-                return false;
-            }
-            return true;
-        }
-
         /**
          * The shaders and states, which never change. A failure is permanent, so it is logged once
          * rather than retried every frame.
@@ -175,13 +138,6 @@ float main(float4 position : SV_Position) : SV_Depth
                 return false;
             }
             s_pipelineFailed = true;
-
-            ComPtr<ID3DBlob> vsBlob;
-            ComPtr<ID3DBlob> psBlob;
-            if (!compileShader(K_VERTEX_SHADER_SOURCE, "F4CFSceneDepthResampleVS", "vs_5_0", vsBlob) ||
-                !compileShader(K_PIXEL_SHADER_SOURCE, "F4CFSceneDepthResamplePS", "ps_5_0", psBlob)) {
-                return false;
-            }
 
             D3D11_BUFFER_DESC constantsDesc{};
             constantsDesc.ByteWidth = sizeof(ResampleConstants);
@@ -200,8 +156,8 @@ float main(float4 position : SV_Position) : SV_Depth
             rasterizerDesc.CullMode = D3D11_CULL_NONE;
             rasterizerDesc.DepthClipEnable = FALSE;
 
-            if (FAILED(device->CreateVertexShader(vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(), nullptr, s_vertexShader.GetAddressOf())) ||
-                FAILED(device->CreatePixelShader(psBlob->GetBufferPointer(), psBlob->GetBufferSize(), nullptr, s_pixelShader.GetAddressOf())) ||
+            if (FAILED(device->CreateVertexShader(SCENE_DEPTH_RESAMPLE_VS, SCENE_DEPTH_RESAMPLE_VS_SIZE, nullptr, s_vertexShader.GetAddressOf())) ||
+                FAILED(device->CreatePixelShader(SCENE_DEPTH_RESAMPLE_PS, SCENE_DEPTH_RESAMPLE_PS_SIZE, nullptr, s_pixelShader.GetAddressOf())) ||
                 FAILED(device->CreateBuffer(&constantsDesc, nullptr, s_constants.GetAddressOf())) ||
                 FAILED(device->CreateDepthStencilState(&depthDesc, s_writeAlways.GetAddressOf())) ||
                 FAILED(device->CreateRasterizerState(&rasterizerDesc, s_rasterizer.GetAddressOf()))) {

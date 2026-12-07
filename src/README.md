@@ -125,7 +125,6 @@ designated initializers in the order of the fields:
 | `trampolineAllocationSize` | 256 | Bytes of trampoline for the mod's own hooks, 14 for each `write_call` or `write_branch`. The framework's hooks have theirs beside it. |
 | `setupMainGameLoop` | `false` | Install the frame hook that runs `onFrameUpdate()`. |
 | `setupMainGameLoopLate` | `false` | Install the frame hook at game loaded, so this mod's frame runs before every other's (FRIK, which updates the skeleton). |
-| `preloadRendering` | `false` | VR: build the render pipeline at game loaded, instead of on the first frame that draws. The font loads when text first needs it. On for a mod that draws panels, activation-sphere icons or overlays. Nothing on flat yet. |
 | `devbenchTool` | `true` | Register the mod's [devbench tool](core/devbench/README.md) when devbench is installed. |
 | `modsConfigClient`, `modsConfigMinVersion` | `true`, 1 | Connect to [Mods Config FO4 VR](core/modsconfig/README.md) at `kPostLoad`, when installed with at least that API version. |
 | `coSaveId` | 0 | The mod's ID in F4SE's co-save, `game::coSaveTag("MYMD")`: its `onCoSaveWrite` and `onCoSaveRead` keep per-save data there ([co-save](core/game/README.md#co-save)). 0 keeps nothing. |

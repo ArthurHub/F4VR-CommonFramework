@@ -12,6 +12,9 @@ from [`mod-template/`](mod-template/), following [`docs/creating-a-new-mod.md`](
 
 - Needs `VCPKG_ROOT` set, Visual Studio 2022 (v143) or 2026 (v145) x64, CMake 4.2+, and
   `git submodule update --init --recursive`.
+- Shaders are `shaders/*.hlsl` beside their code, compiled by the Windows SDK's `fxc` at build time and embedded as
+  bytecode ([`cmake/shaders.cmake`](cmake/shaders.cmake)): a new one gets an `f4cf_compile_shader` call in
+  `CMakeLists.txt`, and the game compiles no HLSL.
 - `cmake --preset default` generates the VS solution in `build/`; project changes go in
   `CMakeLists.txt`. Build with `cmake --build build --config Release`, test with
   `ctest --test-dir build -C Release`.

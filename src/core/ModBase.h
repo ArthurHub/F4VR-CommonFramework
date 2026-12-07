@@ -86,9 +86,6 @@ namespace f4cf
             // setting game loop late means that this mod will be the first to have its onFrameUpdate called
             // important for mods like FRIK that update the player skeleton
             bool setupMainGameLoopLate = false;
-            // VR: build the overlay rendering (D3D pipeline, Submit hook) before the game leaves the main menu,
-            // rather than on the first draw, which otherwise stalls its frame; for mods that draw panels, activation-sphere icons or other f4cf::render overlays. Nothing on flat yet
-            bool preloadRendering = false;
             // register this mod's devbench tool, named after the mod, when devbench is installed (see devbench/README.md);
             // costs two relaxed atomic loads per frame while devbench isn't installed; once it is, the tool is armed and
             // records perf and a state snapshot every frame

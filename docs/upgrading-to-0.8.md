@@ -33,7 +33,7 @@ script makes the change.
 - **`fs`**: `Logger.h` no longer declares `namespace fs = std::filesystem;` for every file that includes it.
 - **`ModBase`'s constructor**: it takes the mod's name, version and config, then `Settings`, a struct of the rest
   given with designated initializers: `ModBase(Version::PROJECT, Version::NAME, &g_config, { .trampolineAllocationSize =
-  64, .setupMainGameLoop = true, .preloadRendering = true })`. `Settings`' constructors are gone, and so are its `name`,
+  64, .setupMainGameLoop = true })`. `Settings`' constructors are gone, and so are its `name`,
   `version` and `config`, which `getName()`, `getVersion()` and `getConfig()` read.
 - **The singletons**: `input::VRControllers`, `VRHaptics` and `VRControllersSuppress` are `input::controllers()`,
   `input::haptics()` and `input::suppressor()`, `vrui::g_uiManager->` is `vrui::uiManager().`, and `g_mod->` is
@@ -71,7 +71,7 @@ python external/F4VR-CommonFramework/tools/upgrade_to_0_8.py .
 
 It rewrites the includes of the framework's headers, the two namespaces, `F4VRThumbstickControls`, the calls
 of what moved (the flow flags' helpers through `ModBase::get().getConfig()`), `fs::` as `std::filesystem::` and a
-`ModBase(Settings(...))` as `ModBase`'s new constructor, its arguments as they were, the singletons by their facades and the names without F4VR, in the
+`ModBase(Settings(...))` as `ModBase`'s new constructor, its arguments as they were, drops `preloadRendering`, which is gone, the singletons by their facades and the names without F4VR, in the
 `.h`, `.cpp`, `.inl`, `.rc` and `.template` files under `src/` and `tests/`, in code and comments, and the check
 and the targets in its CMake files, and includes the header a moved function is in where it is called. It lists what it changed. Running it again changes nothing. Format the changed files after it
 (`pre-commit run --files ...`): the includes' new paths sort into a new order.
@@ -81,7 +81,7 @@ Then, by hand:
 - **A null check of `g_uiManager`**, which the script makes `if (vrui::uiManager())`, does not compile: remove the
   check, as the UI manager is always there.
 - **A `Settings` built elsewhere**, as in a function the constructor calls, is left as it is: give its fields to
-  `ModBase`'s constructor as above. A field set in the constructor's body (`_settings.preloadRendering = true;`)
+  `ModBase`'s constructor as above. A field set in the constructor's body (`_settings.setupMainGameLoopLate = true;`)
   keeps working, and can move into the designated initializers.
 - **A string literal** that names `f4vr` or `vrcf` is listed and left as it is: it may be data, as a texture
   path or a config key.

@@ -9,6 +9,14 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## 0.8.0 — unreleased
 
+- **Shaders compiled at build time**: the overlay's, the scene depth copy's and the ImGui canvases' shaders are
+  `.hlsl` files, compiled by the Windows SDK's `fxc` as the framework builds and embedded as their bytecode, where
+  `D3DCompile` compiled them from source in the game. The overlay's pipeline is built in under a millisecond, where it
+  took about 9 ms, and a mod without the ImGui layer no longer loads `d3dcompiler_47.dll`, which only ImGui's own DX11
+  backend still uses ([render README](../src/core/render/README.md#zero-cost-until-used-never-removed)). The build
+  needs the Windows SDK's `fxc`, which Visual Studio's C++ workload installs. **Upgrading:**
+  `ModBase::Settings::preloadRendering`, which built the pipeline ahead at game loaded, is gone, as the first draw now
+  builds it with no stall: drop it from the mod's settings (`tools/upgrade_to_0_8.py` does).
 - **A mod's data copied into the game on each build**: `f4cf_copy_to_game(<target> DATA_DIRS <folder>...)`
   ([`cmake/copy-to-game.cmake`](../cmake/copy-to-game.cmake)) copies the DLL and its `.pdb` after they link, as the
   template's copy did, and the data folders' changed files on every build, even when the DLL is up to date, so an
@@ -24,7 +32,7 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 - **Overlay text in any script**: the VR overlay's text, the VR UI's and debug draw's, draws any character
   its font has, Cyrillic, Polish or Greek as well as Latin-1: a glyph's distance field is drawn on a worker
   thread the first time text needs it, into a 2048x2048 atlas, and shows a frame or two later. Nothing is
-  built ahead: `render::preloadTextFont` is gone, and `preloadRendering` builds only the pipeline
+  built ahead: `render::preloadTextFont` is gone
   ([render README](../src/core/render/README.md#text)).
 - **Chinese, Japanese and Korean text**: both the overlay text and the ImGui canvases draw a CJK character the mod's
   font lacks from Windows' own fonts, Yu Gothic, Microsoft YaHei, Microsoft JhengHei and Malgun Gothic, ordered by the
@@ -207,7 +215,6 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   outside 0 to 6 is info, with a warning, where it turned the log off. **Upgrading:** `logger::sample` is
   `logger::sampleInfo`, renamed by `tools/upgrade_to_0_8.py`.
 - **`ModBase` needs a config**: a mod that gives it none is logged and not loaded, where it crashed on its first load.
-  `preloadRendering` builds nothing on flat, whose canvases read the font file themselves.
 - **`MY_GAMES_PATH` and `BASE_PATH` are `inline`**: one value for the DLL, where each file that included
   `ConfigBase.h` had its own. **Upgrading:** optional, as the template does: the paths of a mod's `Config.h` `inline const`
   in place of `static const`, and the `Boost_*` settings out of its `CMakeLists.txt`, which nothing reads.

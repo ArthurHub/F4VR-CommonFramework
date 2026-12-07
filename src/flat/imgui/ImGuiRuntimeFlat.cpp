@@ -57,32 +57,6 @@ namespace f4cf::imgui::internal
     }
 
     /**
-     * The quads' corners arrive in the target's normalized coordinates, converted from screen pixels as they are drawn
-     * (toTarget), so they pass through.
-     */
-    const char* quadVertexShader()
-    {
-        return R"(
-struct VS_INPUT {
-    float3 vPos : POS;
-    float2 vUV : TEXCOORD0;
-};
-
-struct VS_OUTPUT {
-    float4 vPos : SV_POSITION;
-    float2 vUV : TEXCOORD0;
-};
-
-VS_OUTPUT main(VS_INPUT input) {
-    VS_OUTPUT output;
-    output.vPos = float4(input.vPos.xy, 0.0f, 1.0f);
-    output.vUV = input.vUV;
-    return output;
-}
-)";
-    }
-
-    /**
      * A quad whose corners are screen pixels, in the target's normalized coordinates, where the target's top left is
      * (-1, 1).
      */

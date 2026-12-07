@@ -9,6 +9,8 @@
 #include <utility>
 #include <vector>
 
+#include "SdfEncoding.h"
+
 namespace f4cf::render
 {
     /**
@@ -90,8 +92,8 @@ namespace f4cf::render::internal
      * byte is SDF_ON_EDGE exactly on a glyph's outline and moves by SDF_DISTANCE_SCALE per texel,
      * up going inward and down going outward, saturating SDF_SPREAD_TEXELS from the edge.
      */
-    inline constexpr float SDF_ON_EDGE = 128.0f;
-    inline constexpr int SDF_SPREAD_TEXELS = 8;
+    inline constexpr float SDF_ON_EDGE = F4CF_SDF_ON_EDGE;
+    inline constexpr int SDF_SPREAD_TEXELS = F4CF_SDF_SPREAD_TEXELS;
     inline constexpr float SDF_DISTANCE_SCALE = SDF_ON_EDGE / static_cast<float>(SDF_SPREAD_TEXELS);
 
     /**

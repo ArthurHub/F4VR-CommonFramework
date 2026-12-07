@@ -67,8 +67,8 @@ DebugDraw::onFrameEnd()                                        ├─ endFrame: 
 - `DebugDraw::onFrameStart/onFrameEnd` (driven by `ModBase` around the mod's `onFrameUpdate`)
   early-return on one relaxed atomic read until the **first draw/watch call of the session**
   (`s_everUsed`). A mod that never draws pays two atomic reads per frame and installs **no hook**.
-- On first actual content, `renderer::ensureInstalled()` lazily compiles the shaders, creates the
-  D3D pipeline objects off the game's device, and patches the compositor vtable. Each unavailable
+- On first actual content, `renderer::ensureInstalled()` lazily creates the shaders from their
+  build-time bytecode and the D3D pipeline objects off the game's device, and patches the compositor vtable. Each unavailable
   dependency (device, compositor) just logs once and retries next frame.
 - Once installed with nothing to draw, the Submit hook is one relaxed atomic read per call.
 - When the overlay is disabled (core/config/hotkey/`setEnabled(false)`) appends are skipped at the call

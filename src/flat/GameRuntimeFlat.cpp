@@ -27,7 +27,7 @@ namespace f4cf
     /**
      * The game's input queue is read from now on.
      */
-    void GameRuntime::onGameLoaded(bool)
+    void GameRuntime::onGameLoaded()
     {
         game::GameInput::get().install();
     }
