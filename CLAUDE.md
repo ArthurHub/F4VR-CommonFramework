@@ -135,6 +135,11 @@ Most bugs here come from running code on the wrong **thread** or from a **lifeti
 - **Lifetime**: render callbacks are never unregistered and the vtable patches are never removed, so
   a layer is held as a static. Draw order is declared (`DRAW_ORDER_*`), never taken from registration
   order.
+- **Render regressions and the mod set**: an upscaler (DLSS/FSR) or another overlay mod hooking the same seam
+  (RPS UI Framework) changes the passes and viewports scene depth sees. So overlay or depth behaviour that changes
+  between runs may come from the mod set, not the code. Before suspecting a code change, check which plugins the run
+  loaded (the F4SE logs it wrote, the upscaler's mode). The setups to test against are in
+  [scene-depth-occlusion.md](docs/tech/scene-depth-occlusion.md#exit-criterion).
 - **ImGui images** go through `imgui::image` / `imgui::addImage` with a `render::Texture`, so the
   published frame keeps the view alive; `ImGui::Image` with a raw view does not.
 - **Config saves** go through `ConfigBase` (`saveConfigValue(s)`, several in one `saveConfigValues`),
