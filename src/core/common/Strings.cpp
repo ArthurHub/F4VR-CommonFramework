@@ -12,6 +12,29 @@ namespace f4cf::common
         constexpr std::string_view FLAT_SUFFIX = ".flat";
 
         /**
+         * A file's text with each two-character `\n` made a line break, as a text is one line of the file. Any other
+         * backslash stays as it is.
+         */
+        std::string withLineBreaks(const std::string_view text)
+        {
+            const auto first = text.find('\\');
+            if (first == std::string_view::npos) {
+                return std::string(text);
+            }
+            std::string out(text.substr(0, first));
+            out.reserve(text.size());
+            for (std::size_t i = first; i < text.size(); ++i) {
+                if (text[i] == '\\' && i + 1 < text.size() && text[i + 1] == 'n') {
+                    out += '\n';
+                    ++i;
+                } else {
+                    out += text[i];
+                }
+            }
+            return out;
+        }
+
+        /**
          * Appends a code point as UTF-8.
          */
         void appendUtf8(std::string& out, const std::uint32_t cp)
@@ -81,8 +104,8 @@ namespace f4cf::common
 
     /**
      * Adds a translation file as the next layer: each line a `$` token, a tab and the text. A line that is not one,
-     * as an empty line or a comment, is skipped, and the first text of a token in the file is kept. Returns the
-     * number of texts the file has.
+     * as an empty line or a comment, is skipped, and the first text of a token in the file is kept. A `\n` in a text
+     * is a line break. Returns the number of texts the file has.
      */
     std::size_t Strings::addFile(const std::string_view bytes)
     {
@@ -100,7 +123,7 @@ namespace f4cf::common
             if (!line.starts_with('$') || tab == std::string_view::npos || tab == 1) {
                 continue;
             }
-            layer.try_emplace(std::string(line.substr(1, tab - 1)), std::string(line.substr(tab + 1)));
+            layer.try_emplace(std::string(line.substr(1, tab - 1)), withLineBreaks(line.substr(tab + 1)));
         }
         const auto count = layer.size();
         _layers.push_back(std::move(layer));

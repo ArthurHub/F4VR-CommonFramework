@@ -59,6 +59,19 @@ TEST_CASE("Strings: lines that are not a token and a text are skipped, and the f
     CHECK(strings.get("last") == "no newline");
 }
 
+TEST_CASE("Strings: a \\n in a text is a line break, and any other backslash stays")
+{
+    Strings strings;
+    strings.addFile(
+        "$two\tFirst line,\\nsecond line\n"
+        "$path\tData\\Interface\\Translations\n"
+        "$end\tends with \\\n");
+
+    CHECK(strings.get("two") == "First line,\nsecond line");
+    CHECK(strings.get("path") == "Data\\Interface\\Translations");
+    CHECK(strings.get("end") == "ends with \\");
+}
+
 TEST_CASE("Strings: a UTF-16 file of either byte order and a UTF-8 one with its BOM read the same")
 {
     Strings little;

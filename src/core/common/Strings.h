@@ -16,8 +16,8 @@ namespace f4cf::common
 
     /**
      * A mod's texts by key, from its translation files: each line a `$` token, a tab and the text, as the game's
-     * translation files are. A key is the token without its `$` (`footer.save`). Each file added is a layer, looked
-     * up after the ones added before it: the player's language first, English last. In the flat game's build a layer
+     * translation files are, with `\n` in a text for a line break. A key is the token without its `$` (`footer.save`).
+     * Each file added is a layer, looked up after the ones added before it: the player's language first, English last. In the flat game's build a layer
      * is asked for `<key>.flat` before `<key>`, so a text worded otherwise on flat is a second key in the same file,
      * and a translation without it still shows its language. A key no layer has shows as its token, so it is seen.
      */

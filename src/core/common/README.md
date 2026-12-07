@@ -121,6 +121,9 @@ common::formatText("changes.count", count);                 // "{} changes": std
 - **The files** are the game's translation file format: a line is a `$` token, a tab and the text (`$footer.save`, a tab, `Save`),
   and any other line, as a `;` comment, is skipped. A file is UTF-8, or UTF-16 with its byte order mark, as the game's
   own files are. The mod's English is kept UTF-8, for a readable diff.
+- **A line break** in a text is `\n`, as a text is one line of the file: `$notify.noWeapon`, a tab, `No weapon in
+  hand,\nthe beam shows from your hand`. Any other backslash is kept as it is. Trap: a path written in a text with a
+  folder starting with `n`, as `Data\new`, breaks the line there.
 - **The lookup**, file by file: `Data\Interface\Translations\<name>_<language>.txt` (for a regional language with no
   file of its own, as the game's `esmx`, the file of its first two letters, `es`), then `<name>_en.txt` there (an
   English wording fixed without a new DLL), then the mod's embedded English, then the framework's

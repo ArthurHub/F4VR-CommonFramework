@@ -23,6 +23,10 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   edited config spec or translation reaches the game with any build. It reads the same `POST_BUILD_COPY_PLUGIN`,
   `COPY_PLUGIN_BASE_PATH` and `COPY_PLUGIN_CONFIGURATIONS`. **Upgrading:** replace the `# >>> Post build command to
   copy plugins` block of the mod's `CMakeLists.txt` with the template's `f4cf_copy_to_game` call.
+- **A line break in a mod's texts**: `\n` in a text of a translation file is a line break, as `common::Strings` reads
+  it for the mod's `common::Texts` and for Mods Config FO4 VR's tokens of a config spec; any other backslash is kept
+  ([common README](../src/core/common/README.md#a-mods-texts)). **Upgrading:** a text with a literal `\n`, as a path,
+  now breaks the line there.
 - **Key bindings on flat**: `input::KeyCombo` (`core/input/KeyCombo.h`, plain std) is a key with its Shift, Ctrl and Alt
   and the codes held before it, as Mods Config's `keyBinding` row writes it, `"Ctrl+45"`: `parseKeyCombo` reads the text
   and `keyComboText` writes it, `keyComboName` names it as the menu does (`Ctrl-Insert`), `keyName` one key and
