@@ -1,7 +1,12 @@
 # Copies a mod's build into the game on each build, for a developer's own MO2 mod folder or game Data folder. Included by
 # the framework's CMakeLists.txt, so a mod that adds the framework with add_subdirectory calls it after its target:
 #
-#   f4cf_copy_to_game(${PROJECT_NAME} DATA_DIRS "${ROOT_DIR}/data/mod")
+#   f4cf_copy_to_game(${PROJECT_NAME} DATA_DIRS "${ROOT_DIR}/data/mod" STRINGS "${ROOT_DIR}/data/strings/MyMod_en.txt")
+#
+# STRINGS, optional, is the mod's English texts file, data/strings/<Name>_en.txt (core/common/Texts.h): each build
+# writes it with the framework's English, and each translation beside it, into <path>/Interface/Translations/ as
+# <target>_<language>.txt, as the release has them (cmake/strings.cmake). The mod reads its texts from there, and
+# Mods Config FO4 VR the texts of its config spec's $ tokens.
 #
 # It reads the cache variables a mod's CMakeUserPresets.json sets:
 # - POST_BUILD_COPY_PLUGIN: ON to copy; anything else copies nothing.
@@ -16,7 +21,7 @@
 # or renamed in the mod stays in the game folder until removed there.
 
 function(f4cf_copy_to_game target)
-  cmake_parse_arguments(PARSE_ARGV 1 arg "" "" "DATA_DIRS")
+  cmake_parse_arguments(PARSE_ARGV 1 arg "" "STRINGS" "DATA_DIRS")
 
   set(COPY_PLUGIN_CONFIGURATIONS "all" CACHE STRING "Build configurations the copy to the game runs for: 'all' or a ';' separated list")
   if(NOT POST_BUILD_COPY_PLUGIN)
@@ -35,6 +40,19 @@ function(f4cf_copy_to_game target)
     endif()
     list(APPEND data_dirs "${dir}")
   endforeach()
+
+  # the texts are written into a folder of the build on each build, and copied with the data folders
+  set(strings_command "")
+  if(arg_STRINGS)
+    cmake_path(ABSOLUTE_PATH arg_STRINGS BASE_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" NORMALIZE OUTPUT_VARIABLE strings_file)
+    if(NOT EXISTS "${strings_file}")
+      message(FATAL_ERROR "f4cf_copy_to_game: the strings file '${strings_file}' does not exist")
+    endif()
+    set(strings_dir "${CMAKE_CURRENT_BINARY_DIR}/${target}_strings")
+    set(strings_command "${CMAKE_COMMAND};-DMOD_ENGLISH=${strings_file};-DOUTPUT_DIR=${strings_dir}/Interface/Translations;-DNAME=${target};-P;${CMAKE_CURRENT_FUNCTION_LIST_DIR}/strings.cmake")
+    string(REPLACE ";" "$<SEMICOLON>" strings_command "${strings_command}")
+    list(APPEND data_dirs "${strings_dir}")
+  endif()
 
   # Resolved per configuration at generate time: $<CONFIG:a,b> is 1 when building any of them
   string(TOLOWER "${COPY_PLUGIN_CONFIGURATIONS}" configs)
@@ -78,6 +96,9 @@ function(f4cf_copy_to_game target)
   endforeach()
 
   if(data_commands)
+    if(strings_command)
+      list(PREPEND data_commands COMMAND "$<${enabled}:${strings_command}>")
+    endif()
     add_custom_target(${target}_copy_data
       ${data_commands}
       COMMAND "${skipped}"

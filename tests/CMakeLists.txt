@@ -128,6 +128,7 @@ add_executable(${PROJECT_NAME}_linked_tests
   linked/core/render/TextFontTests.cpp
   linked/core/render/TextureTests.cpp
   linked/core/input/HapticPatternsTests.cpp
+  linked/support/TextsChecksTests.cpp
   # the files the tests read from the executable, embedded as a mod's are in its DLL
   linked/Resources.rc
 )
@@ -139,7 +140,7 @@ target_precompile_headers(${PROJECT_NAME}_linked_tests PRIVATE ${SOURCE_DIR}/PCH
 # linked/ for the helpers its tests share ("TestMath.h"), which sit beside the area folders
 target_include_directories(${PROJECT_NAME}_linked_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/linked)
 target_compile_options(${PROJECT_NAME}_linked_tests PRIVATE /utf-8 /permissive- /W4 /external:anglebrackets /external:W0)
-target_link_libraries(${PROJECT_NAME}_linked_tests PRIVATE ${PROJECT_NAME} F4CF::test_main F4CF::test_no_game delayimp)
+target_link_libraries(${PROJECT_NAME}_linked_tests PRIVATE ${PROJECT_NAME} F4CF::test_main F4CF::test_no_game F4CF::test_texts delayimp)
 # the framework's code and its English, which a test checks the keys of against each other
 target_compile_definitions(${PROJECT_NAME}_linked_tests PRIVATE F4CF_SOURCE_DIR="${SOURCE_DIR}" F4CF_STRINGS_EN="${ROOT_DIR}/data/strings/f4cf_en.txt")
 

@@ -28,6 +28,7 @@ own tests are built ([`cmake/tests.cmake`](../cmake/tests.cmake)).
 | `F4CF::test_main`                                   | The executable's `main`: Catch2's, with every test tagged by its file's name (`[#ConfigTests]`) |
 | `F4CF::test_no_game`                                | Sets `REL::NO_GAME` and a console logger, for a linked executable                               |
 | `F4CF::test_imgui`                                  | With the ImGui UI: the headers that draw a panel with no game ([below](#a-panel-with-no-game)) |
+| `F4CF::test_texts`                                  | The checks of a mod's texts files, for a linked executable ([below](#a-mods-texts))            |
 | `f4cf_discover_tests_by_folder(<target> [PREFIX <name>])` | Registers the target's tests with CTest, each name starting with `<name>` and its folder        |
 
 `f4cf_discover_tests_by_folder` takes the folders from the target's sources named `*Tests.cpp`, relative to the
@@ -55,6 +56,41 @@ shipped config with `loadEmbeddedDefaultOnly()`, which reads and writes no file 
 
 Build and run with `cmake --build build --config Release` and `ctest --test-dir build -C Release`; the template's
 CI runs them after its build. `-DMOD_BUILD_TESTS=OFF` leaves them out.
+
+## A mod's texts
+
+A mod with texts (`data/strings/<Name>_en.txt`, [common README](../src/core/common/README.md#a-mods-texts)) checks them
+in its linked tests, which link `F4CF::test_texts`. Its header, `TextsChecks.h`, is in `f4cf::test`, and each check
+returns its problems, a line each:
+
+```cpp
+#include "TextsChecks.h"
+
+TEST_CASE("Texts: each translation has the English's keys, values and tags")
+{
+    for (const auto& problem : f4cf::test::translationProblems(MY_MOD_STRINGS_EN)) {
+        FAIL_CHECK(problem);
+    }
+}
+
+TEST_CASE("Texts: the keys the code shows and the English's are the same")
+{
+    const auto files = f4cf::test::filesUnder(MY_MOD_SOURCE_DIR, { ".cpp", ".h" });
+    for (const auto& problem : f4cf::test::codeKeyProblems(MY_MOD_STRINGS_EN, files)) {
+        FAIL_CHECK(problem);
+    }
+}
+```
+
+- **`translationProblems(english)`** checks each `<Name>_<language>.txt` beside the English (`translationFiles`)
+  against the mod's English and the framework's: every key with a text, no other key, and each text keeps the English
+  one's values, `{}` by its place so `{1} {0}` reorders them, `{clientState:...}`, and its HTML tags. A file is read
+  as the game reads it (`common::readTextsFile`), UTF-8 or UTF-16.
+- **`codeKeyProblems(english, files, options)`** checks the keys the files show against the mod's English, both ways.
+  A key is written whole in a file as a string literal of an area the English has (its first part, `footer` of
+  `footer.save`), or as its `$` token, so a config spec's `spec.json` is one of the files. An English `<key>.flat` is
+  shown where its key is. `options.pluralFunctions` names the functions whose key has `.one` and `.other`.
+- The test defines the paths, as `target_compile_definitions(... MY_MOD_STRINGS_EN="${ROOT_DIR}/data/strings/MyMod_en.txt")`.
 
 ## A panel with no game
 

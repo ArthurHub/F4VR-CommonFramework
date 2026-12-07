@@ -23,6 +23,16 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   edited config spec or translation reaches the game with any build. It reads the same `POST_BUILD_COPY_PLUGIN`,
   `COPY_PLUGIN_BASE_PATH` and `COPY_PLUGIN_CONFIGURATIONS`. **Upgrading:** replace the `# >>> Post build command to
   copy plugins` block of the mod's `CMakeLists.txt` with the template's `f4cf_copy_to_game` call.
+- **A mod's texts on disk, one set for both games**: `data/strings/<Name>_<language>.txt`, written into the game as
+  `<target>_<language>.txt` by `f4cf_copy_to_game(... STRINGS <English file>)` and `f4cf_write_strings` for a release.
+  The DLL no longer embeds the mod's English ([common README](../src/core/common/README.md#a-mods-texts)).
+  **Upgrading:** `Texts::load(name, language)` drops the English argument, and the `.rc` its `IDR_STRINGS`; move the
+  translations to `data/strings/`; replace `f4cf_write_strings_template` with `f4cf_write_strings`.
+- **A mod's texts checked by its unit tests**: `F4CF::test_texts` (`tests/support/TextsChecks.h`) has
+  `translationProblems`, each translation beside a mod's English against it and the framework's (every key and no
+  other, a text for each, the `{}` values and HTML tags kept; UTF-8 or UTF-16, read as the game reads it), and
+  `codeKeyProblems`, the keys the mod's code and config specs show against its English, both ways
+  ([mod tests](mod-tests.md#a-mods-texts)). `common::readTextsFile` reads a translation file's texts in its order.
 - **A line break in a mod's texts**: `\n` in a text of a translation file is a line break, as `common::Strings` reads
   it for the mod's `common::Texts` and for Mods Config FO4 VR's tokens of a config spec; any other backslash is kept
   ([common README](../src/core/common/README.md#a-mods-texts)). **Upgrading:** a text with a literal `\n`, as a path,

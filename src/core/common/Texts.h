@@ -11,7 +11,7 @@ namespace f4cf::common
     /**
      * The texts the player sees of the mod and of the framework, which exist once, in the language loaded:
      *
-     *     common::Texts::get().load("MyMod", *common::getEmbeddedResourceAsStringIfExists(IDR_STRINGS), game::gameLanguage());
+     *     common::Texts::get().load(Version::PROJECT, game::gameLanguage());
      *     controls::text(common::text("footer.save"));
      *     common::formatText("changes.count", count);
      *
@@ -29,7 +29,7 @@ namespace f4cf::common
             return std::filesystem::path("Data") / "Interface" / "Translations";
         }
 
-        void load(std::string_view name, std::string_view modEnglish, std::string_view language, const std::filesystem::path& folder = translationsFolder());
+        void load(std::string_view name, std::string_view language, const std::filesystem::path& folder = translationsFolder());
         void reload();
 
         // whether a load was made: before it, the framework's English only
@@ -76,7 +76,6 @@ namespace f4cf::common
 
         // what the last load was given, which a reload loads again
         std::string _name;
-        std::string _modEnglish;
         std::filesystem::path _folder;
         bool _loaded = false;
 

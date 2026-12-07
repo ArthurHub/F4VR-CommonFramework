@@ -111,13 +111,16 @@ needs no change to the code:
 #include "core/common/Texts.h"
 #include "core/game/GameTranslations.h"
 
-// once, as the mod loads: its English is data/strings/MyMod_en.txt, embedded as IDR_STRINGS in its .rc
-common::Texts::get().load("MyMod", *common::getEmbeddedResourceAsStringIfExists(IDR_STRINGS), game::gameLanguage());
+common::Texts::get().load(Version::PROJECT, game::gameLanguage());   // once, as the mod loads
 
 controls::text(common::text("footer.save"));               // "Save", or the language's text
 common::formatText("changes.count", count);                 // "{} changes": std::format placeholders, {0} {1} to reorder
 ```
 
+- **One set for both games**: `data/strings/<Name>_en.txt` and its translations `<Name>_<language>.txt` beside it.
+  The build writes them as `Interface\Translations\<target>_<language>.txt`: `f4cf_copy_to_game(... STRINGS
+  <the English file>)` ([copy-to-game.cmake](../../../cmake/copy-to-game.cmake)), and `f4cf_write_strings` of
+  [strings.cmake](../../../cmake/strings.cmake) in the packaging.
 - **The files** are the game's translation file format: a line is a `$` token, a tab and the text (`$footer.save`, a tab, `Save`),
   and any other line, as a `;` comment, is skipped. A file is UTF-8, or UTF-16 with its byte order mark, as the game's
   own files are. The mod's English is kept UTF-8, for a readable diff.
@@ -125,10 +128,9 @@ common::formatText("changes.count", count);                 // "{} changes": std
   hand,\nthe beam shows from your hand`. Any other backslash is kept as it is. Trap: a path written in a text with a
   folder starting with `n`, as `Data\new`, breaks the line there.
 - **The lookup**, file by file: `Data\Interface\Translations\<name>_<language>.txt` (for a regional language with no
-  file of its own, as the game's `esmx`, the file of its first two letters, `es`), then `<name>_en.txt` there (an
-  English wording fixed without a new DLL), then the mod's embedded English, then the framework's
-  (`data/strings/f4cf_en.txt`, keys `f4cf.`, embedded in the library). A key no file has shows as its token
-  (`$footer.none`), so it is seen. A mod rewords a framework text by giving its key in its own file. The framework's
+  file of its own, as the game's `esmx`, the file of its first two letters, `es`), then `<name>_en.txt` there, then
+  the framework's English (`data/strings/f4cf_en.txt`, keys `f4cf.`, embedded in the library). The mod's English is
+  only on disk. A key no file has shows as its token (`$footer.none`), so it is seen. A mod rewords a framework text by giving its key in its own file. The framework's
   texts are the words its controls say where a mod gives none, a switcher's `f4cf.switcher.off` and `on`, and the VR
   keyboard's Space, Clear and Done, `f4cf.keyboard.*`, and the words under the VR wrist buttons of a minimized panel,
   `f4cf.wrist.restore` and `f4cf.wrist.exit`; a test checks that the code's
@@ -145,12 +147,12 @@ common::formatText("changes.count", count);                 // "{} changes": std
   Where Mods Config FO4 VR is installed, the language of its menu beats the one a load gives, and the framework's
   client of it loads the texts again (`reload`) as the player picks another
   ([modsconfig README](../modsconfig/README.md#one-client-per-mod)).
-- **A translator** gets every key in one file: the mod's packaging writes the English of the mod and of the framework
-  into the release's `Interface\Translations\<name>_en.txt` with `f4cf_write_strings_template` of
-  [`cmake/strings.cmake`](../../../cmake/strings.cmake). The log names the keys a file on disk misses (at debug, one
-  per line).
+- **A translator** gets every key, the mod's and the framework's, in `<name>_en.txt`. The log names the keys a file
+  misses (at debug). Mods Config FO4 VR reads a config spec's tokens from the same files.
+- **A mod checks its texts in its unit tests** with `F4CF::test_texts`: its translations against its English, and the
+  keys its code shows against its English ([mod tests](../../../docs/mod-tests.md#a-mods-texts)).
 - **Threads**: loaded and read on the game thread. Before a load, `Texts` has the framework's English.
-- Trap: a `<name>_en.txt` of an older release left in the game's Data folder keeps its wording over a newer DLL's.
+- Trap: an older release's `<name>_en.txt` left in Data shows a newer DLL's new keys as tokens.
 
 ## Hooking a game call
 

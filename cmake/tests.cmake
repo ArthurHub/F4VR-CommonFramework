@@ -6,6 +6,8 @@
 #   CommonLibF4, in which a game address resolves into a range that cannot be used.
 # - F4CF::test_imgui: with the ImGui UI, the headers of tests/support/ that draw ImGui with no game: a context set up as
 #   the framework's layer sets up its own, a canvas's frames drawn in it, and a frame rasterized into a .bmp file.
+# - F4CF::test_texts: the checks of a mod's texts files (tests/support/TextsChecks.h): its translations against its
+#   English, and the keys its code shows against its English.
 # And always the function f4cf_discover_tests_by_folder(<target> [PREFIX <name>]), which an executable linking
 # test_main registers with.
 
@@ -25,6 +27,14 @@ if(TARGET Catch2::Catch2)
   target_compile_options(f4cf_test_no_game PRIVATE /utf-8 /permissive- /W4 /external:anglebrackets /external:W0)
   set_target_properties(f4cf_test_no_game PROPERTIES INTERPROCEDURAL_OPTIMIZATION OFF)
   add_library(F4CF::test_no_game ALIAS f4cf_test_no_game)
+
+  add_library(f4cf_test_texts OBJECT "${CMAKE_CURRENT_LIST_DIR}/../tests/support/TextsChecks.cpp")
+  target_include_directories(f4cf_test_texts PUBLIC "${CMAKE_CURRENT_LIST_DIR}/../tests/support")
+  target_link_libraries(f4cf_test_texts PUBLIC F4CF::framework)
+  target_compile_features(f4cf_test_texts PUBLIC cxx_std_23)
+  target_compile_options(f4cf_test_texts PRIVATE /utf-8 /permissive- /W4 /external:anglebrackets /external:W0)
+  set_target_properties(f4cf_test_texts PROPERTIES INTERPROCEDURAL_OPTIMIZATION OFF)
+  add_library(F4CF::test_texts ALIAS f4cf_test_texts)
 
   if(F4CF_WITH_IMGUI_UI)
     add_library(f4cf_test_imgui INTERFACE)

@@ -3,7 +3,8 @@
 `ModsConfigSpecCheck.exe` reads a mod's config spec, the `spec.json` of its page in
 [Mods Config FO4 VR](https://github.com/ArthurHub/F4VR-Mods-Config), as the menu does, with no game, against the files
 the mod ships. It prints what the menu would report, a key the shipped config doesn't have, and a setting whose
-default isn't the value the config ships, and exits with 1 when it prints anything.
+default isn't the value the config ships, and exits with 1 when it prints anything. `ModsConfigFO4_en.txt` beside it is
+the menu's English, which its errors are written in: keep the two together.
 
 ```text
 ModsConfigSpecCheck.exe data/mod/ModsConfigFO4/Config/MyMod --data data/mod --file config=data/config/MyMod.toml
@@ -27,4 +28,5 @@ has the details.
 
 Mods Config FO4 VR builds it, from its own config spec code (its `tools/config-spec-check/`), and this is a copy, never
 edited here. When Mods Config FO4 VR changes what it reports of a config spec, it copies a new build here with
-`cmake --build build --config Release --target update_framework_spec_check`, which is committed in the framework.
+`cmake --build build --config Release --target update_framework_spec_check`, with its English, which is committed in
+the framework.

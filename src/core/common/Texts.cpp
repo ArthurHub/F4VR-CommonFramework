@@ -78,11 +78,13 @@ namespace f4cf::common
 
     /**
      * Loads the texts of a language in place of the ones loaded, each file a layer looked up before the next:
-     * `<name>_<language>.txt` and `<name>_en.txt` of the folder, where they are, then the mod's embedded English, then
-     * the framework's. A regional language with no file of its own, as `esmx`, reads the file of its first two letters. A file on disk logs the keys it misses against the ones after it, for a translator. The language
-     * is Mods Config FO4 VR's menu's, where the framework's client of it set one, and else the one given.
+     * `<name>_<language>.txt` and `<name>_en.txt` of the folder, where they are, then the framework's embedded English.
+     * The mod's English is that `<name>_en.txt` alone, which its build writes into the game: a key no file has shows as
+     * its token. A regional language with no file of its own, as `esmx`, reads the file of its first two letters. A file
+     * on disk logs the keys it misses against the ones after it, for a translator. The language is Mods Config FO4 VR's
+     * menu's, where the framework's client of it set one, and else the one given.
      */
-    void Texts::load(const std::string_view name, const std::string_view modEnglish, const std::string_view language, const std::filesystem::path& folder)
+    void Texts::load(const std::string_view name, const std::string_view language, const std::filesystem::path& folder)
     {
         const auto normalized = normalizedLanguage(_menuLanguage.empty() ? language : std::string_view(_menuLanguage));
         Strings strings(FLAT);
@@ -104,8 +106,9 @@ namespace f4cf::common
                 addDiskFile(base);
             }
         }
-        addDiskFile("en");
-        strings.addFile(modEnglish);
+        if (!addDiskFile("en")) {
+            logger::warn("No English texts '{}': the mod's texts show as their keys", (folder / std::format("{}_en.txt", name)).string());
+        }
         strings.addFile(frameworkEnglish());
 
         for (std::size_t layer = 0; layer < diskFiles.size(); ++layer) {
@@ -128,7 +131,6 @@ namespace f4cf::common
         render::internal::CjkFonts::get().setLanguage(_language);
         logger::info("Texts of '{}' loaded in '{}': {} texts in {} files", name, _language, _strings.size(), _strings.layers());
         _name = name;
-        _modEnglish = modEnglish;
         _folder = folder;
         _loaded = true;
     }
@@ -143,9 +145,8 @@ namespace f4cf::common
         }
         // load() writes what it is given into these, so it is given copies
         const std::string name = _name;
-        const std::string modEnglish = _modEnglish;
         const std::filesystem::path folder = _folder;
-        load(name, modEnglish, _language, folder);
+        load(name, _language, folder);
     }
 
     /**

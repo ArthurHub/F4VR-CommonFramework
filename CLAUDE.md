@@ -50,6 +50,8 @@ change there reaches every mod.
   `REL::NO_GAME`, so every game address resolves into an unusable range and a test that calls the
   game crashes with an access violation. Nodes, the left-handed setting, controller state and OpenVR
   stay out of reach.
+- `tests/support/`: the pieces a mod's tests link as well (`cmake/tests.cmake`), as `TextsChecks`, the checks of a
+  mod's texts files; tested in `tests/linked/support/`.
 
 ## Code style
 

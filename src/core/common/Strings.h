@@ -6,6 +6,7 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 // Plain std: no PCH, F4SE or CommonLibF4, so the unit tests compile it by itself.
@@ -13,6 +14,7 @@
 namespace f4cf::common
 {
     std::string decodeTextFile(std::string_view bytes);
+    std::vector<std::pair<std::string, std::string>> readTextsFile(std::string_view bytes);
 
     /**
      * A mod's texts by key, from its translation files: each line a `$` token, a tab and the text, as the game's

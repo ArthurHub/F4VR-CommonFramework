@@ -103,14 +103,15 @@ namespace f4cf::common
     }
 
     /**
-     * Adds a translation file as the next layer: each line a `$` token, a tab and the text. A line that is not one,
-     * as an empty line or a comment, is skipped, and the first text of a token in the file is kept. A `\n` in a text
-     * is a line break. Returns the number of texts the file has.
+     * A translation file's texts by key, in the file's order: each line a `$` token, a tab and the text. A line that is
+     * not one, as an empty line or a comment, is skipped, and the first text of a token in the file is kept. A `\n` in
+     * a text is a line break.
      */
-    std::size_t Strings::addFile(const std::string_view bytes)
+    std::vector<std::pair<std::string, std::string>> readTextsFile(const std::string_view bytes)
     {
         const auto text = decodeTextFile(bytes);
-        Layer layer;
+        std::vector<std::pair<std::string, std::string>> texts;
+        std::unordered_map<std::string_view, bool> seen;
         std::string_view rest = text;
         while (!rest.empty()) {
             const auto end = rest.find('\n');
@@ -123,7 +124,21 @@ namespace f4cf::common
             if (!line.starts_with('$') || tab == std::string_view::npos || tab == 1) {
                 continue;
             }
-            layer.try_emplace(std::string(line.substr(1, tab - 1)), withLineBreaks(line.substr(tab + 1)));
+            if (seen.try_emplace(line.substr(1, tab - 1), true).second) {
+                texts.emplace_back(std::string(line.substr(1, tab - 1)), withLineBreaks(line.substr(tab + 1)));
+            }
+        }
+        return texts;
+    }
+
+    /**
+     * Adds a translation file as the next layer (readTextsFile). Returns the number of texts the file has.
+     */
+    std::size_t Strings::addFile(const std::string_view bytes)
+    {
+        Layer layer;
+        for (auto& [key, text] : readTextsFile(bytes)) {
+            layer.emplace(std::move(key), std::move(text));
         }
         const auto count = layer.size();
         _layers.push_back(std::move(layer));
