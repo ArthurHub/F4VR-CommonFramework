@@ -58,6 +58,18 @@ TEST_CASE("Texts: a language's file on disk comes before the mod's English, and 
     CHECK(std::ranges::find(missing, "footer.save") == missing.end());
 }
 
+TEST_CASE("Texts: a plural's text is its .one key for 1 and its .other key for any other count")
+{
+    test_files::TempFolder folder;
+    test_files::writeFile(folder.file("MyMod_en.txt"), "$changes.count.one\tOne change\n$changes.count.other\t{} changes\n");
+
+    Texts::get().load("MyMod", "en", folder.path);
+
+    CHECK(f4cf::common::pluralText("changes.count", 1, 1) == "One change");
+    CHECK(f4cf::common::pluralText("changes.count", 0, 0) == "0 changes");
+    CHECK(f4cf::common::pluralText("changes.count", 5, 5) == "5 changes");
+}
+
 TEST_CASE("Texts: a regional language with no file of its own reads its language's, and one with a file its own")
 {
     test_files::TempFolder folder;

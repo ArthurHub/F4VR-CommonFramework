@@ -13,11 +13,11 @@ namespace f4cf::test
 {
     /**
      * The options of codeKeyProblems: the functions that take a plural key, whose `<key>.one` and `<key>.other` the
-     * English has, as `pluralText` in `pluralText("changes.count", n)`.
+     * English has, as `pluralText("changes.count", n)`; the framework's `common::pluralText` unless a mod names others.
      */
     struct CodeKeysOptions
     {
-        std::vector<std::string> pluralFunctions;
+        std::vector<std::string> pluralFunctions = { "pluralText" };
     };
 
     std::vector<std::filesystem::path> translationFiles(const std::filesystem::path& modEnglish);

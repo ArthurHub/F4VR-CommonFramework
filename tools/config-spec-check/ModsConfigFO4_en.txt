@@ -1,6 +1,8 @@
-; Mods Config FO4's own English texts, embedded in its DLL (IDR_STRINGS of src/Resources.h).
+; Mods Config FO4's own English texts. The build writes them, with the framework's after them, into the game's
+; Data\Interface\Translations as ModsConfigFO4VR_en.txt in VR and ModsConfigFO4_en.txt in flat Fallout 4.
 ; Each line is a $ token, a tab and the text; a line that is not one, as this one, is skipped.
-; A translation is Data\Interface\Translations\ModsConfigFO4_<language>.txt, with the same keys.
+; A translation is ModsConfigFO4VR_<language>.txt there (ModsConfigFO4_<language>.txt in flat Fallout 4), with the
+; same keys, and data/strings/ModsConfigFO4_<language>.txt in the mod's source.
 ; A key ending in .flat is the text in flat Fallout 4, where it differs; {} and {0} are put in from the code.
 
 ; The binding editor

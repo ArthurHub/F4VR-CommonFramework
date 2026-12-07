@@ -99,4 +99,15 @@ namespace f4cf::common
     {
         return Texts::get().format(key, args...);
     }
+
+    /**
+     * The text of a plural by a count: `<key>.one` for 1 and `<key>.other` for any other count, with the arguments put
+     * in, the count among them where the text shows it: `pluralText(key, n, n)`. The texts check
+     * (F4CF::test_texts) reads `pluralText("<key>"` as a use of both keys, so the key is written whole there.
+     */
+    template <typename... Args>
+    std::string pluralText(const std::string_view key, const std::size_t count, const Args&... args)
+    {
+        return Texts::get().format(std::string(key) + (count == 1 ? ".one" : ".other"), args...);
+    }
 }

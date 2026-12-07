@@ -89,7 +89,8 @@ TEST_CASE("Texts: the keys the code shows and the English's are the same")
 - **`codeKeyProblems(english, files, options)`** checks the keys the files show against the mod's English, both ways.
   A key is written whole in a file as a string literal of an area the English has (its first part, `footer` of
   `footer.save`), or as its `$` token, so a config spec's `spec.json` is one of the files. An English `<key>.flat` is
-  shown where its key is. `options.pluralFunctions` names the functions whose key has `.one` and `.other`.
+  shown where its key is. `options.pluralFunctions` names the functions whose key has `.one` and `.other`: `pluralText`, the framework's
+  `common::pluralText`, unless a mod gives others.
 - The test defines the paths, as `target_compile_definitions(... MY_MOD_STRINGS_EN="${ROOT_DIR}/data/strings/MyMod_en.txt")`.
 
 ## A panel with no game

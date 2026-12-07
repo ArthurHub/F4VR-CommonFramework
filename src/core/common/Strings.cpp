@@ -86,7 +86,7 @@ namespace f4cf::common
 
     /**
      * A text file's bytes as UTF-8: UTF-16 after its byte order mark, little endian as the game's translation files
-     * are or big endian, else UTF-8 with or without its byte order mark, as a mod's embedded English is kept.
+     * are or big endian, else UTF-8 with or without its byte order mark, as a mod's English file is kept.
      */
     std::string decodeTextFile(const std::string_view bytes)
     {

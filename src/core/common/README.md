@@ -105,7 +105,8 @@ writeFile(path, editor.text());
 ## A mod's texts
 
 The texts a mod shows are keys, and their English is a file of the mod, so a translation is a file of its own that
-needs no change to the code:
+needs no change to the code. It is optional; the steps for a mod are in
+[making a mod translatable](../../../docs/translations.md).
 
 ```cpp
 #include "core/common/Texts.h"
@@ -114,7 +115,8 @@ needs no change to the code:
 common::Texts::get().load(Version::PROJECT, game::gameLanguage());   // once, as the mod loads
 
 controls::text(common::text("footer.save"));               // "Save", or the language's text
-common::formatText("changes.count", count);                 // "{} changes": std::format placeholders, {0} {1} to reorder
+common::formatText("changes.saved", path);                  // "Saved to {}": std::format placeholders, {0} {1} to reorder
+common::pluralText("changes.count", count, count);          // changes.count.one for 1, changes.count.other else
 ```
 
 - **One set for both games**: `data/strings/<Name>_en.txt` and its translations `<Name>_<language>.txt` beside it.
@@ -141,7 +143,7 @@ common::formatText("changes.count", count);                 // "{} changes": std
   of another's there. The mod's own lookup reads its files and is not touched by it.
 - **Flat wording**: a text worded otherwise on flat is a second key, `<key>.flat`, in the same file. The flat build
   asks each file for `<key>.flat` before `<key>`, so a translation without the flat wording still shows its language.
-- **A plural** is two keys, `<key>.one` and `<key>.other`, which the mod picks by the count.
+- **A plural** is two keys, `<key>.one` and `<key>.other`, which `pluralText(key, count, args...)` picks by the count.
 - **The language** is `game::gameLanguage()`, the game's `sLanguage` in lower case, or one the mod's config sets, as
   one the game has no translation of (`uk`). A load replaces the texts loaded, so a change of language is a new load.
   Where Mods Config FO4 VR is installed, the language of its menu beats the one a load gives, and the framework's

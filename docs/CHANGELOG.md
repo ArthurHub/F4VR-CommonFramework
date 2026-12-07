@@ -33,6 +33,10 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   other, a text for each, the `{}` values and HTML tags kept; UTF-8 or UTF-16, read as the game reads it), and
   `codeKeyProblems`, the keys the mod's code and config specs show against its English, both ways
   ([mod tests](mod-tests.md#a-mods-texts)). `common::readTextsFile` reads a translation file's texts in its order.
+- **A plural's text**: `common::pluralText(key, count, args...)` shows `<key>.one` for 1 and `<key>.other` for any other
+  count ([common README](../src/core/common/README.md#a-mods-texts)).
+- **Making a mod translatable**: [the steps](translations.md), from the English file to the translators' page. It is
+  optional, and the template has none.
 - **A line break in a mod's texts**: `\n` in a text of a translation file is a line break, as `common::Strings` reads
   it for the mod's `common::Texts` and for Mods Config FO4 VR's tokens of a config spec; any other backslash is kept
   ([common README](../src/core/common/README.md#a-mods-texts)). **Upgrading:** a text with a literal `\n`, as a path,

@@ -259,6 +259,7 @@ The log is `Documents\My Games\Fallout4VR\F4SE\HelloVR.log`. It has your `HelloV
 
 - **[`src/README.md`](../src/README.md):** how the subsystems fit, and `ModBase::Settings`.
 - **[Unit tests in a mod](mod-tests.md):** testing the mod's logic with no game, and the tests' tree in VS Code.
+- **[Making a mod translatable](translations.md):** optional: the mod's texts by key, translated by files it ships.
 - **[Controller bindings](input-binding.md)** and **[activation spheres](activation-spheres.md):**
   rebindable inputs and reach-into-a-zone gestures, as players see them.
 - **[`vr/input/`](../src/vr/input/README.md):** controller input, haptics, and taking buttons from the game.
