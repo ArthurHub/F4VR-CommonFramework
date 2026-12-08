@@ -99,9 +99,10 @@ namespace f4cf::test
      * (`imgui::dressCanvas`): the theme's glass and its accent border, half the border in from the edge, and the content
      * in a child inside the padding, with the targets from the canvas's top left. The theme's ImGui style is set before
      * it begins, the anti-aliasing fringe is one pixel of the supersample, and the texture requests are answered after
-     * it. The pointer is where the ray is on the canvas, pressed while the trigger is held.
+     * it. The pointer is where the ray is on the canvas, pressed while the trigger is held. What the layer draws over the
+     * content in the canvas's window, as a corner's grip, is `chrome`.
      */
-    inline void drawCanvasFrame(const std::function<void()>& content, const ImVec2& pointer, const bool pressed = false)
+    inline void drawCanvasFrame(const std::function<void()>& content, const ImVec2& pointer, const bool pressed = false, const std::function<void()>& chrome = {})
     {
         constexpr auto WINDOW_FLAGS = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse |
                                       ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoBackground |
@@ -151,6 +152,9 @@ namespace f4cf::test
         }
         ImGui::EndChild();
         ImGui::PopClipRect();
+        if (chrome) {
+            chrome();
+        }
         ImGui::End();
         ImGui::PopStyleColor();
         controls.endFrame();

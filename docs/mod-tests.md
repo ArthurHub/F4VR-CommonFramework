@@ -123,9 +123,10 @@ test::saveBmp(outputFolder / "panel.bmp", test::rasterize(*ImGui::GetDrawData())
 - **`ImGuiTestContext`** is an ImGui context as the framework's layer sets up its own, of a display size, with the
   theme given or the one set, at a supersample, which the glyphs are rasterized at. The controls start with nothing
   held from another test, and its end sets the framework's default theme back. ImGui's errors are kept in `errors`.
-- **`drawCanvasFrame(content, pointer, pressed)`** draws one frame of a canvas as large as the display, as the layer
+- **`drawCanvasFrame(content, pointer, pressed, chrome)`** draws one frame of a canvas as large as the display, as the layer
   draws one dressed in the theme: its glass, its border and its padding, the content in a child inside, and the
-  targets from its top left. The pointer is where the ray is, pressed while the trigger is held. A frame is 1/90 s.
+  targets from its top left. The pointer is where the ray is, pressed while the trigger is held. `chrome`, if given, draws over the content in
+  the canvas's window, as the layer draws a corner's grip there. A frame is 1/90 s.
   `answerTextureRequests()`, which it calls after the frame, marks ImGui's texture requests done, as there is no
   renderer.
 - **`rasterize(drawData, sampler)`** draws a frame into an image as a renderer does, which `saveBmp` saves: a render

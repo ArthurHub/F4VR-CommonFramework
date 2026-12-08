@@ -7,6 +7,7 @@
 #include <utility>
 
 #include "ImGuiPointer.h"
+#include "PanelCornerResize.h"
 #include "core/common/MatrixUtils.h"
 
 namespace f4cf::imgui
@@ -301,6 +302,39 @@ namespace f4cf::imgui
     void UIImGuiPanel::setInteractive(const bool interactive)
     {
         _canvas->setInteractive(interactive);
+    }
+
+    /**
+     * Lets the trigger resize the interactive panel of a fixed size by the grip of its bottom right corner, which it
+     * draws: from its least size to its most, at most the whole units its canvas may have, 85 a side for a dedicated
+     * panel. Its size
+     * follows the drag, in whole layout pixels, and its content is laid out again each frame. Its owner keeps the size
+     * resized hands it, and moves a panel in the world in resizing. Called again, it replaces the resize.
+     */
+    void UIImGuiPanel::setCornerResize(PanelCornerResize resize)
+    {
+        const float canvasUnits = std::floor(static_cast<float>(_canvas->maxPixelSize()) / CANVAS_PIXELS_PER_UNIT);
+        const float maxWidth = resize.maxWidth > 0.0f ? (std::min)(resize.maxWidth, canvasUnits) : canvasUnits;
+        const float maxHeight = resize.maxHeight > 0.0f ? (std::min)(resize.maxHeight, canvasUnits) : canvasUnits;
+        internal::setCornerResize(*_canvas,
+            { .minSize = { .width = resize.minWidth * CANVAS_PIXELS_PER_UNIT, .height = resize.minHeight * CANVAS_PIXELS_PER_UNIT },
+                .maxSize = { .width = maxWidth * CANVAS_PIXELS_PER_UNIT, .height = maxHeight * CANVAS_PIXELS_PER_UNIT },
+                .resizing =
+                    [this, resizing = std::move(resize.resizing)](const CanvasSize&, const CanvasSize& to) {
+                        const float fromWidth = _size.width;
+                        const float fromHeight = _size.height;
+                        setSize(std::round(to.width) / CANVAS_PIXELS_PER_UNIT, std::round(to.height) / CANVAS_PIXELS_PER_UNIT);
+                        if (resizing) {
+                            resizing(fromWidth, fromHeight, _size.width, _size.height);
+                        }
+                    },
+                .resized =
+                    [this, resized = std::move(resize.resized)](const CanvasSize&) {
+                        if (resized) {
+                            resized(_size.width, _size.height);
+                        }
+                    },
+                .allowed = std::move(resize.allowed) });
     }
 
     /**

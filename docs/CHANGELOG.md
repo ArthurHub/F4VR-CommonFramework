@@ -372,6 +372,15 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   `std::optional<imgui::NumberField> number` (`TextChars::Integer` is `{ .decimals = false }`, `Decimal` is `{}`), and
   `SliderTyping::chars` is `NumberField number`, the slider's range where it has none; give the range a field takes,
   so a field with no negative drops a minus.
+- **A VR panel resized by its corner**: the trigger on the grip of an interactive `UIImGuiPanel`'s bottom right
+  corner resizes it, its content laid out again each frame, and a panel in the world keeps its top left corner where
+  it was, along its curve: `UIImGuiPanel::setCornerResize({ minWidth, minHeight, maxWidth, maxHeight, resizing, resized,
+  allowed })`, and for a mod's panel `PanelContent::panelResized`, which gives the size to keep, up to
+  `PanelSettings::maxWidth` and `maxHeight`, which keep `fPanelWidth` and `fPanelHeight` too ([imgui README](../src/core/imgui/README.md#a-panel-the-player-resizes)).
+  Its grip is flat's window's, larger, 38 pixels a side in a 72-pixel square for the wand
+  (`PANEL_GRIP_PIXELS`, `PANEL_GRIP_HIT_PIXELS`); the grips of both are
+  devbench `grip` targets, by their corner. `WINDOW_GRIP_PIXELS` and `WINDOW_GRIP_HIT_PIXELS` are in
+  `core/imgui/CanvasGrip.h`, which `flat/imgui/CanvasWindow.h` includes.
 
 ## 0.7.0 — 2026-11-26
 

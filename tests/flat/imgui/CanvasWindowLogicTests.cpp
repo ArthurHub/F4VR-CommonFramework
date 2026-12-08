@@ -5,7 +5,6 @@
 
 using Catch::Matchers::WithinAbs;
 using f4cf::imgui::internal::dragWindow;
-using f4cf::imgui::internal::gripAt;
 using f4cf::imgui::internal::keepWindowOnScreen;
 using f4cf::imgui::internal::ScreenRect;
 using f4cf::imgui::internal::WindowGesture;
@@ -19,16 +18,6 @@ namespace
         CHECK_THAT(rect.width, WithinAbs(width, 1e-4));
         CHECK_THAT(rect.height, WithinAbs(height, 1e-4));
     }
-}
-
-TEST_CASE("a window's grips are the squares of its bottom corners", "[imgui][window]")
-{
-    CHECK(gripAt(5.0f, 395.0f, 600.0f, 400.0f, 24.0f) == WindowGesture::ResizeLeft);
-    CHECK(gripAt(590.0f, 380.0f, 600.0f, 400.0f, 24.0f) == WindowGesture::ResizeRight);
-    CHECK(gripAt(300.0f, 395.0f, 600.0f, 400.0f, 24.0f) == WindowGesture::None);
-    CHECK(gripAt(5.0f, 5.0f, 600.0f, 400.0f, 24.0f) == WindowGesture::None);
-    CHECK(gripAt(5.0f, 375.0f, 600.0f, 400.0f, 24.0f) == WindowGesture::None);
-    CHECK(gripAt(5.0f, 400.0f, 600.0f, 400.0f, 24.0f) == WindowGesture::None);
 }
 
 TEST_CASE("a moved window follows the cursor", "[imgui][window]")

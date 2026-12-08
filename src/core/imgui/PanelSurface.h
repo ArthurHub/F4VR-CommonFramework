@@ -38,6 +38,11 @@ namespace f4cf::imgui
         float minWidth = 16.0f;
         float minHeight = 10.0f;
 
+        // VR: the most layout, which a key larger than it and a drag of the corner are kept at; 0 for the most the
+        // panel's texture may have, 85 units a side
+        float maxWidth = 0.0f;
+        float maxHeight = 0.0f;
+
         // VR: how large the panel is and where it stands from the player as it is put in front of them: game units ahead,
         // above the eyes (below for a negative one), and degrees its top is tilted back
         float scale = 6.0f;
@@ -92,14 +97,19 @@ namespace f4cf::imgui
         // flat: a drag of the window left it at these shares, which the surface keeps, with its text size
         std::function<void(const FlatPanelShares& shares)> windowChanged;
 
-        // flat: while it is true, a row waits for a key: no drag of the window starts, and the gamepad's B is that key
-        // and not Back
+        // VR: the trigger on the panel's bottom right corner resized it to this size, in vrui units, which the surface
+        // keeps, with the panel where the drag left it. With none the panel has no grip and is not resized.
+        std::function<void(float width, float height)> panelResized;
+
+        // while it is true, a row waits for a key: no drag of the window (flat) or the panel's corner (VR) starts, and on
+        // flat the gamepad's B is that key and not Back
         std::function<bool()> keyAwaited;
     };
 
     /**
      * A mod's ImGui panel in the game and what stands in for it while it is minimized. In VR, one dedicated panel put in
-     * front of the player and left in the world, which a hold of the move binding moves, and the row of Restore and Exit
+     * front of the player and left in the world, which a hold of the move binding moves and the trigger on its bottom
+     * right corner resizes (PanelContent::panelResized), and the row of Restore and Exit
      * on the offhand wrist; on flat, a window on the screen the mouse moves and resizes, at a scale of the screen's
      * height, and a badge at the screen's top right. The mod keeps its own lifecycle (when the panel opens, closes and is
      * minimized) and tells the surface; the game thread calls it. Its elements are named from the mod's name.

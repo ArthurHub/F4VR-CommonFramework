@@ -28,6 +28,9 @@ namespace f4cf::imgui::controls
         // the scroll of a navigation pane's rows, and of the content's pane, unless they are given other areas
         inline constexpr std::string_view TREE_AREA = "tree";
         inline constexpr std::string_view PAGE_AREA = "page";
+        // the grip of a canvas's bottom corner that resizes it, by its corner, bottomRight or bottomLeft, as the square a
+        // press takes it in: flat's window and VR's panel (CanvasGrip.h)
+        inline constexpr std::string_view GRIP = "grip";
     }
 
     /**

@@ -25,7 +25,9 @@ rules, and is drawn under the game's menus. The font is the framework's, so an I
 | [`InputSource.h`](InputSource.h) | Internal: what the canvases are used with, one side per runtime: the pointer, thumbstick and VR keyboard (`InputSourceVR.cpp`), or the game's cursor, mouse and keys (`InputSourceFlat.cpp`). |
 | [`ImGuiWindowKeys.h`](ImGuiWindowKeys.h) | Internal: the game window's key messages to ImGui, while a canvas takes input, on both runtimes. |
 | [`ImGuiCursorLogic.h`](../../flat/imgui/ImGuiCursorLogic.h) | Flat: the canvas under the cursor, unit tested. |
-| [`CanvasWindowLogic.h`](../../flat/imgui/CanvasWindowLogic.h) | Flat: a window canvas's grips, drag and place on the screen, unit tested; the API is [`CanvasWindow.h`](../../flat/imgui/CanvasWindow.h). |
+| [`CanvasGrip.h`](CanvasGrip.h) | Internal: the grips of a canvas's bottom corners that resize it, drawn and hit alike by flat's window and VR's panel; their hit test, unit tested, in [`CanvasGripLogic.h`](CanvasGripLogic.h). |
+| [`CanvasWindowLogic.h`](../../flat/imgui/CanvasWindowLogic.h) | Flat: a window canvas's drag and place on the screen, unit tested; the API is [`CanvasWindow.h`](../../flat/imgui/CanvasWindow.h). |
+| [`PanelResizeLogic.h`](../../vr/imgui/PanelResizeLogic.h) | VR: a panel's size from a drag of its corner, and how its middle moves so its top left corner stays, unit tested; the API is `UIImGuiPanel::setCornerResize`. |
 | [`ImGuiKeyboardLogic.h`](../../vr/imgui/ImGuiKeyboardLogic.h) | The keyboard's logic, unit tested: its pages, the key a point hits, Shift, Caps, a held key's repeat, the strokes ImGui is given. |
 | [`ImGuiTheme.h`](ImGuiTheme.h) | `Theme`: a mod's look in one value, for the controls, ImGui's style, the keyboard and a panel's edge. |
 | [`PanelSurface.h`](PanelSurface.h) | `PanelSurface`: a mod's panel in the game and what stands in for it minimized, one side per runtime (`PanelSurfaceVR.cpp`, `PanelSurfaceFlat.cpp`); `PanelSettings` from the [Panel] keys ([A mod's panel](#a-mods-panel)). |
@@ -75,6 +77,10 @@ _surface.close();
   and `recenter()` puts the panel in front of the player.
 - **Presses come mid-frame:** a wrist button's while the UI manager goes over its elements, the content's while its
   frame is built. The mod does what they ask in its frame update.
+- **VR:** with `panelResized`, the trigger on the panel's bottom right corner resizes it
+  ([A panel the player resizes](#a-panel-the-player-resizes)), from `minWidth` by `minHeight` to `maxWidth` by
+  `maxHeight`, which also keep the keys; the surface keeps the
+  size it gives, and the mod writes it to `fPanelWidth` and `fPanelHeight`. `keyAwaited` true stops a resize.
 - **Flat:** a drag of the window is kept and given to `windowChanged`, which writes it with `savePanelWindow`; the text
   size 1 draws the layout 1:1 on a 1080-pixel-high screen (`FLAT_TEXT_REFERENCE_SCREEN_HEIGHT`), larger on a higher
   one, whatever the panel's layout in VR, and the least window is `minWidth` by `minHeight`. `keyAwaited` true stops a drag and makes the
@@ -465,6 +471,34 @@ vrui::uiManager().attachPresetToWorldAtHMD(panel, 350.0f);
   (`markPointedAt`). Only the owner's ray counts.
 - **What moves:** the panel's root, with everything in it. A root attached to a hand or the HMD isn't
   moved.
+
+## A panel the player resizes
+
+An interactive panel of a fixed size can be resized with the trigger on the grip of its bottom right corner, which it
+draws ([`UIImGuiPanel.h`](../../vr/imgui/UIImGuiPanel.h)):
+
+```cpp
+panel->setCornerResize({ .minWidth = 16.0f, .minHeight = 10.0f, .maxWidth = 55.0f, .maxHeight = 35.0f,
+    .resizing = [this](float fromWidth, float fromHeight, float toWidth, float toHeight) { keepTopLeft(fromWidth, fromHeight, toWidth, toHeight); },
+    .resized = [this](float width, float height) { keepSize(width, height); },  // vrui units
+    .allowed = [this] { return !isWaitingForKey(); } });
+```
+
+- **The grip** is drawn as flat's window's ([A window on flat](#a-window-on-flat)), larger:
+  `PANEL_GRIP_PIXELS` (38) along each side, in the theme's `rule` and in its `accent` while the pointer is on it or
+  its drag lasts. A pull of the trigger takes it in a square of `PANEL_GRIP_HIT_PIXELS` (72), for the wand's shake,
+  with the press's pulse. An item over the square, a popup or the VR keyboard open, or
+  `allowed` saying no, leaves the pull to the content.
+- **The drag:** the corner follows the pointer, which follows the ray up to a canvas's size past the edges, so a drag
+  at most doubles the panel. The panel's size follows each frame, in whole layout pixels, from `minWidth` by
+  `minHeight` to `maxWidth` by `maxHeight`, and at most the whole units its canvas may have (85 a side for a dedicated
+  panel; a most of 0 is that), and its content is laid
+  out again in it.
+- **`resizing`** runs in the ImGui frame each time the size changes, with the size before and after. A panel in the
+  world is moved there so its top left corner stays: `PanelSurface` moves the place vrui keeps it at
+  (`setWorldPlace`), its middle along its curve, so a later recenter brings it back in front of the player.
+- **`resized`** runs as the trigger is let go, with the size the drag left, which the owner keeps: a panel sized
+  again later takes the owner's size.
 
 ## Sizes, pixels and legibility
 

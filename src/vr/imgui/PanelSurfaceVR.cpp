@@ -3,6 +3,7 @@
 #include "ImGuiKeyboard.h"
 #include "ImGuiPointer.h"
 #include "ImGuiThemeVR.h"
+#include "PanelResizeLogic.h"
 #include "UIImGuiPanel.h"
 #include "core/ModBase.h"
 #include "core/common/MatrixUtils.h"
@@ -34,6 +35,40 @@ namespace
     {
         return f4cf::ModBase::get().getName() + "_" + part;
     }
+
+    /**
+     * Moves the panel in the world as its corner drag resizes it, so its top left corner stays where it was: its middle
+     * moves, and turns along its curve, in its own frame, and its place in the world is moved by as much.
+     */
+    void followCornerResize(const std::shared_ptr<f4cf::imgui::UIImGuiPanel>& panel, const f4cf::imgui::internal::PanelSize& from, const f4cf::imgui::internal::PanelSize& to)
+    {
+        using f4cf::common::MatrixUtils;
+        const auto place = f4cf::vrui::uiManager().getWorldPlace(panel);
+        if (!place) {
+            return;
+        }
+        const auto shift = f4cf::imgui::internal::cornerResizeShift(from, to, panel->getCurveRadius());
+
+        RE::NiTransform local;
+        local.translate = panel->getPosition();
+        local.rotate = panel->getRotation();
+        local.scale = panel->getScale();
+
+        // the turn around the panel's height, as a child's rotation: each row is an axis of the child in its parent
+        RE::NiTransform move;
+        move.MakeIdentity();
+        move.translate = RE::NiPoint3(shift.x, shift.y, shift.z);
+        move.rotate.entry[0][0] = std::cos(shift.turn);
+        move.rotate.entry[0][1] = std::sin(shift.turn);
+        move.rotate.entry[1][0] = -std::sin(shift.turn);
+        move.rotate.entry[1][1] = std::cos(shift.turn);
+
+        // the panel where the drag has it, and the place it is there from: its own position and rotation undone
+        const RE::NiTransform moved = MatrixUtils::localToWorldTransform(MatrixUtils::localToWorldTransform(place->world, local), move);
+        RE::NiTransform identity;
+        identity.MakeIdentity();
+        f4cf::vrui::uiManager().setWorldPlace(panel, MatrixUtils::localToWorldTransform(moved, MatrixUtils::worldToLocalTransform(local, identity)));
+    }
 }
 
 namespace f4cf::imgui
@@ -48,9 +83,10 @@ namespace f4cf::imgui
     {
         _content = std::move(content);
         _panel = std::make_shared<UIImGuiPanel>(elementName("Panel"), settings.width, settings.height);
-        applyLook(settings);
+        // dedicated first, as the most a corner drag may size it is its own texture's
         _panel->setDedicated(true);
         _panel->setInteractive(true);
+        applyLook(settings);
         _panel->setContent(_content.draw);
         vrui::uiManager().attachPresetToWorldAtHMD(_panel, settings.recenterDistance);
         createWristButtons();
@@ -119,6 +155,26 @@ namespace f4cf::imgui
         vrui::uiManager().setWorldMoveBinding(settings.moveBinding);
         vrui::uiManager().setWorldMoveSmoothing(settings.moveSmoothing);
         keyboard().setCloseBinding(settings.backBinding);
+        if (_content.panelResized) {
+            _panel->setCornerResize({ .minWidth = settings.minWidth,
+                .minHeight = settings.minHeight,
+                .maxWidth = settings.maxWidth,
+                .maxHeight = settings.maxHeight,
+                .resizing =
+                    [this](const float fromWidth, const float fromHeight, const float toWidth, const float toHeight) {
+                        followCornerResize(_panel, { .width = fromWidth, .height = fromHeight }, { .width = toWidth, .height = toHeight });
+                    },
+                .resized =
+                    [this](const float width, const float height) {
+                        _settings.width = width;
+                        _settings.height = height;
+                        _content.panelResized(width, height);
+                    },
+                .allowed =
+                    [this] {
+                        return !_content.keyAwaited || !_content.keyAwaited();
+                    } });
+        }
     }
 
     /**

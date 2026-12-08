@@ -2,16 +2,12 @@
 
 #include <functional>
 
+#include "core/imgui/CanvasGrip.h"
 #include "core/imgui/ImGuiCanvas.h"
 
 // Flat only: a canvas the player moves and resizes with the mouse, as a window.
 namespace f4cf::imgui
 {
-    // the grip of a window's bottom corner in layout pixels: how far it reaches along each side from the corner, and the
-    // square a press takes it in
-    inline constexpr float WINDOW_GRIP_PIXELS = 32.0f;
-    inline constexpr float WINDOW_GRIP_HIT_PIXELS = 32.0f;
-
     /**
      * A rectangle of the flat screen, in its pixels from its top left.
      */

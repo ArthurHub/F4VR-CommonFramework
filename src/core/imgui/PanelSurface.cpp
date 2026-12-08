@@ -20,8 +20,11 @@ namespace f4cf::imgui
     {
         auto settings = defaults;
         const auto panel = config[PANEL_SECTION];
-        settings.width = (std::max)(panel["fPanelWidth"].value_or(defaults.width), defaults.minWidth);
-        settings.height = (std::max)(panel["fPanelHeight"].value_or(defaults.height), defaults.minHeight);
+        const auto layoutSide = [](const float value, const float least, const float most) {
+            return most > 0.0f ? std::clamp(value, least, (std::max)(least, most)) : (std::max)(value, least);
+        };
+        settings.width = layoutSide(panel["fPanelWidth"].value_or(defaults.width), defaults.minWidth, defaults.maxWidth);
+        settings.height = layoutSide(panel["fPanelHeight"].value_or(defaults.height), defaults.minHeight, defaults.maxHeight);
         settings.scale = (std::max)(panel["fScale"].value_or(defaults.scale), 1.0f);
         settings.distance = (std::max)(panel["fDistance"].value_or(defaults.distance), 20.0f);
         settings.elevation = panel["fHeight"].value_or(defaults.elevation);

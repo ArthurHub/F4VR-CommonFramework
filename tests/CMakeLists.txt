@@ -34,10 +34,12 @@ add_executable(${PROJECT_NAME}_tests
   flat/imgui/ImGuiCursorLogicTests.cpp
   core/game/ConsoleLinesTests.cpp
   core/game/GameThreadTests.cpp
+  core/imgui/CanvasGripLogicTests.cpp
   core/imgui/FlatPlacementTests.cpp
   core/imgui/controls/TextSearchTests.cpp
   vr/imgui/ImGuiKeyboardLogicTests.cpp
   vr/imgui/ImGuiPointerLogicTests.cpp
+  vr/imgui/PanelResizeLogicTests.cpp
   core/perf/FrameContextTests.cpp
   core/perf/HistogramTests.cpp
   core/perf/PerfReportTests.cpp
@@ -66,9 +68,11 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/flat/imgui/ImGuiCursorLogic.cpp
   ${SOURCE_DIR}/core/game/ConsoleLines.cpp
   ${SOURCE_DIR}/core/game/GameThread.cpp
+  ${SOURCE_DIR}/core/imgui/CanvasGripLogic.cpp
   ${SOURCE_DIR}/core/imgui/FlatPlacement.cpp
   ${SOURCE_DIR}/core/imgui/controls/TextSearch.cpp
   ${SOURCE_DIR}/vr/imgui/ImGuiKeyboardLogic.cpp
+  ${SOURCE_DIR}/vr/imgui/PanelResizeLogic.cpp
   ${SOURCE_DIR}/core/perf/FrameContext.cpp
   ${SOURCE_DIR}/core/perf/Perf.cpp
   ${SOURCE_DIR}/core/perf/Report.cpp

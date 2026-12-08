@@ -2,22 +2,19 @@
 
 #include <algorithm>
 #include <cmath>
-#include <numbers>
 #include <unordered_map>
 
 #include <imgui.h>
 
 #include "CanvasWindowLogic.h"
+#include "core/imgui/CanvasGrip.h"
 #include "core/imgui/InputSource.h"
-#include "core/imgui/controls/Controls.h"
 #include "flat/render/ScreenSize.h"
 
 namespace f4cf::imgui::internal
 {
     namespace
     {
-        constexpr float QUARTER_TURN = std::numbers::pi_v<float> * 0.5f;
-
         /**
          * The game's cursor on the screen, in its pixels.
          */
@@ -117,6 +114,7 @@ namespace f4cf::imgui::internal
                 const auto& window = found->second;
                 const float width = static_cast<float>(canvas.pixelWidth());
                 const float height = static_cast<float>(canvas.pixelHeight());
+                const GripFrame frame{ .origin = ImVec2(displayX, displayY), .size = ImVec2(width, height), .border = canvas.borderThickness(), .radius = canvas.cornerRadius() };
                 const ImVec2 mouse = ImGui::GetIO().MousePos;
 
                 WindowGesture lit = WindowGesture::None;
@@ -125,7 +123,8 @@ namespace f4cf::imgui::internal
                     _released = _released || !ImGui::IsMouseDown(ImGuiMouseButton_Left);
                 } else if (!_canvas && ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows) && !ImGui::IsAnyItemHovered() && !ImGui::IsAnyItemActive() &&
                            !ImGui::IsPopupOpen(0u, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel)) {
-                    const WindowGesture grip = gripAt(mouse.x - displayX, mouse.y - displayY, width, height, (std::max)(WINDOW_GRIP_HIT_PIXELS, gripSide(canvas)));
+                    const WindowGesture grip =
+                        gripAt(mouse.x - displayX, mouse.y - displayY, width, height, (std::max)(WINDOW_GRIP_HIT_PIXELS, gripSide(frame, WINDOW_GRIP_PIXELS)));
                     lit = grip;
                     if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && (!window.dragsAllowed || window.dragsAllowed())) {
                         const float scale = placement.screenScale > 0.0f ? placement.screenScale : 1.0f;
@@ -137,57 +136,11 @@ namespace f4cf::imgui::internal
                         _released = false;
                     }
                 }
-                drawGrips(canvas, displayX, displayY, lit);
+                drawGrips(frame, true, WINDOW_GRIP_PIXELS, WINDOW_GRIP_HIT_PIXELS, lit);
             }
 
         private:
             WindowDrag() = default;
-
-            /**
-             * How far the grip reaches along each side from the corner: WINDOW_GRIP_PIXELS, and past the corner's curve by
-             * the border at least, so it never shrinks to the sliver between the curve and its chord.
-             */
-            static float gripSide(const Canvas& canvas)
-            {
-                return (std::max)(WINDOW_GRIP_PIXELS, canvas.cornerRadius() + canvas.borderThickness());
-            }
-
-            /**
-             * The grip of each bottom corner, as Dear ImGui draws a window's: it fills the corner inside the canvas's
-             * border, along the curve of the border's inner edge, to gripSide along each side.
-             */
-            static void drawGrips(const Canvas& canvas, const float displayX, const float displayY, const WindowGesture lit)
-            {
-                const auto& colors = controls::get().colors();
-                const float border = canvas.borderThickness();
-                const float radius = canvas.cornerRadius();
-                const float leg = gripSide(canvas);
-                const float left = displayX;
-                const float right = displayX + static_cast<float>(canvas.pixelWidth());
-                const float bottom = displayY + static_cast<float>(canvas.pixelHeight());
-                ImDrawList* drawList = ImGui::GetWindowDrawList();
-                drawList->PushClipRect(ImVec2(left, displayY), ImVec2(right, bottom), false);
-
-                drawList->PathLineTo(ImVec2(left + leg, bottom - border));
-                if (radius > border) {
-                    drawList->PathArcTo(ImVec2(left + radius, bottom - radius), radius - border, QUARTER_TURN, QUARTER_TURN * 2.0f);
-                } else {
-                    drawList->PathLineTo(ImVec2(left + border, bottom - border));
-                }
-                drawList->PathLineTo(ImVec2(left + border, bottom - leg));
-                drawList->PathFillConvex(lit == WindowGesture::ResizeLeft ? colors.accent : colors.rule);
-
-                drawList->PathLineTo(ImVec2(right - border, bottom - leg));
-                if (radius > border) {
-                    drawList->PathArcTo(ImVec2(right - radius, bottom - radius), radius - border, 0.0f, QUARTER_TURN);
-                } else {
-                    drawList->PathLineTo(ImVec2(right - border, bottom - border));
-                }
-                drawList->PathLineTo(ImVec2(right - leg, bottom - border));
-                drawList->PathFillConvex(lit == WindowGesture::ResizeRight ? colors.accent : colors.rule);
-
-                drawList->PopClipRect();
-            }
 
             void end()
             {
