@@ -315,7 +315,8 @@ namespace f4cf::imgui::controls
      * button, as wide, `space2` before it: a press that starts and ends on it is its own and not the row's, with its
      * pulse; the ray on it points it, not the main button. It is a `button` target, `<the row's key>/<its text>`. With
      * `secondWhileDisabled`, it stays enabled on a disabled row, drawn undimmed, while the rest runs nothing. With
-     * `mainDisabled`, only the main button is dimmed and pressed by nothing, the row's press included.
+     * `mainDisabled`, only the main button is dimmed and pressed by nothing, the row's press included. A `detail` is
+     * drawn muted in the detail size `space3` before the controls, the label cut before it.
      */
     ActionPressed labelledAction(const std::string_view label, std::size_t& stop, const ActionAmount& amount, const Labelled& row)
     {
@@ -431,7 +432,16 @@ namespace f4cf::imgui::controls
                 const auto key = row.key.empty() ? label : row.key;
                 targets().add(target::BUTTON, std::format("{}/{}", key, amount.secondText), second);
             }
-            labelled.drawLabel(hasSecond ? second.Min.x : controlLeft);
+            float labelRight = hasSecond ? second.Min.x : controlLeft;
+            if (!amount.detail.empty()) {
+                ImGui::PushFont(nullptr, theme.detailFontSize);
+                const float detailRight = labelRight - theme.space3;
+                const float detailLeft = detailRight - textWidth(amount.detail);
+                drawText(detailLeft, detailRight, labelled.pos.y, theme.controlHeight, ImGui::GetColorU32(get().colors().muted), amount.detail);
+                ImGui::PopFont();
+                labelRight = detailLeft;
+            }
+            labelled.drawLabel(labelRight);
         }
         return pressed;
     }

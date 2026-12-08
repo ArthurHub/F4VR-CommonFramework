@@ -645,6 +645,63 @@ TEST_CASE("Controls labelled: an action's row in the error tone is pressed as an
     CHECK(context.pulsed);
 }
 
+TEST_CASE("Controls labelled: an action's detail stands muted before its button, the label cut before it so it shows")
+{
+    TestContext context;
+    const std::string longLabel(200, 'W');
+    std::string_view label = "Combat test";
+    std::string_view detail = "6 Dec 09:41";
+    // the x of the last row's vertices in the muted color: the detail's alone
+    std::vector<float> mutedXs;
+    float labelRight = 0.0f;
+    const auto rows = [&] {
+        auto* drawList = ImGui::GetWindowDrawList();
+        const int first = drawList->VtxBuffer.Size;
+        std::size_t stop = 0;
+        labelledAction(label,
+            stop,
+            { .buttonText =
+                    [](int) {
+                        return std::string("Load");
+                    },
+                .detail = detail },
+            { .tone = Tone::Error });
+        mutedXs.clear();
+        labelRight = 0.0f;
+        for (int i = first; i < drawList->VtxBuffer.Size; ++i) {
+            const auto& vertex = drawList->VtxBuffer[i];
+            if (vertex.col == ImGui::GetColorU32(get().colors().muted)) {
+                mutedXs.push_back(vertex.pos.x);
+            } else if (vertex.col == ImGui::GetColorU32(ImGuiCol_Text)) {
+                labelRight = (std::max)(labelRight, vertex.pos.x);
+            }
+        }
+    };
+    const auto& theme = get().theme();
+    const auto buttonLeft = [&] {
+        constexpr SliderLayout LAYOUT;
+        return rowOf(label).Max.x - LAYOUT.valueWidth;
+    };
+
+    context.frame(rows);
+    REQUIRE_FALSE(mutedXs.empty());
+    const float labelEnd = rowOf(label).Min.x + headingTextInset() + textWidth(label);
+    CHECK((std::ranges::min)(mutedXs) >= labelEnd);
+    CHECK((std::ranges::max)(mutedXs) <= buttonLeft() - theme.space3 + 0.5f);
+
+    // a label too long for the row is cut before the detail, which still ends before the button
+    label = longLabel;
+    context.frame(rows);
+    REQUIRE_FALSE(mutedXs.empty());
+    CHECK((std::ranges::max)(mutedXs) <= buttonLeft() - theme.space3 + 0.5f);
+    CHECK(labelRight <= (std::ranges::min)(mutedXs));
+
+    // no detail, nothing muted
+    detail = {};
+    context.frame(rows);
+    CHECK(mutedXs.empty());
+}
+
 TEST_CASE("Controls labelled: a long press on an action's button types an exact amount, and runs nothing as it is let go")
 {
     TestContext context;

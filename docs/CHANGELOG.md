@@ -110,6 +110,9 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 - **An action's main button disabled alone**: with `ActionAmount::mainDisabled`, a `labelledAction`'s main button is
   dimmed and pressed by nothing, a press on the row included, while its label, second button and slot stay enabled, as
   Attach on the mod attached now beside its Add loose ([controls README](../src/core/imgui/controls/README.md#controls-with-their-label)).
+- **An action's detail**: `ActionAmount::detail` is a short text a `labelledAction` draws muted in the detail size
+  before its buttons, the label cut before it so it always shows, as when a save was made ("6 Dec 09:41") beside its
+  Load ([controls README](../src/core/imgui/controls/README.md#controls-with-their-label)).
 - **A Papyrus method on a form**: `game::callPapyrusMethod(form, function, args...)` queues a call to a method on the
   form's script object, of the form's own type and bound first if it has none, as the player's
   `ObjectReference.AttachModToInventoryItem` ([game README](../src/core/game/README.md#papyrus)).

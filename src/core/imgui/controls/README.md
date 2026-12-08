@@ -410,7 +410,9 @@ their own between the edit and the draw, as a pending value, builds them from th
   help line; it is a `button` target, `<the row's key>/<its text>`. With `secondWhileDisabled`, the second button stays
   enabled and undimmed on a disabled row, as Remove on a bookmark whose Go cannot run. With `mainDisabled`, only the
   main button is dimmed and pressed by nothing, a press on the row included, while the label, the second button and the
-  slot stay enabled, as Attach on the mod attached now beside its Add loose. A press on the button returns the amount; with `exact`, one held `LONG_PRESS_SECONDS` types an exact
+  slot stay enabled, as Attach on the mod attached now beside its Add loose. A `detail` is a short text drawn muted in the
+  detail size before the buttons, or the slider, the label cut before it so it always shows, as when a save was made
+  ("6 Dec 09:41") beside its Load. A press on the button returns the amount; with `exact`, one held `LONG_PRESS_SECONDS` types an exact
   amount instead, the button a whole-number field until Done returns it. While it is typed, `typing` is true and the
   caller draws the row also scrolled out, as for `labelledText`. The slider's place among the stops is the caller's.
 - **`labelledText`** is called for a row scrolled out too, as `textEdit` needs; a dropdown's list is drawn while it is

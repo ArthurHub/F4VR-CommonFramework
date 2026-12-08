@@ -93,6 +93,10 @@ namespace f4cf::imgui::controls
         // only the main button is disabled, dimmed and pressed by nothing, while the row's label, its second button and
         // its slot stay enabled, as Attach on the mod attached now beside its Add loose
         bool mainDisabled = false;
+
+        // a short text before the buttons, or the slider, in the muted color and the detail size, as when a save was made
+        // ("6 Dec 09:41"): the label is cut before it, so it always shows; none where empty
+        std::string_view detail;
     };
 
     /**
