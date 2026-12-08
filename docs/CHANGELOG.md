@@ -31,8 +31,9 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 - **A mod's texts checked by its unit tests**: `F4CF::test_texts` (`tests/support/TextsChecks.h`) has
   `translationProblems`, each translation beside a mod's English against it and the framework's (every key and no
   other, a text for each, the `{}` values and HTML tags kept; UTF-8 or UTF-16, read as the game reads it), and
-  `codeKeyProblems`, the keys the mod's code and config specs show against its English, both ways
-  ([mod tests](mod-tests.md#a-mods-texts)). `common::readTextsFile` reads a translation file's texts in its order.
+  `codeKeyProblems`, the keys the mod's code and config specs show against its English, both ways, a key built at run
+  time shown by the literal it starts from (`"action." + id`, `std::format("world.month.{}", n)`, `key + ".help"`) and
+  the ids such a key is built from no keys ([mod tests](mod-tests.md#a-mods-texts)). `common::readTextsFile` reads a translation file's texts in its order.
 - **A plural's text**: `common::pluralText(key, count, args...)` shows `<key>.one` for 1 and `<key>.other` for any other
   count ([common README](../src/core/common/README.md#a-mods-texts)).
 - **Making a mod translatable**: [the steps](translations.md), from the English file to the translators' page. It is

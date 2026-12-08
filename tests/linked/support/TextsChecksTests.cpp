@@ -136,6 +136,41 @@ TEST_CASE("TextsChecks: the keys the code shows against the English, both ways, 
     CHECK(has(problems, "panel.unused is in the English, and not shown"));
 }
 
+TEST_CASE("TextsChecks: a key built at run time is shown by the literal it starts from, and the ids its places take are no keys")
+{
+    const test_files::TempFolder folder;
+    test_files::writeFile(folder.file("TestMod_en.txt"),
+        "$action.items.add\tAdd\r\n"
+        "$action.items.add.help\tAdds the item.\r\n"
+        "$action.player.god.mode\tGod mode\r\n"
+        "$world.month.1\tJanuary\r\n"
+        "$world.month.2\tFebruary\r\n"
+        "$page.player.cheats\tCheats\r\n"
+        "$items.section.help.one\t{} item\r\n"
+        "$items.section.help.other\t{} items\r\n"
+        "$items.add.done\tAdded.\r\n"
+        "$player.cheat.on\t{} on.\r\n"
+        "$panel.title\tTitle\r\n"
+        "$panel.close\tClose\r\n"
+        "$panel.close.help\tCloses the panel.\r\n"
+        "$panel.unused\tNever shown\r\n");
+    test_files::writeFile(folder.file("Panel.cpp"),
+        "constexpr auto CLOSE_KEY = \"panel.close\"; text(CLOSE_KEY); text(std::string(CLOSE_KEY) + \".help\");\n"
+        "text(\"action.\" + id); text(\"action.\" + id + \".help\");\n"
+        "text(std::format(\"world.month.{}\", month)); text(std::format(\"page.{}.{}\", area, page));\n"
+        "list.headingHelp = \"items.section\"; pluralText(help + \".help\", n, n);\n"
+        "registry.add({ .id = \"items.add\" }); registry.add({ .id = \"player.god.mode\" }); registry.add({ .id = \"player.noClip\" });\n"
+        "text(\"items.add.done\"); text(\"player.cheat.on\"); text(\"panel.title\"); text(\"panel.titel\"); text(std::format(\"other.{}\", n));\n");
+
+    const auto problems = f4cf::test::codeKeyProblems(folder.path / "TestMod_en.txt", { folder.path / "Panel.cpp" });
+
+    CHECK(problems.size() == 3);
+    // a typo and an id of no English key are still shown keys, and an English key nothing shows is still unused
+    CHECK(has(problems, "panel.titel is shown, and not in the English"));
+    CHECK(has(problems, "player.noClip is shown, and not in the English"));
+    CHECK(has(problems, "panel.unused is in the English, and not shown"));
+}
+
 TEST_CASE("TextsChecks: a plural function's key needs both forms")
 {
     const test_files::TempFolder folder;

@@ -77,6 +77,27 @@ namespace f4cf::test
         {
             return key.substr(0, key.find('.'));
         }
+
+        /**
+         * A key the code builds at run time, from a string literal that ends with a dot (`"action." + id`) or has `{}`
+         * places (`std::format("world.month.{}", n)`): as a regex of a whole key, each place, and an ending dot's rest,
+         * a group of one or more characters, so a filled place may hold dots of its own.
+         */
+        std::regex builtKeyPattern(const std::string& literal)
+        {
+            static const std::regex place(R"re(\{[^{}]*\})re");
+            std::string pattern;
+            std::size_t from = 0;
+            for (std::sregex_iterator it(literal.begin(), literal.end(), place), end; it != end; ++it) {
+                pattern += std::regex_replace(literal.substr(from, it->position() - from), std::regex(R"re(\.)re"), R"re(\.)re") + "(.+?)";
+                from = it->position() + it->length();
+            }
+            pattern += std::regex_replace(literal.substr(from), std::regex(R"re(\.)re"), R"re(\.)re");
+            if (literal.ends_with('.')) {
+                pattern += "(.+)";
+            }
+            return std::regex(pattern);
+        }
     }
 
     /**
@@ -168,6 +189,12 @@ namespace f4cf::test
      * the English, and each key of the English is shown. A key is written whole in a file, as a string literal of an
      * area the English has (`"footer.save"`, `"$footer.save"` as a `$` token). A plural function's key needs `.one` and
      * `.other`, and an English `<key>.flat` is shown where its key is.
+     *
+     * A key the code builds at run time is shown by the literal it starts from: one ending with a dot or with `{}`
+     * places shows each English key it fills to (`"action."`, `"world.month.{}"`), and any literal shows the English
+     * keys under it, which start with it and a dot (`"items.section"` given `+ ".help"`), and is no missing key while
+     * there are some. A literal that a built key's place takes to make an English key is an id, not a key
+     * (`"player.godMode"` of `action.player.godMode`). So an English key under a key the code shows is never unused.
      */
     std::vector<std::string> codeKeyProblems(const std::filesystem::path& modEnglish, const std::vector<std::filesystem::path>& files, const CodeKeysOptions& options)
     {
@@ -183,12 +210,15 @@ namespace f4cf::test
             return problems;
         }
 
-        static const std::regex literal(R"re("\$?([a-z][A-Za-z0-9]*(\.[A-Za-z][A-Za-z0-9]*)+)")re");
+        // a literal that may be a key or the start of one: a key's first part, a dot, then key parts, dots and places
+        static const std::regex literal(R"re("\$?([a-z][A-Za-z0-9]*\.[A-Za-z0-9.{}]*)")re");
+        static const std::regex wholeKey(R"re([a-z][A-Za-z0-9]*(\.[A-Za-z][A-Za-z0-9]*)+)re");
         std::vector<std::regex> pluralCalls;
         for (const auto& function : options.pluralFunctions) {
             pluralCalls.emplace_back(function + R"re(\(\s*"([A-Za-z0-9.]+)")re");
         }
         std::set<std::string> keys;
+        std::set<std::string> built;
         std::set<std::string> plurals;
         for (const auto& file : files) {
             const auto text = readFile(file);
@@ -198,21 +228,50 @@ namespace f4cf::test
                 }
             }
             for (std::sregex_iterator it(text.begin(), text.end(), literal), end; it != end; ++it) {
-                if (const std::string key = (*it)[1]; areas.contains(areaOf(key))) {
-                    keys.insert(key);
+                const std::string found = (*it)[1];
+                if (!areas.contains(areaOf(found))) {
+                    continue;
+                }
+                if (found.contains('{') || found.ends_with('.')) {
+                    built.insert(found);
+                } else if (std::regex_match(found, wholeKey)) {
+                    keys.insert(found);
                 }
             }
         }
         for (const auto& key : plurals) {
             keys.erase(key);
         }
-        if (keys.empty() && plurals.empty()) {
+        if (keys.empty() && plurals.empty() && built.empty()) {
             problems.push_back("the files show no key of the English");
             return problems;
         }
 
+        // the English keys the built literals fill to, and what their places take there
+        std::set<std::string> builtShown;
+        std::set<std::string> fills;
+        for (const auto& start : built) {
+            const auto pattern = builtKeyPattern(start);
+            for (const auto& key : english) {
+                if (std::smatch match; std::regex_match(key, match, pattern)) {
+                    builtShown.insert(key);
+                    for (std::size_t group = 1; group < match.size(); ++group) {
+                        fills.insert(match[group]);
+                    }
+                }
+            }
+        }
+        // the literals English keys start with, followed by a dot: the code adds the rest, as `key + ".help"`
+        std::set<std::string> bases;
         for (const auto& key : keys) {
-            if (!english.contains(key)) {
+            const auto under = english.lower_bound(key + ".");
+            if (under != english.end() && under->starts_with(key + ".")) {
+                bases.insert(key);
+            }
+        }
+
+        for (const auto& key : keys) {
+            if (!english.contains(key) && !bases.contains(key) && !fills.contains(key)) {
                 problems.push_back(std::format("{} is shown, and not in the English", key));
             }
         }
@@ -224,7 +283,12 @@ namespace f4cf::test
             }
         }
         const auto shown = [&](const std::string& key) {
-            if (keys.contains(key)) {
+            if (keys.contains(key) || builtShown.contains(key)) {
+                return true;
+            }
+            if (std::ranges::any_of(bases, [&key](const std::string& base) {
+                    return key.starts_with(base + ".");
+                })) {
                 return true;
             }
             const auto base = key.substr(0, key.rfind('.'));

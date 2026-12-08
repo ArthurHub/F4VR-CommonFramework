@@ -91,6 +91,17 @@ TEST_CASE("Texts: the keys the code shows and the English's are the same")
   `footer.save`), or as its `$` token, so a config spec's `spec.json` is one of the files. An English `<key>.flat` is
   shown where its key is. `options.pluralFunctions` names the functions whose key has `.one` and `.other`: `pluralText`, the framework's
   `common::pluralText`, unless a mod gives others.
+- **A key built at run time** is shown by the literal it starts from, so a mod need not write each key whole:
+  - a literal ending with a dot or with `{}` places is a pattern, and shows each English key it fills to: `"action." +
+    id` shows every `action.*`, `std::format("world.month.{}", n)` every month;
+  - any literal shows the English keys under it, which start with it and a dot: `"panel.close"` shows
+    `panel.close.help`, which the code reads as `key + ".help"`;
+  - a literal that a pattern's place takes to make an English key is an id, not a key: an action id `"player.godMode"`
+    beside `"action."` and `action.player.godMode`.
+
+  Trap: an English key under a key the code shows is never reported unused, and a built key the English lacks is not
+  seen, so a mod that builds keys from ids checks those ids' texts in a test of its own. A literal shaped like a key
+  that is neither (a row's id) is reported: name it so it is not one, as `"items.addAmmo:held"`.
 - The test defines the paths, as `target_compile_definitions(... MY_MOD_STRINGS_EN="${ROOT_DIR}/data/strings/MyMod_en.txt")`.
 
 ## A panel with no game
