@@ -1,5 +1,6 @@
 #include "core/imgui/InputSource.h"
 
+#include <algorithm>
 #include <array>
 #include <cfloat>
 #include <cmath>
@@ -33,6 +34,38 @@ namespace f4cf::imgui::internal
 
         // the mouse buttons ImGui is given: left, right and middle
         constexpr int MOUSE_BUTTONS = 3;
+
+        // ImGui's gamepad key of each gamepad button, by its place in F4SE's order (GameInput::GAMEPAD_BUTTON_OFFSET)
+        constexpr std::array<ImGuiKey, GameInput::GAMEPAD_BUTTONS> GAMEPAD_KEYS{ ImGuiKey_GamepadDpadUp,
+            ImGuiKey_GamepadDpadDown,
+            ImGuiKey_GamepadDpadLeft,
+            ImGuiKey_GamepadDpadRight,
+            ImGuiKey_GamepadStart,
+            ImGuiKey_GamepadBack,
+            ImGuiKey_GamepadL3,
+            ImGuiKey_GamepadR3,
+            ImGuiKey_GamepadL1,
+            ImGuiKey_GamepadR1,
+            ImGuiKey_GamepadFaceDown,
+            ImGuiKey_GamepadFaceRight,
+            ImGuiKey_GamepadFaceLeft,
+            ImGuiKey_GamepadFaceUp,
+            ImGuiKey_GamepadL2,
+            ImGuiKey_GamepadR2 };
+
+        /**
+         * A gamepad button that is a mouse button too, by its F4SE code.
+         */
+        struct PadMouseButton
+        {
+            std::uint32_t keyCode = 0;
+            int button = 0;
+        };
+
+        // A and RT are the left button, X the right one
+        constexpr std::array PAD_MOUSE_BUTTONS{ PadMouseButton{ .keyCode = GameInput::GAMEPAD_A, .button = 0 },
+            PadMouseButton{ .keyCode = GameInput::GAMEPAD_RT, .button = 0 },
+            PadMouseButton{ .keyCode = GameInput::GAMEPAD_X, .button = 1 } };
 
         // The input menu's depth: the main menu's and the loading screen's, so above the main menu and the pause menu,
         // which were open first, and under a message box and the console. It is not opened under a loading screen.
@@ -200,8 +233,9 @@ namespace f4cf::imgui::internal
 
             /**
              * Give ImGui the cursor on the canvas under it, the mouse buttons that went down or up, and the wheel. The
-             * gamepad's right stick moves the cursor, its left one turns the wheel, and its A and RT are the left button,
-             * down while either is. While the canvases take no input, the cursor is on none and every button is up.
+             * gamepad's right stick moves the cursor, its left one turns the wheel, its buttons are ImGui's gamepad keys,
+             * and its A and RT are the left button too, down while either is, and X the right one. While the canvases
+             * take no input, the cursor is on none and every button is up.
              */
             void update(const std::vector<PointerTarget>& targets, const bool takesInput, const float deltaSeconds)
             {
@@ -220,8 +254,8 @@ namespace f4cf::imgui::internal
                         _wheel += edge.down ? (edge.keyCode == GameInput::WHEEL_UP ? 1.0f : -1.0f) : 0.0f;
                     } else if (edge.keyCode >= GameInput::MOUSE_BUTTON_OFFSET && edge.keyCode < GameInput::MOUSE_BUTTON_OFFSET + MOUSE_BUTTONS) {
                         _pendingEdges.push_back({ .button = static_cast<int>(edge.keyCode - GameInput::MOUSE_BUTTON_OFFSET), .down = edge.down });
-                    } else if (edge.keyCode == GameInput::GAMEPAD_A || edge.keyCode == GameInput::GAMEPAD_RT) {
-                        padClick(edge.keyCode == GameInput::GAMEPAD_A ? PAD_CLICK_A : PAD_CLICK_RT, edge.down);
+                    } else if (edge.keyCode >= GameInput::GAMEPAD_BUTTON_OFFSET && edge.keyCode < GameInput::GAMEPAD_BUTTON_OFFSET + GameInput::GAMEPAD_BUTTONS) {
+                        padButton(edge.keyCode - GameInput::GAMEPAD_BUTTON_OFFSET, edge.down);
                     }
                 }
 
@@ -249,6 +283,17 @@ namespace f4cf::imgui::internal
                     io.AddMouseButtonEvent(edge.button, edge.down);
                     return true;
                 });
+                std::uint16_t keysGiven = 0;
+                std::erase_if(_pendingKeys, [&](const KeyEdge& edge) {
+                    const auto bit = padBit(edge.index);
+                    if ((keysGiven & bit) != 0) {
+                        return false;
+                    }
+                    keysGiven |= bit;
+                    _padKeysDown = edge.down ? (_padKeysDown | bit) : (_padKeysDown & ~bit);
+                    io.AddKeyEvent(GAMEPAD_KEYS[edge.index], edge.down);
+                    return true;
+                });
                 if (!common::fEqual(_wheel, 0.0f)) {
                     io.AddMouseWheelEvent(0.0f, _wheel);
                     _wheel = 0.0f;
@@ -262,10 +307,17 @@ namespace f4cf::imgui::internal
             void release()
             {
                 _pendingEdges.clear();
-                _padClicks = 0;
+                _pendingKeys.clear();
                 _wheel = 0.0f;
                 _pressCanvas = nullptr;
                 auto* io = ImGui::GetCurrentContext() ? &ImGui::GetIO() : nullptr;
+                for (std::uint32_t index = 0; index < GameInput::GAMEPAD_BUTTONS; ++index) {
+                    if ((_padKeysDown & padBit(index)) != 0 && io) {
+                        io->AddKeyEvent(GAMEPAD_KEYS[index], false);
+                    }
+                }
+                _padHeld = 0;
+                _padKeysDown = 0;
                 for (int button = 0; button < MOUSE_BUTTONS; ++button) {
                     if (_down[button] && io) {
                         io->AddMouseButtonEvent(button, false);
@@ -305,22 +357,49 @@ namespace f4cf::imgui::internal
                 bool down = false;
             };
 
+            /**
+             * A gamepad button, by its place in F4SE's order, going down or up, for ImGui's key of it.
+             */
+            struct KeyEdge
+            {
+                std::uint32_t index = 0;
+                bool down = false;
+            };
+
             CursorInput() = default;
 
-            // the gamepad's buttons that are the left button, as bits of `_padClicks`
-            static constexpr std::uint8_t PAD_CLICK_A = 1 << 0;
-            static constexpr std::uint8_t PAD_CLICK_RT = 1 << 1;
+            static constexpr std::uint16_t padBit(const std::uint32_t index)
+            {
+                return static_cast<std::uint16_t>(1u << index);
+            }
 
             /**
-             * A gamepad button that is the left button went down or up: the button goes down with the first of them and up
-             * with the last, so letting go of one while the other is held does not end a drag.
+             * Whether the gamepad's buttons held, as bits of their places, hold a mouse button down.
              */
-            void padClick(const std::uint8_t button, const bool down)
+            static bool padHoldsMouseButton(const std::uint16_t held, const int button)
             {
-                const bool wasDown = _padClicks != 0;
-                _padClicks = down ? (_padClicks | button) : (_padClicks & ~button);
-                if (wasDown != (_padClicks != 0)) {
-                    _pendingEdges.push_back({ .button = 0, .down = !wasDown });
+                return std::ranges::any_of(PAD_MOUSE_BUTTONS, [&](const PadMouseButton& pad) {
+                    return pad.button == button && (held & padBit(pad.keyCode - GameInput::GAMEPAD_BUTTON_OFFSET)) != 0;
+                });
+            }
+
+            /**
+             * A gamepad button, by its place in F4SE's order, went down or up: ImGui's key of it does, one edge a frame as
+             * a mouse button's, and a mouse button it is goes down with the first of its gamepad buttons and up with the
+             * last, so letting go of A while RT is held does not end a drag.
+             */
+            void padButton(const std::uint32_t index, const bool down)
+            {
+                const auto before = _padHeld;
+                _padHeld = down ? (_padHeld | padBit(index)) : (_padHeld & ~padBit(index));
+                if (before == _padHeld) {
+                    return;
+                }
+                _pendingKeys.push_back({ .index = index, .down = down });
+                for (int button = 0; button < MOUSE_BUTTONS; ++button) {
+                    if (padHoldsMouseButton(before, button) != padHoldsMouseButton(_padHeld, button)) {
+                        _pendingEdges.push_back({ .button = button, .down = down });
+                    }
                 }
             }
 
@@ -397,8 +476,10 @@ namespace f4cf::imgui::internal
             // where the right stick has put the cursor, to a fraction of a pixel
             ScreenPoint _stickCursor;
             GamepadCursor _gamepad;
-            // the gamepad's buttons that hold the left button down
-            std::uint8_t _padClicks = 0;
+            // the gamepad's buttons held, and those ImGui has down, as bits of their places in F4SE's order
+            std::uint16_t _padHeld = 0;
+            std::uint16_t _padKeysDown = 0;
+            std::vector<KeyEdge> _pendingKeys;
         };
 
         /**
@@ -484,11 +565,13 @@ namespace f4cf::imgui::internal
     }
 
     /**
-     * Once the ImGui context is ready: the keys of the game's window, found by Main::hwnd, and the IME's windows put at
-     * the field ImGui types in.
+     * Once the ImGui context is ready: the keys of the game's window, found by Main::hwnd, the gamepad's buttons as
+     * ImGui's keys, which it clears without the backend's gamepad flag, and the IME's windows put at the field ImGui types
+     * in. ImGui's gamepad navigation stays off.
      */
     void InputSource::install()
     {
+        ImGui::GetIO().BackendFlags |= ImGuiBackendFlags_HasGamepad;
         const auto* main = RE::Main::GetSingleton();
         WindowKeys::get().install(main ? reinterpret_cast<HWND>(main->hwnd) : nullptr);
         ImGui::GetPlatformIO().Platform_SetImeDataFn = &ImePlacement::setImeData;

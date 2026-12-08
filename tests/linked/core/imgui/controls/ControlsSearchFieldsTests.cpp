@@ -40,7 +40,7 @@ namespace
             io.ConfigInputTrickleEventQueue = false;
             io.DisplaySize = ImVec2(800.0f, 600.0f);
             io.DeltaTime = 1.0f / 90.0f;
-            io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+            io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures | ImGuiBackendFlags_HasGamepad;
             imgui::internal::loadCanvasFont(get().theme().bodyFontSize);
             get().applyImGuiStyle();
             get().text() = {};
@@ -126,7 +126,24 @@ namespace
             return pressed;
         }
 
-        // Ctrl+F starts the edit
+        /**
+         * The gamepad's Y pressed in one frame and let go of in the next, as flat's input source gives it, and what the
+         * frame of the press gave.
+         */
+        SearchDrawn pressY()
+        {
+            SearchDrawn pressed;
+            for (const bool down : { true, false }) {
+                ImGui::GetIO().AddKeyEvent(ImGuiKey_GamepadFaceUp, down);
+                frame();
+                if (down) {
+                    pressed = drawn;
+                }
+            }
+            return pressed;
+        }
+
+        // Ctrl+F and the gamepad's Y start the edit
         bool shortcut = false;
 
         ImGuiID id = 0;
@@ -239,4 +256,16 @@ TEST_CASE("Controls search fields: Ctrl+F edits the field where the shortcut is 
     CHECK(get().isTextEdited(context.id));
     context.type("ab");
     CHECK(context.query == "ab");
+}
+
+TEST_CASE("Controls search fields: the gamepad's Y edits the field where the shortcut is on")
+{
+    TestContext context;
+    context.frame();
+    context.pressY();
+    CHECK_FALSE(get().isTextEdited(context.id));
+
+    context.shortcut = true;
+    CHECK_FALSE(context.pressY().pulse);
+    CHECK(get().isTextEdited(context.id));
 }

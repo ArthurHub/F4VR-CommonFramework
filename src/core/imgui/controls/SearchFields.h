@@ -24,9 +24,9 @@ namespace f4cf::imgui::controls
         // how many match, at the right of the query: none for none
         std::optional<std::size_t> count;
 
-        // Ctrl+F starts the edit as a press does, where a physical keyboard types, as on flat: not while a text input
-        // takes the typing, a popup or a list is open, or a slider is dragged. Off while the caller's own state takes
-        // the keys, as a row that waits for a key
+        // Ctrl+F, or the gamepad's Y, starts the edit as a press does, where a physical keyboard types, as on flat: not
+        // while a text input takes the typing, a popup or a list is open, or a slider is dragged. Off while the caller's
+        // own state takes the keys, as a row that waits for a key
         bool shortcut = false;
     };
 

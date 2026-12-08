@@ -46,6 +46,8 @@ namespace f4cf::game
         static constexpr std::uint32_t GAMEPAD_LB = 274;
         static constexpr std::uint32_t GAMEPAD_A = 276;
         static constexpr std::uint32_t GAMEPAD_B = 277;
+        static constexpr std::uint32_t GAMEPAD_X = 278;
+        static constexpr std::uint32_t GAMEPAD_Y = 279;
         static constexpr std::uint32_t GAMEPAD_RT = 281;
 
         // the keys held with a press, as bits of `KeyPress::modifiers`: MCM's bits of a hotkey's modifiers, input::KeyCombo's

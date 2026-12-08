@@ -153,6 +153,10 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   makes an interactive canvas a window the player moves by a press on its empty space and resizes by the grips of its
   bottom corners, with more room for its content at the same scale. It is drawn wholly on the screen and at least its least size, and `onChanged` hands the mod
   the rectangle a drag leaves ([imgui README](../src/core/imgui/README.md#a-window-on-flat)).
+- **The gamepad's buttons in ImGui** (flat): X is the right mouse button, as A and RT are the left one, and every
+  button is ImGui's gamepad key too, with ImGui's gamepad navigation off. A search field's `shortcut` starts its edit
+  on Y as well as Ctrl+F ([imgui README](../src/core/imgui/README.md#input-on-flat)). `GameInput::GAMEPAD_X` and
+  `GAMEPAD_Y` name their F4SE codes.
 - **A pause menu entry**: `game::PauseMenuEntry::get().add(text, onPress)` (`core/game/PauseMenuEntry.h`) puts the mod's
   entry in the pause menu's Settings, in both games, after the game's categories, and calls `onPress` on the game thread when it is pressed
   ([game README](../src/core/game/README.md#files)). `ScaleformUtils` adds a native function as an AS3 event listener,

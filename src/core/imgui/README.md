@@ -183,8 +183,11 @@ content is written as on VR.
   A press stays on its canvas until the button is released, so a slider drags past its edge.
 - **The gamepad:** the right stick moves the game's cursor, as the mouse does, by the game's own
   `MenuCursor::SetCursorPos`, faster the further it is pushed; the left stick scrolls what the cursor is on, as VR's
-  thumbstick does, and its push to a side steps the slider or choice under the cursor; A and RT are the left button. `imgui::setGamepadCursor({ cursorSpeed, scrollSpeed })`
-  (`flat/imgui/GamepadCursor.h`) sets the speeds at a full push: 0.8 of the screen's height a second and 50 lines a
+  thumbstick does, and its push to a side steps the slider or choice under the cursor; A and RT are the left button,
+  and X the right one. Every button is ImGui's gamepad key as well (`ImGuiKey_GamepadFaceUp` is Y), with ImGui's
+  gamepad navigation off, so a control reads one with `ImGui::IsKeyPressed`; Y starts a
+  [search field](controls/README.md#the-search-field)'s edit where its shortcut is on.
+  `imgui::setGamepadCursor({ cursorSpeed, scrollSpeed })` (`flat/imgui/GamepadCursor.h`) sets the speeds at a full push: 0.8 of the screen's height a second and 50 lines a
   second unless a mod sets them. The game moves no cursor by a stick, as the queue's sticks are stopped. B is the
   mod's to read, as Esc is: `GameInput::GAMEPAD_B`.
 - **What the game loses:** every button, typed character and thumbstick in its input queue is stopped while a
