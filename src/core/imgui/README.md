@@ -21,6 +21,7 @@ rules, and is drawn under the game's menus. The font is the framework's, so an I
 | [`ImGuiPointer.h`](../../vr/imgui/ImGuiPointer.h) | `imgui::pointer()`: a wand's ray as ImGui's mouse, its state and its `PointerStyle`. |
 | [`ImGuiPointerLogic.h`](../../vr/imgui/ImGuiPointerLogic.h) | The pointer's logic, unit tested: ray and quad, the curved quad, which hand owns it, scrolling. |
 | [`ImGuiKeyboard.h`](../../vr/imgui/ImGuiKeyboard.h) | `imgui::keyboard()`: the framework's VR keyboard while a text field is edited ([VR keyboard](../../../docs/tech/vr-keyboard.md)). |
+| [`NumberField.h`](NumberField.h) | `imgui::setItemNumberField`: a text field tells the VR keyboard it takes a number, which shows its numeric page; both runtimes, nothing on flat. |
 | [`InputSource.h`](InputSource.h) | Internal: what the canvases are used with, one side per runtime: the pointer, thumbstick and VR keyboard (`InputSourceVR.cpp`), or the game's cursor, mouse and keys (`InputSourceFlat.cpp`). |
 | [`ImGuiWindowKeys.h`](ImGuiWindowKeys.h) | Internal: the game window's key messages to ImGui, while a canvas takes input, on both runtimes. |
 | [`ImGuiCursorLogic.h`](../../flat/imgui/ImGuiCursorLogic.h) | Flat: the canvas under the cursor, unit tested. |
@@ -334,6 +335,17 @@ if (imgui::keyboard().isOpen()) { /* a field is edited: Back is the keyboard's *
 - **A ray on it is the keyboard's:** what is behind it is not pointed at, and the wand is hidden from the game.
 - **`KeyboardStyle`:** its width as a share of the field's canvas, its tilt, and its colors. The [theme](#theme)
   gives it its colors; a mod that wants its own sets them after `setTheme`.
+- **A field that takes a number** has the numeric keyboard: the digits as a numpad's, 7 8 9 on top, on a smaller
+  panel, with its point dimmed where the field takes no decimals and its minus where its range has no negative. The
+  field tells it with `imgui::setItemNumberField` right after `ImGui::InputText`, in every frame it is drawn, as a
+  controls [text input](controls/README.md#the-text-input) with a `number` does. ImGui's own number fields
+  (`InputInt`, `InputFloat`, a field with `CharsDecimal` or `CharsScientific`) have it too, with both lit. The field's
+  own filter still decides what it keeps.
+
+```cpp
+ImGui::InputText("##count", &_count, ImGuiInputTextFlags_CharsDecimal);
+imgui::setItemNumberField({ .decimals = false, .min = 0.0, .max = 99.0 }); // no point, no minus
+```
 
 ## Theme
 

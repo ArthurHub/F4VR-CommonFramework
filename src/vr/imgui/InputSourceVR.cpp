@@ -23,12 +23,14 @@ namespace f4cf::imgui::internal
 
         /**
          * Game thread: the framework's VR keyboard as it is now, after pressing the key asked for, if any: a key the page
-         * does not have, or a keyboard that is not shown, is an error and presses nothing.
+         * does not have or that is dimmed, or a keyboard that is not shown, is an error and presses nothing.
          */
         nlohmann::json keyboardAction(const nlohmann::json& args)
         {
-            if (const std::string key = devbench::argString(args, "key"); !key.empty() && !keyboard().pressKey(key)) {
-                throw std::invalid_argument(keyboard().isOpen() ? std::format("the keyboard's page has no key '{}'", key) : std::string("the keyboard is not shown"));
+            if (const std::string key = devbench::argString(args, "key"); !key.empty()) {
+                if (const auto pressed = keyboard().pressKey(key); !pressed) {
+                    throw std::invalid_argument(pressed.error());
+                }
             }
             const auto report = keyboard().report();
             nlohmann::json hands = nlohmann::json::object();
@@ -38,7 +40,13 @@ namespace f4cf::imgui::internal
             }
             nlohmann::json keys = nlohmann::json::array();
             for (const auto& key : report.keys) {
-                keys.push_back({ { "label", key.label }, { "action", key.action }, { "x", key.x }, { "y", key.y }, { "width", key.width }, { "height", key.height } });
+                keys.push_back({ { "label", key.label },
+                    { "action", key.action },
+                    { "x", key.x },
+                    { "y", key.y },
+                    { "width", key.width },
+                    { "height", key.height },
+                    { "enabled", key.enabled } });
             }
             return { { "open", report.open },
                 { "page", report.page },
@@ -62,11 +70,12 @@ namespace f4cf::imgui::internal
         WindowKeys::get().install(FindWindowA(GAME_WINDOW_CLASS, nullptr));
         devbench::internal::addFrameworkAction({ "keyboard",
             "the framework's VR keyboard, shown while a text field of an ImGui canvas is edited: open, page (letters, symbols, "
-            "accents), shift, caps, the field's text and cursor as its line shows them, width and height of its canvas, each hand "
-            "on it (on, x, y, down, the key it holds) and the keys of the page (label, action, x, y, width, height), places in its "
-            "canvas's pixels from its top left. With key, presses that key of the page first, as a pull on it does: by its label as "
-            "shown, or its action (Backspace, Clear, Left, Right, Shift, Caps, Space, Enter, Done); ImGui gets what it types from "
-            "the next frame, one stroke a frame",
+            "accents, or numeric for a field that takes a number), shift, caps, the field's text and cursor as its line shows them, "
+            "width and height of its canvas, each hand on it (on, x, y, down, the key it holds) and the keys of the page (label, "
+            "action, x, y, width, height, enabled: false for a dimmed key), places in its canvas's pixels from its top left. With "
+            "key, presses that key of the page first, as a pull on it does: by its label as shown, or its action (Backspace, Clear, "
+            "Left, Right, Shift, Caps, Space, Enter, Done); a dimmed key is refused. ImGui gets what it types from the next frame, "
+            "one stroke a frame",
             { { "key", devbench::argument("string", "keyboard: the key to press, by its label or action") } },
             &keyboardAction });
     }

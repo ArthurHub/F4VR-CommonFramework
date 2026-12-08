@@ -173,7 +173,12 @@ namespace
             return false;
         }
         const auto text = typing.text.empty() ? std::format("{}", value) : typing.text;
-        const auto typed = textEdit(textId, valueBox, start, text, { .chars = typing.chars, .selectAll = true }, { .padding = sliderValuePadding() });
+        f4cf::imgui::NumberField taken = typing.number;
+        if (!taken.hasRange() && !typing.value) {
+            taken.min = range.min;
+            taken.max = range.max;
+        }
+        const auto typed = textEdit(textId, valueBox, start, text, { .number = taken, .selectAll = true }, { .padding = sliderValuePadding() });
         edit.pulse = edit.pulse || typed.pulse;
         if (typed.write) {
             if (const auto number = typing.value ? typing.value(*typed.write) : wholeNumber(*typed.write)) {

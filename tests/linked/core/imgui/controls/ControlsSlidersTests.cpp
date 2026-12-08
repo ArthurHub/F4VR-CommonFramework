@@ -9,6 +9,7 @@
 
 #include "core/common/CommonUtils.h"
 #include "core/imgui/ImGuiFonts.h"
+#include "core/imgui/NumberField.h"
 #include "core/imgui/controls/Sliders.h"
 #include "core/imgui/controls/Text.h"
 
@@ -282,6 +283,26 @@ TEST_CASE("Controls sliders: a press on the box of the value types one, which is
     CHECK(sliders.writes == 1);
     CHECK(common::fEqual(sliders.value, 100.0f));
     CHECK(get().text().edited == 0);
+}
+
+TEST_CASE("Controls sliders: the box of the value tells the keyboard the slider's range, or the range its typing gives")
+{
+    const auto told = [](SliderTyping typing) {
+        TypingSliders sliders(std::move(typing));
+        sliders.press(VALUE_BOX);
+        return imgui::internal::numberFieldOf(ImGui::GetActiveID());
+    };
+    const auto own = told({});
+    REQUIRE(own.has_value());
+    CHECK(own->decimals);
+    CHECK(common::fEqual(static_cast<float>(own->min), RANGE.min));
+    CHECK(common::fEqual(static_cast<float>(own->max), RANGE.max));
+    CHECK_FALSE(own->takesNegative());
+
+    const auto given = told({ .number = { .decimals = false, .min = -5.0, .max = 5.0 } });
+    REQUIRE(given.has_value());
+    CHECK_FALSE(given->decimals);
+    CHECK(given->takesNegative());
 }
 
 TEST_CASE("Controls sliders: a typed value stays between two steps, and is put on one with snap")

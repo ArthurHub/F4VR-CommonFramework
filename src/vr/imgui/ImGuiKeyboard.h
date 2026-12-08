@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cstdint>
+#include <expected>
 #include <memory>
 #include <optional>
 #include <span>
@@ -61,6 +62,10 @@ namespace f4cf::imgui
         // the line that shows the field's text
         render::Color field = render::Color::rgba(0, 0, 0, 255);
         render::Color selection = render::Color::rgba(10, 250, 120, 90);
+
+        // how much of its alpha a key that does nothing in the field keeps, its fill and its label: Enter on a one-line
+        // field, the numeric page's point and minus on a field that takes none
+        float disabledOpacity = 0.4f;
     };
 
     /**
@@ -73,6 +78,8 @@ namespace f4cf::imgui
      *   pointed at, and the wand is hidden from the game.
      * - Done, or a tap of the close binding (setCloseBinding), leaves the field with its text. Enter starts a new
      *   line of a multiline field, and is dimmed on a one-line one.
+     * - A field that takes a number (setItemNumberField, or ImGui's CharsDecimal and CharsScientific) has a numeric
+     *   keyboard instead, the digits alone on a smaller panel, its point and minus dimmed where the field takes none.
      * - The player moves it with the world-move binding (vrui::UIManager::setWorldMoveBinding), as a panel in the
      *   world. It keeps that place beside the canvas for the session, and follows the canvas when the canvas moves.
      * - The keys of the game's window type into a field too: a physical keyboard, and a keyboard overlay that sends
@@ -131,6 +138,9 @@ namespace f4cf::imgui
                 float y = 0.0f;
                 float width = 0.0f;
                 float height = 0.0f;
+                // a press of it does something in this field: Enter on a one-line field, the point and the minus of
+                // the numeric page on a field that takes none are dimmed
+                bool enabled = true;
             };
 
             bool open = false;
@@ -147,7 +157,7 @@ namespace f4cf::imgui
 
         // Internal: used by devbench's keyboard action (InputSourceVR.cpp), on the game thread.
         Report report() const;
-        bool pressKey(std::string_view name);
+        std::expected<void, std::string> pressKey(std::string_view name);
 
     private:
         /**
@@ -180,9 +190,15 @@ namespace f4cf::imgui
 
         Keyboard() = default;
 
+        const std::shared_ptr<UIImGuiPanel>& shownPanel() const
+        {
+            return _numericShown ? _numericPanel : _panel;
+        }
+
         Layout layout() const;
         void refreshKeys();
         const internal::PointerTarget* fieldCanvas(std::span<const internal::PointerTarget> canvases) const;
+        void updateField(const ImGuiInputTextState& field, const internal::PointerTarget& canvas);
         void open(const internal::PointerTarget& canvas);
         void close();
         void follow(const internal::PointerTarget& canvas);
@@ -198,9 +214,15 @@ namespace f4cf::imgui
         KeyboardStyle _style;
         input::InputBinding _closeBinding = input::DISABLED_BINDING;
 
-        // the keyboard's panel, made when it is first shown, and hidden while it is not
+        // the keyboard's panels, the full one and the numeric one, each made when it is first shown, and hidden while it
+        // is not; the one shown is the field's
         std::shared_ptr<UIImGuiPanel> _panel;
+        std::shared_ptr<UIImGuiPanel> _numericPanel;
         bool _open = false;
+        bool _numericShown = false;
+
+        // the field it types into, by its ImGui id
+        ImGuiID _fieldId = 0;
 
         // where the keyboard is from the canvas of the field, once the player moved it; until then it is put at the
         // default place under the canvas each time it is shown

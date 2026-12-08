@@ -21,13 +21,25 @@ namespace f4cf::imgui::internal
     }
 
     /**
-     * A page of the keyboard: the letters with the digits above them, the symbols, and the accented letters.
+     * A page of the keyboard: the letters with the digits above them, the symbols, and the accented letters; and the
+     * digits alone, the only page of a field that takes a number, on a panel of its own.
      */
     enum class KeyboardPage : std::uint8_t
     {
         Letters,
         Symbols,
         Accents,
+        Numeric,
+    };
+
+    /**
+     * What a key types only in a field that takes it: the point a number with decimals, the minus a negative number.
+     */
+    enum class KeyNeed : std::uint8_t
+    {
+        None,
+        Decimals,
+        Negatives,
     };
 
     /**
@@ -71,6 +83,8 @@ namespace f4cf::imgui::internal
         KeyboardPage page = KeyboardPage::Letters;
         // Caps shifts it as Shift does; Shift alone shifts the others
         bool letter = false;
+        // what the field takes for it to be pressed
+        KeyNeed need = KeyNeed::None;
 
         // Backspace and the caret keys repeat while held
         bool repeats() const
@@ -83,12 +97,19 @@ namespace f4cf::imgui::internal
 
     /**
      * The field the keyboard types into, as far as its keys care: a multiline field takes new lines, and with
-     * ctrlEnterForNewLine Ctrl+Enter starts one and Enter leaves the field, as ImGui's flag of that name has it.
+     * ctrlEnterForNewLine Ctrl+Enter starts one and Enter leaves the field, as ImGui's flag of that name has it. A field
+     * that takes a number has the numeric page, with the point where it takes decimals and the minus where it takes a
+     * negative number.
      */
     struct KeyboardField
     {
         bool multiline = false;
         bool ctrlEnterForNewLine = false;
+        bool number = false;
+        bool decimals = true;
+        bool negatives = true;
+
+        bool operator==(const KeyboardField&) const = default;
     };
 
     /**
@@ -143,10 +164,11 @@ namespace f4cf::imgui::internal
         bool isEnabled(const KeyboardKey& key) const;
         std::string_view labelOf(const KeyboardKey& key) const;
         void reset();
+        void setField(const KeyboardField& field);
 
-        void setField(const KeyboardField& field)
+        const KeyboardField& field() const
         {
-            _field = field;
+            return _field;
         }
 
         KeyboardPage page() const

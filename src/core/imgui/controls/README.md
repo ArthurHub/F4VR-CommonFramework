@@ -166,7 +166,7 @@ const controls::SliderRange range{ .min = 0.0f, .max = 100.0f, .step = 1.0f };
 const auto id = ImGui::GetID("Volume");
 const controls::SliderRow row{ .pointed = ImGui::IsItemHovered(), .started = ImGui::IsItemActivated(), .held = ImGui::IsItemActive(),
     .pressed = ImGui::IsItemDeactivated() && ImGui::IsItemHovered() };
-const auto edit = controls::sliderEdit(id, right, top, row, _volume, range, {}, { .chars = controls::TextChars::Integer });
+const auto edit = controls::sliderEdit(id, right, top, row, _volume, range, {}, { .number = { .decimals = false } });
 if (edit.write) { _volume = edit.value; }
 const auto text = controls::fitValueText(std::format("{:.0f} %", edit.value), std::format("{:.0f}", edit.value));
 controls::drawSlider(id, right, top, row, edit.value, range, controls::Tone::Normal, text);
@@ -182,9 +182,11 @@ controls::drawSlider(id, right, top, row, edit.value, range, controls::Tone::Nor
 - **Typing a value:** a press that starts and ends on the value's box (`row.pressed`) edits the number on a
   [text input](#the-text-input) in the box, all of it selected, and Enter, Done or a press beside it writes it, put in
   the range; Back or Escape writes nothing. `SliderTyping` is on by default: `enabled` off turns it off, `snap` puts a
-  typed value on its nearest step (else it stays between two), and `chars` is what the box takes. A caller that shows
+  typed value on its nearest step (else it stays between two), and `number` is what the box takes, an
+  `imgui::NumberField`: with decimals or not, and with no range of its own the slider's. A caller that shows
   the value in other units than it keeps, as a percentage, gives `text`, the number the edit starts with, and
-  `value`, the value a typed text is, or none to refuse it; by default they are the plain number. While the ray is on
+  `value`, the value a typed text is, or none to refuse it, and the range typed in as `number`'s; by default they are
+  the plain number. While the ray is on
   the box, it has a button's look under the ray and `edit.valuePointed` is true, for a help line.
 - **The thumbstick** of the pointing hand steps the slider whose row the ray is on, once the ray is there 0.3 s. A
   push that began with the ray elsewhere steps nothing until it is let go. On flat the gamepad's left stick does the
@@ -254,7 +256,9 @@ if (!controls::get().isTextEdited(id)) { controls::drawTextInput(box, _name, con
   the one it started with. A `live` one writes each change as it is typed, as a search's query. A physical keyboard's
   Escape writes nothing; ImGui gives its field back the text it started with, which a live one does not write, so the
   typed text stays.
-- **What it takes:** `TextChars` keeps only the characters of a whole number or of any number, and `maxLength` cuts
+- **What it takes:** `number`, an `imgui::NumberField`, keeps only the characters of a number: the digits, a point
+  where it takes decimals, and a minus where its range takes a negative. It tells the VR keyboard so, which shows its
+  numeric page ([Text fields and the keyboard](../README.md#text-fields-and-the-keyboard)). `maxLength` cuts
   the text at that many UTF-8 characters as it is typed or pasted, with the count at the right of the box (`12 / 32`).
 - **The look:** a framed one is a control's frame with an accent outline while edited, and `drawTextInput` draws it
   idle in a tone. A bare one (`TextLook{ .framed = false, .padding = 0.0f }`) is only the field, in a box whose look

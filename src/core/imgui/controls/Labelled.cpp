@@ -4,6 +4,7 @@
 #include <charconv>
 #include <cmath>
 #include <format>
+#include <limits>
 #include <optional>
 
 #include <imgui_internal.h>
@@ -209,7 +210,7 @@ namespace f4cf::imgui::controls
             .held = labelled.row.held,
             .pressed = labelled.row.pressed };
         const int decimals = (std::max)(text.decimals, 0);
-        SliderTyping typing{ .enabled = text.typed && !text.format, .chars = decimals > 0 ? TextChars::Decimal : TextChars::Integer };
+        SliderTyping typing{ .enabled = text.typed && !text.format, .number = { .decimals = decimals > 0, .min = range.min, .max = range.max } };
         if (typing.enabled) {
             typing.text = std::format("{:.{}f}", value, decimals);
             typing.value = [decimals](const std::string_view typed) -> std::optional<float> {
@@ -384,7 +385,11 @@ namespace f4cf::imgui::controls
         }
         pressed.onSecond = onSecond;
         if (startTyping || get().isTextEdited(typedId)) {
-            const auto typed = textEdit(typedId, button, startTyping, "", { .chars = TextChars::Integer, .maxLength = EXACT_MAX_LENGTH });
+            const auto typed = textEdit(typedId,
+                button,
+                startTyping,
+                "",
+                { .number = NumberField{ .decimals = false, .min = 1.0, .max = (std::numeric_limits<double>::max)() }, .maxLength = EXACT_MAX_LENGTH });
             pressed.typing = startTyping || get().isTextEdited(typedId);
             int exact = 0;
             if (typed.write && std::from_chars(typed.write->data(), typed.write->data() + typed.write->size(), exact).ec == std::errc() && exact > 0) {

@@ -36,7 +36,9 @@ with ImGui's own key and character events.
 - **A canvas of its own context** (`Canvas::setOwnContext`, see the [imgui README](../../src/core/imgui/README.md#how-it-is-drawn)):
   an `imgui::UIImGuiPanel` drawn in a second ImGui context into its own texture, so it shows beside a
   dedicated canvas, and nothing done on it reaches the main context, where the field stays the active
-  item. It is 24 by 10 vrui units, 1152 by 480 pixels, scaled to its width in the world.
+  item. It is 24 by 10 vrui units, 1152 by 480 pixels, scaled to its width in the world. The numeric keyboard, for a
+  field that takes a number, is a second such panel, 12 by 8.5 units, 576 by 408 pixels, at the same scale, so its
+  keys are as tall as the full one's.
 - **Hidden by the world** in front of it, as a canvas is by default (`setOccluded`): the hands, which
   are near it as they type, are drawn over it.
 - **Pages:** the rows of a US PC keyboard, as SteamVR's keyboard has them, with what a US keyboard
@@ -50,8 +52,21 @@ with ImGui's own key and character events.
   its shifted character while Shift is on. Shift shifts one character; Caps shifts the letters until
   pressed again. A key wider than one spans the gaps it covers, so the rows are staggered as on a
   keyboard, and a row with fewer keys is centered. The keys that do not type a character are darker,
-  as SteamVR's are; Enter, which a one-line field has no use for, has a dim label there and is not
-  pressed.
+  as SteamVR's are; Enter, which a one-line field has no use for, is dimmed whole there, its fill and its label at
+  the style's `disabledOpacity` (the theme's, as a disabled row), and is not pressed.
+- **The numeric page**, the only page of a field that takes a number: a PC numpad's digits, 7 8 9 on top, each two
+  units wide and the 0 four, with Backspace, Clear, the minus and Done in a column at their right and the point
+  beside the 0. It has no page key, as the field keeps nothing the other pages type. The point is dimmed, and not
+  pressed, on a field that takes no decimals, and the minus on one whose range has no negative, as Enter is on a
+  one-line field. A field says it takes a number with `imgui::setItemNumberField`, called right after its
+  `ImGui::InputText` in every frame it is drawn, with whether it takes decimals and its range; the framework's text
+  input does so for its `number` (`TextOptions`). The keyboard reads what was told in the frame before, for the
+  field ImGui edits, by its id. ImGui's number filters, `CharsDecimal` and `CharsScientific` (`InputInt`,
+  `InputFloat`), have the numeric page too, with the point and the minus lit; `CharsHexadecimal` keeps the letters.
+  The field's own filter still decides what it keeps: the keyboard types a minus anywhere, and the field takes it
+  where ImGui's filter or its own lets it.
+- **Another field** pressed while the keyboard is shown shows its first page, Shift and Caps off, and a field of the
+  other kind, a number's or a text's, the other panel in its place, at the same place from the canvas.
 - **The line of the field's text** along its top, as a row of the keys, with Left and Right at its
   right: the text, its selection and its caret, scrolled to keep the caret in view. The keyboard reads
   them from the field's `InputTextState` before each frame, as its own context does not have the field,
@@ -90,10 +105,12 @@ a hand on the keyboard leaves the other the mouse of the canvas behind it.
 
 - **Under the canvas of the field** at first: the canvas whose window holds the field (by its window's
   name), or the first interactive canvas when a popup holds it. It is as wide as `widthShare` of that
-  canvas, its top a gap under the canvas's bottom edge, in the canvas's plane, and tilted back by
-  `tiltDegrees`, so it faces up toward the player. The canvas is taken as the flat quad it is laid out
-  as, also when it is curved. It is bent as that canvas is, around a cylinder of its radius: it is
-  about as far from the player, so the two read as one surface. It stays as far from the player as the canvas: nearer, it comes down to
+  canvas, its top over the canvas's bottom edge by 12% of the canvas's width, and tilted back by `tiltDegrees`, so
+  it faces up toward the player. The numeric keyboard is at the full one's scale, centered as it is. The canvas is taken as the flat quad it
+  is laid out as, also when it is curved. It is bent as that canvas is, around a cylinder of its radius: it is
+  about as far from the player, so the two read as one surface. It is a little nearer the player than the canvas's
+  plane, 5% of the canvas's width, so it is in front of the canvas where they overlap, also moved over it. Both
+  shares were tuned in the headset. Much nearer, it comes down to
   the hands, which then point at its back from under it, and the pointer meets a canvas from its front only.
 - **Moved by the player** with the world-move binding (`vrui::UIManager::setWorldMoveBinding`): it is a
   root in the world (`attachPresetToWorldAtHMD`), and its panel reports the hands on it
@@ -102,7 +119,7 @@ a hand on the keyboard leaves the other the mouse of the canvas behind it.
 - **Kept beside the canvas:** each frame its place is set from the canvas's
   (`vrui::UIManager::setWorldPlace`), so it moves with the canvas. While a hand moves it, its place from
   the canvas is taken from where it is (`getWorldPlace`), and kept for the session: the next keyboard
-  is shown there too. It is not saved.
+  is shown there too, the numeric one as well, centered where the full one was. It is not saved.
 - **Placed a frame ahead:** vrui gives a root its place in its frame update, before the ImGui frame, so a
   keyboard shown in one frame is drawn from the next, where it was put.
 
@@ -143,6 +160,8 @@ runtime, while the game's window has focus.
 ## To check in the headset
 
 - That the keyboard opens under the field's canvas, facing up toward the player, and both hands type.
+- That a number field opens the numeric keyboard where the full one would be, and that going from a text field to a
+  number field with the keyboard shown swaps the panels in place.
 - That a key typed with a ray does not also reach the game, and that a physical key typed into a field
   does not either: F4SEMenuFramework keeps the keys from the flat game by not passing the window's
   messages on while its menu is open.

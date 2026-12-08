@@ -360,6 +360,18 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   and `savePanelWindow` writes a dragged window. The mod keeps when the panel opens, closes and is minimized
   ([imgui README](../src/core/imgui/README.md#a-mods-panel)). **Upgrading:** a mod that uses it copies
   `mod-template/data/mod/Textures/MyMod/f4cf/vrui/restore.DDS`.
+- **A numeric VR keyboard**: a text field that takes a number has a numpad's digits on a smaller panel, its point
+  dimmed where the field takes no decimals and its minus where its range has no negative. The field tells it with
+  `imgui::setItemNumberField(NumberField{ decimals, min, max })` after `ImGui::InputText`; ImGui's `CharsDecimal` and
+  `CharsScientific` fields have it too ([imgui README](../src/core/imgui/README.md#text-fields-and-the-keyboard),
+  [VR keyboard](tech/vr-keyboard.md)). Devbench's `keyboard` action reports the `numeric` page and each key's
+  `enabled`, and refuses a dimmed key. A dimmed key, Enter on a one-line field too, is drawn whole at
+  `KeyboardStyle::disabledOpacity`, the theme's `disabledOpacity`; both keyboards open higher, their top over the
+  field's canvas's bottom edge, and a little nearer the player than the canvas, so they are in front where they
+  overlap, also moved over it. **Upgrading:** `controls::TextChars` is gone: `TextOptions::chars` is
+  `std::optional<imgui::NumberField> number` (`TextChars::Integer` is `{ .decimals = false }`, `Decimal` is `{}`), and
+  `SliderTyping::chars` is `NumberField number`, the slider's range where it has none; give the range a field takes,
+  so a field with no negative drops a minus.
 
 ## 0.7.0 — 2026-11-26
 

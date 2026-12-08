@@ -55,8 +55,9 @@ namespace f4cf::imgui::controls
         // a typed value is put on the step nearest to it; else it stays between two steps
         bool snap = false;
 
-        // the characters the box takes while a value is typed
-        TextChars chars = TextChars::Decimal;
+        // the number the box takes while a value is typed, as the VR keyboard is told it; with no range, the slider's
+        // range where the value is typed in the slider's own units, with no `value`
+        NumberField number;
 
         // the text the edit starts with, as the box shows the number with no unit; empty for the value as `std::format`
         // writes it

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
+#include <format>
 #include <numbers>
 
 #include <imgui.h>
@@ -12,6 +13,7 @@
 #include "core/common/MatrixUtils.h"
 #include "core/common/Texts.h"
 #include "core/imgui/ImGuiFonts.h"
+#include "core/imgui/NumberField.h"
 #include "vr/input/VRControllersHaptic.h"
 #include "vr/vrui/UIManager.h"
 
@@ -30,22 +32,27 @@ namespace f4cf::imgui
         constexpr float WIDTH_UNITS = 24.0f;
         constexpr float HEIGHT_UNITS = 10.0f;
 
-        // its parts, as shares of its canvas's width: the margin around the keys and the gap between them
+        // the numeric keyboard's panel, at the same scale: its keys are as tall as the full one's, its digits wider
+        constexpr float NUMERIC_WIDTH_UNITS = 12.0f;
+        constexpr float NUMERIC_HEIGHT_UNITS = 8.5f;
+
+        // its parts, as shares of the full keyboard's canvas's width, the numeric one's too: the margin around the keys
+        // and the gap between them
         constexpr float MARGIN_SHARE = 0.02f;
         constexpr float GAP_SHARE = 0.008f;
-
-        // the share of its full color the label of a key that does nothing now is drawn in
-        constexpr float DISABLED_TEXT_SHARE = 0.35f;
 
         // the keys' rounding and the text's size, as shares of a key's height
         constexpr float KEY_ROUNDING_SHARE = 0.15f;
         constexpr float KEY_TEXT_SHARE = 0.45f;
         constexpr float WORD_TEXT_SHARE = 0.32f;
 
-        // where it is put under the canvas of the field until the player moves it, as shares of that canvas's
-        // width: the gap between its top and the canvas's bottom. It stays in the canvas's plane, as far from the player
-        // as the canvas: nearer, it comes down to the hands, which point at its back from under it
-        constexpr float DEFAULT_GAP_SHARE = 0.04f;
+        // where it is put at the canvas of the field until the player moves it, as shares of that canvas's width: the
+        // gap between its top and the canvas's bottom, negative as its top is over the canvas's bottom, and how much
+        // nearer the player than the canvas's plane it is, so it is in front of the canvas where they overlap, also
+        // moved over it. Much nearer, it comes down to the hands, which point at its back from under it. Tuned in the
+        // headset
+        constexpr float DEFAULT_GAP_SHARE = -0.12f;
+        constexpr float DEFAULT_NEAR_SHARE = 0.05f;
 
         // the keyboard's border, in vrui units
         constexpr float BORDER_UNITS = 0.06f;
@@ -195,10 +202,30 @@ namespace f4cf::imgui
                 return "symbols";
             case internal::KeyboardPage::Accents:
                 return "accents";
+            case internal::KeyboardPage::Numeric:
+                return "numeric";
             case internal::KeyboardPage::Letters:
                 break;
             }
             return "letters";
+        }
+
+        /**
+         * What the keys care for of the field ImGui edits: its lines, and the number it takes, as its code told it
+         * (setItemNumberField), or as ImGui's number filters have it, any number.
+         */
+        internal::KeyboardField fieldKind(const ImGuiInputTextState& field)
+        {
+            internal::KeyboardField kind{ .multiline = (field.Flags & ImGuiInputTextFlags_Multiline) != 0,
+                .ctrlEnterForNewLine = (field.Flags & ImGuiInputTextFlags_CtrlEnterForNewLine) != 0 };
+            if (const auto number = internal::numberFieldOf(field.ID)) {
+                kind.number = true;
+                kind.decimals = number->decimals;
+                kind.negatives = number->takesNegative();
+            } else if ((field.Flags & (ImGuiInputTextFlags_CharsDecimal | ImGuiInputTextFlags_CharsScientific)) != 0) {
+                kind.number = true;
+            }
+            return kind;
         }
 
         ImU32 packed(const render::Color& color)
@@ -242,14 +269,14 @@ namespace f4cf::imgui
         }
 
         /**
-         * Where the keyboard is put from the canvas of the field until the player moves it: under the canvas's
-         * bottom edge, in its plane, as wide as the style's share of the canvas, with its top tilted back so
-         * it faces up toward the player.
+         * Where the keyboard is put from the canvas of the field until the player moves it: its top over the canvas's
+         * bottom edge, a little nearer the player than its plane, so it is in front where they overlap, centered,
+         * the full keyboard as wide as the style's share of the canvas and the numeric one at its scale, with its top
+         * tilted back so it faces up toward the player.
          */
-        RE::NiTransform defaultOffset(const CanvasFrame& canvas, const KeyboardStyle& style)
+        RE::NiTransform defaultOffset(const CanvasFrame& canvas, const KeyboardStyle& style, const float heightUnits)
         {
-            const float width = canvas.width * style.widthShare;
-            const float height = width * HEIGHT_UNITS / WIDTH_UNITS;
+            const float height = canvas.width * style.widthShare * heightUnits / WIDTH_UNITS;
             const float tilt = style.tiltDegrees * std::numbers::pi_v<float> / 180.0f;
             const float sine = std::sin(tilt);
             const float cosine = std::cos(tilt);
@@ -257,8 +284,10 @@ namespace f4cf::imgui
             RE::NiTransform offset;
             // turned around its x by the tilt: its up leans away from the player, and so does the way it faces
             offset.rotate = MatrixUtils::getMatrix(1.0f, 0.0f, 0.0f, 0.0f, cosine, sine, 0.0f, -sine, cosine);
-            // its top edge is the gap under the canvas, and its center half its height down its tilted up from there
-            offset.translate = RE::NiPoint3(0.0f, -sine * height * 0.5f, -canvas.height * 0.5f - canvas.width * DEFAULT_GAP_SHARE - cosine * height * 0.5f);
+            // its top edge is the gap from the canvas's bottom, and its center half its height down its tilted up from
+            // there, all of it nearer the player than the canvas, whose front faces against its y
+            offset.translate =
+                RE::NiPoint3(0.0f, -sine * height * 0.5f - canvas.width * DEFAULT_NEAR_SHARE, -canvas.height * 0.5f - canvas.width * DEFAULT_GAP_SHARE - cosine * height * 0.5f);
             offset.scale = 1.0f;
             return offset;
         }
@@ -277,13 +306,15 @@ namespace f4cf::imgui
     void Keyboard::setStyle(const KeyboardStyle& style)
     {
         _style = style;
-        if (_panel) {
-            _panel->setStyle({ .color = _style.text,
-                .background = _style.background,
-                .borderColor = _style.border,
-                .borderThicknessUnits = BORDER_UNITS,
-                .cornerRadiusUnits = CORNER_UNITS,
-                .padding = vrui::UIPadding::all(0.0f) });
+        for (const auto& panel : { _panel, _numericPanel }) {
+            if (panel) {
+                panel->setStyle({ .color = _style.text,
+                    .background = _style.background,
+                    .borderColor = _style.border,
+                    .borderThicknessUnits = BORDER_UNITS,
+                    .cornerRadiusUnits = CORNER_UNITS,
+                    .padding = vrui::UIPadding::all(0.0f) });
+            }
         }
     }
 
@@ -317,17 +348,11 @@ namespace f4cf::imgui
             return;
         }
 
-        if (!_open) {
-            open(*canvas);
-        } else {
-            follow(*canvas);
-        }
+        updateField(*field, *canvas);
         if (!_open) {
             return;
         }
 
-        _typing.setField(
-            { .multiline = (field->Flags & ImGuiInputTextFlags_Multiline) != 0, .ctrlEnterForNewLine = (field->Flags & ImGuiInputTextFlags_CtrlEnterForNewLine) != 0 });
         for (const bool primaryHand : { true, false }) {
             updateHand(primaryHand, *field, deltaSeconds);
         }
@@ -366,41 +391,49 @@ namespace f4cf::imgui
                 .x = parts.keysMin.x + rect.x,
                 .y = parts.keysMin.y + rect.y,
                 .width = rect.width,
-                .height = rect.height });
+                .height = rect.height,
+                .enabled = _typing.isEnabled(*rect.key) });
         }
         return report;
     }
 
     /**
      * Press a key of the page that is shown, as a hand's pull on it does: by its label as it shows it, or by its
-     * action (Backspace, Space, Done, ...). False while the keyboard is not shown, and for a key the page does not have.
+     * action (Backspace, Space, Done, ...). Refused, with why, while the keyboard is not shown, for a key the page does
+     * not have, and for a key that does nothing in this field, which is dimmed.
      */
-    bool Keyboard::pressKey(const std::string_view name)
+    std::expected<void, std::string> Keyboard::pressKey(const std::string_view name)
     {
         if (!_open) {
-            return false;
+            return std::unexpected(std::string("the keyboard is not shown"));
         }
         const auto found = std::ranges::find_if(_keys, [&](const internal::KeyRect& rect) {
             return _typing.labelOf(*rect.key) == name || (rect.key->action != KeyAction::Character && actionName(rect.key->action) == name);
         });
         if (found == _keys.end()) {
-            return false;
+            return std::unexpected(std::format("the keyboard's page has no key '{}'", name));
+        }
+        if (!_typing.isEnabled(*found->key)) {
+            return std::unexpected(std::format("the key '{}' is dimmed: it does nothing in this field", name));
         }
         for (auto& stroke : _typing.press(*found->key)) {
             _queue.push(std::move(stroke));
         }
         refreshKeys();
-        return true;
+        return {};
     }
 
     /**
-     * Where the keys are on the keyboard's canvas, the line of the field's text along their top: inside a margin.
+     * Where the keys are on the keyboard's canvas, the full one's or the numeric one's, the line of the field's text
+     * along their top: inside a margin, with the gap between keys the full keyboard's on both.
      */
     Keyboard::Layout Keyboard::layout() const
     {
-        const ImVec2 size(WIDTH_UNITS * CANVAS_PIXELS_PER_UNIT, HEIGHT_UNITS * CANVAS_PIXELS_PER_UNIT);
-        const float margin = size.x * MARGIN_SHARE;
-        return { .size = size, .keysMin = ImVec2(margin, margin), .keysMax = ImVec2(size.x - margin, size.y - margin), .gap = size.x * GAP_SHARE };
+        const bool numeric = _typing.page() == internal::KeyboardPage::Numeric;
+        const ImVec2 size((numeric ? NUMERIC_WIDTH_UNITS : WIDTH_UNITS) * CANVAS_PIXELS_PER_UNIT, (numeric ? NUMERIC_HEIGHT_UNITS : HEIGHT_UNITS) * CANVAS_PIXELS_PER_UNIT);
+        const float fullWidth = WIDTH_UNITS * CANVAS_PIXELS_PER_UNIT;
+        const float margin = fullWidth * MARGIN_SHARE;
+        return { .size = size, .keysMin = ImVec2(margin, margin), .keysMax = ImVec2(size.x - margin, size.y - margin), .gap = fullWidth * GAP_SHARE };
     }
 
     /**
@@ -440,21 +473,47 @@ namespace f4cf::imgui
     }
 
     /**
-     * Show the keyboard for a field on the canvas, on the letters with Shift and Caps off. Its panel is made the
-     * first time, as a panel in the world. It is put at its place from the canvas, and is drawn there from the
-     * next frame, when vrui has placed it.
+     * Keep the keyboard on the field ImGui edits: shown for it, with the field's kind. Another field shows its first
+     * page, with Shift and Caps off, and one of the other kind, a number's or a text's, the other panel in its place.
+     */
+    void Keyboard::updateField(const ImGuiInputTextState& field, const PointerTarget& canvas)
+    {
+        const internal::KeyboardField kind = fieldKind(field);
+        const bool another = field.ID != _fieldId;
+        _fieldId = field.ID;
+        _typing.setField(kind);
+        if (_open && kind.number != _numericShown) {
+            close();
+        }
+        if (!_open) {
+            open(canvas);
+            return;
+        }
+        if (another) {
+            _typing.reset();
+        }
+        follow(canvas);
+    }
+
+    /**
+     * Show the keyboard for a field on the canvas: the numeric panel for a field that takes a number, else the full one
+     * on the letters, with Shift and Caps off. A panel is made the first time it is shown, as a panel in the world. It
+     * is put at its place from the canvas, and is drawn there from the next frame, when vrui has placed it.
      */
     void Keyboard::open(const PointerTarget& canvas)
     {
-        if (!_panel) {
-            _panel = std::make_shared<UIImGuiPanel>("F4CF_Keyboard", WIDTH_UNITS, HEIGHT_UNITS);
-            _panel->setOwnContext(true);
-            _panel->setInteractive(true);
-            _panel->setContent([this] {
+        _numericShown = _typing.field().number;
+        auto& panel = _numericShown ? _numericPanel : _panel;
+        if (!panel) {
+            panel = _numericShown ? std::make_shared<UIImGuiPanel>("F4CF_NumericKeyboard", NUMERIC_WIDTH_UNITS, NUMERIC_HEIGHT_UNITS)
+                                  : std::make_shared<UIImGuiPanel>("F4CF_Keyboard", WIDTH_UNITS, HEIGHT_UNITS);
+            panel->setOwnContext(true);
+            panel->setInteractive(true);
+            panel->setContent([this] {
                 draw();
             });
             setStyle(_style);
-            vrui::uiManager().attachPresetToWorldAtHMD(_panel, 0.0f);
+            vrui::uiManager().attachPresetToWorldAtHMD(panel, 0.0f);
         }
 
         _typing.reset();
@@ -463,15 +522,16 @@ namespace f4cf::imgui
         _textScroll = 0.0f;
 
         const CanvasFrame frame = canvasFrame(canvas);
-        _offset = _movedOffset.value_or(defaultOffset(frame, _style));
+        _offset = _movedOffset.value_or(defaultOffset(frame, _style, _numericShown ? NUMERIC_HEIGHT_UNITS : HEIGHT_UNITS));
+        // both panels at one scale, so their keys are one size
         const float scale = frame.width * _style.widthShare / WIDTH_UNITS;
-        _panel->setScale(scale);
+        panel->setScale(scale);
         // bent as the canvas is: it is about as far from the player, so the two read as one surface
-        _panel->setCurveRadius(canvas.curveRadius > 0.0f ? canvas.curveRadius / scale : 0.0f);
-        vrui::uiManager().setWorldPlace(_panel, MatrixUtils::localToWorldTransform(frame.transform, _offset));
-        _panel->setVisibility(true);
+        panel->setCurveRadius(canvas.curveRadius > 0.0f ? canvas.curveRadius / scale : 0.0f);
+        vrui::uiManager().setWorldPlace(panel, MatrixUtils::localToWorldTransform(frame.transform, _offset));
+        panel->setVisibility(true);
         _open = true;
-        logger::debug("The keyboard is shown for a text field on '{}'", canvas.canvas->name());
+        logger::debug("The {} is shown for a text field on '{}'", _numericShown ? "numeric keyboard" : "keyboard", canvas.canvas->name());
     }
 
     /**
@@ -479,7 +539,7 @@ namespace f4cf::imgui
      */
     void Keyboard::close()
     {
-        _panel->setVisibility(false);
+        shownPanel()->setVisibility(false);
         _open = false;
         _queue.clear();
         _hands = {};
@@ -492,7 +552,8 @@ namespace f4cf::imgui
      */
     void Keyboard::follow(const PointerTarget& canvas)
     {
-        const auto place = vrui::uiManager().getWorldPlace(_panel);
+        const auto& panel = shownPanel();
+        const auto place = vrui::uiManager().getWorldPlace(panel);
         if (!place) {
             return;
         }
@@ -501,7 +562,7 @@ namespace f4cf::imgui
             _offset = MatrixUtils::worldToLocalTransform(frame.transform, place->world);
             _movedOffset = _offset;
         } else {
-            vrui::uiManager().setWorldPlace(_panel, MatrixUtils::localToWorldTransform(frame.transform, _offset));
+            vrui::uiManager().setWorldPlace(panel, MatrixUtils::localToWorldTransform(frame.transform, _offset));
         }
     }
 
@@ -691,8 +752,8 @@ namespace f4cf::imgui
 
     /**
      * The keys of the page: a key held down, and Shift or Caps while on, in the accent color, the keys that do not
-     * type a character darker, and a key a ray is on lighter. A key that does nothing now has a dim label and no
-     * hover. Left, Right, Shift, Caps, Backspace and Enter are symbols, and the other keys that do something words in
+     * type a character darker, and a key a ray is on lighter. A key that does nothing now is dimmed whole, its fill and
+     * its label at the style's disabled opacity, as a disabled row is, and has no hover. Left, Right, Shift, Caps, Backspace and Enter are symbols, and the other keys that do something words in
      * the mod's language. The line is drawn as the field's.
      */
     void Keyboard::drawKeys(ImDrawList* drawList, const Layout& parts)
@@ -719,11 +780,13 @@ namespace f4cf::imgui
             if (!accented) {
                 fill = function ? (hovered ? &_style.functionKeyHovered : &_style.functionKey) : (hovered ? &_style.keyHovered : &_style.key);
             }
-            drawList->AddRectFilled(keyMin, keyMax, packed(*fill), rect.height * KEY_ROUNDING_SHARE);
+            render::Color fillColor = *fill;
             render::Color labelColor = accented ? _style.accentText : _style.text;
             if (!enabled) {
-                labelColor.a *= DISABLED_TEXT_SHARE;
+                fillColor.a *= _style.disabledOpacity;
+                labelColor.a *= _style.disabledOpacity;
             }
+            drawList->AddRectFilled(keyMin, keyMax, packed(fillColor), rect.height * KEY_ROUNDING_SHARE);
             const ImU32 textColor = packed(labelColor);
 
             const ImVec2 center((keyMin.x + keyMax.x) * 0.5f, (keyMin.y + keyMax.y) * 0.5f);
