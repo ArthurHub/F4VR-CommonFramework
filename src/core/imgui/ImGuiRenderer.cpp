@@ -403,8 +403,14 @@ namespace f4cf::imgui::internal
         viewport.MaxDepth = 1.0f;
         context->RSSetViewports(1, &viewport);
 
-        // no depth write, so where two frames' canvases overlap the farther frame is drawn first
+        // no depth write, so where two frames' canvases overlap the farther frame is drawn first; the own context's
+        // canvas, the keyboard, last of all, over the mod's other canvases from any angle
         std::ranges::stable_sort(drawn, [](const auto& lhs, const auto& rhs) {
+            const bool lhsOwn = lhs.first->target == PassTarget::OwnContext;
+            const bool rhsOwn = rhs.first->target == PassTarget::OwnContext;
+            if (lhsOwn != rhsOwn) {
+                return rhsOwn;
+            }
             return farthestQuad(*lhs.first) > farthestQuad(*rhs.first);
         });
         for (const auto& [pass, texture] : drawn) {

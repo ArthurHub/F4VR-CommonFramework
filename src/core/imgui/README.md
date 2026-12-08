@@ -270,8 +270,8 @@ panel->setContent([this] {
   +Y is how the hand aims a weapon. By default it starts a little in front of the wand and points 18°
   above that aim and 5° inward, where the hand points. `rayOffset` is that placement, for the right
   hand, mirrored for the left.
-- **What it meets:** a canvas from the front only, the nearest interactive one. It passes through the
-  rest, and through the world.
+- **What it meets:** a canvas from the front only, the nearest interactive one, but the keyboard before
+  any other, as it is drawn over them. It passes through the rest, and through the world.
 - **The game loses the wand** while its ray is on an interactive canvas: every button and axis, for each
   hand by its own ray (owner `ImGuiPointer`). A trigger pull fires no weapon. The mod's own
   `input::controllers()` reads still see it.
@@ -582,7 +582,8 @@ imgui::internal::onFrameEnd()                   draw callback (DRAW_ORDER_PANELS
   ray on it is not ImGui's mouse, and each hand on it is told apart. The second context
   shares the first's font atlas, which the first updates as its frame begins, so it is drawn only in a
   frame the first drew, and the first's DX11 backend data, so the render thread draws either frame with
-  either context current. Where the two frames' canvases overlap, the farther frame is drawn first.
+  either context current. Where the first frame's canvases overlap, the farther one is drawn first; the second
+  frame, the keyboard, is drawn after them all, so no canvas of the mod covers it from any angle.
 - **On flat,** the quads are rectangles in screen pixels, converted to the target's coordinates as they are
   drawn, one draw with no depth test and the same premultiplied blend.
 - **Rasterized flat first,** because ImGui clips with 2D scissor rectangles (scrolling, child windows,

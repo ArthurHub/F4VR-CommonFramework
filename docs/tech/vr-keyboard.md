@@ -74,8 +74,8 @@ with ImGui's own key and character events.
 
 ## Typing with the rays
 
-The keyboard's canvas is a pointer target (`PointerTarget::ownContext`). A ray that meets it before any
-other canvas is on it, and the pointer handles it as on any interactive canvas: the wand is hidden from
+The keyboard's canvas is a pointer target (`PointerTarget::ownContext`). A ray that meets it is on it,
+even where another canvas is nearer, as the keyboard is drawn over them, and the pointer handles it as on any interactive canvas: the wand is hidden from
 the game, a pull that began on it stays on it until the trigger is released, and a trigger already down
 when the ray arrives is the game's. But it is not ImGui's mouse: the pointer keeps each hand on it apart
 (`Pointer::ownCanvasHand`), and draws both hands' rays with their marks. So both hands type at once, and
@@ -105,12 +105,13 @@ a hand on the keyboard leaves the other the mouse of the canvas behind it.
 
 - **Under the canvas of the field** at first: the canvas whose window holds the field (by its window's
   name), or the first interactive canvas when a popup holds it. It is as wide as `widthShare` of that
-  canvas, its top over the canvas's bottom edge by 12% of the canvas's width, and tilted back by `tiltDegrees`, so
+  canvas, its top over the canvas's bottom edge by 14% of the canvas's width, and tilted back by `tiltDegrees`, so
   it faces up toward the player. The numeric keyboard is at the full one's scale, centered as it is. The canvas is taken as the flat quad it
   is laid out as, also when it is curved. It is bent as that canvas is, around a cylinder of its radius: it is
   about as far from the player, so the two read as one surface. It is a little nearer the player than the canvas's
-  plane, 5% of the canvas's width, so it is in front of the canvas where they overlap, also moved over it. Both
-  shares were tuned in the headset. Much nearer, it comes down to
+  plane, 8% of the canvas's width, so it is in front of the canvas where they overlap, also moved over it. Both
+  shares were tuned in the headset. It is drawn after the mod's other canvases, so where it overlaps one it is
+  over it from any angle; another mod's canvases are drawn by that mod and are not ordered against it. Much nearer, it comes down to
   the hands, which then point at its back from under it, and the pointer meets a canvas from its front only.
 - **Moved by the player** with the world-move binding (`vrui::UIManager::setWorldMoveBinding`): it is a
   root in the world (`attachPresetToWorldAtHMD`), and its panel reports the hands on it

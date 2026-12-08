@@ -51,8 +51,8 @@ namespace f4cf::imgui
         // nearer the player than the canvas's plane it is, so it is in front of the canvas where they overlap, also
         // moved over it. Much nearer, it comes down to the hands, which point at its back from under it. Tuned in the
         // headset
-        constexpr float DEFAULT_GAP_SHARE = -0.12f;
-        constexpr float DEFAULT_NEAR_SHARE = 0.05f;
+        constexpr float DEFAULT_GAP_SHARE = -0.14f;
+        constexpr float DEFAULT_NEAR_SHARE = 0.08f;
 
         // the keyboard's border, in vrui units
         constexpr float BORDER_UNITS = 0.06f;
