@@ -69,7 +69,7 @@ namespace
             ImGui::SetNextWindowSize(io.DisplaySize);
             ImGui::Begin("Test", nullptr, ImGuiWindowFlags_NoDecoration);
             id = ImGui::GetID("search");
-            drawn = searchField("search", POS, WIDTH, query, SearchField{ .placeholder = "Search 3 mods", .count = 2 });
+            drawn = searchField("search", POS, WIDTH, query, SearchField{ .placeholder = "Search 3 mods", .count = 2, .shortcut = shortcut });
             if (drawn.write) {
                 query = *drawn.write;
                 writes.push_back(*drawn.write);
@@ -108,6 +108,26 @@ namespace
             ImGui::GetIO().AddInputCharactersUTF8(characters);
             frame();
         }
+
+        /**
+         * Ctrl+F pressed in one frame and let go of in the next, and what the frame of the press gave.
+         */
+        SearchDrawn pressCtrlF()
+        {
+            SearchDrawn pressed;
+            for (const bool down : { true, false }) {
+                ImGui::GetIO().AddKeyEvent(ImGuiMod_Ctrl, down);
+                ImGui::GetIO().AddKeyEvent(ImGuiKey_F, down);
+                frame();
+                if (down) {
+                    pressed = drawn;
+                }
+            }
+            return pressed;
+        }
+
+        // Ctrl+F starts the edit
+        bool shortcut = false;
 
         ImGuiID id = 0;
         std::string query;
@@ -205,4 +225,18 @@ TEST_CASE("Controls search fields: the field is a target while it is not edited,
     CHECK_FALSE(hasTarget("Field"));
     CHECK(hasTarget("Clear"));
     targets().setRecording(false);
+}
+
+TEST_CASE("Controls search fields: Ctrl+F edits the field where the shortcut is on, with no pulse")
+{
+    TestContext context;
+    context.frame();
+    context.pressCtrlF();
+    CHECK_FALSE(get().isTextEdited(context.id));
+
+    context.shortcut = true;
+    CHECK_FALSE(context.pressCtrlF().pulse);
+    CHECK(get().isTextEdited(context.id));
+    context.type("ab");
+    CHECK(context.query == "ab");
 }

@@ -282,8 +282,9 @@ if (drawn.cleared) { _query.clear(); }
   `ImGui::GetID(id)`, so `get().isTextEdited(ImGui::GetID(id))` says it is edited. `write` is the query as it is typed;
   `cleared` is Clear, after which the caller empties it, and which ends an edit. Back ends the edit and keeps the
   query, as does a physical keyboard's Escape.
-- **`start`** starts the edit in that frame as a press does, for a key's shortcut (`Ctrl+F`); it does nothing while the
-  field is edited, and gives no `pulse`.
+- **`shortcut`** makes Ctrl+F start the edit as a press does, for flat, where a physical keyboard types. It is passed
+  over while a text input takes the typing, a popup or a list is open, or a slider is dragged, and gives no `pulse`. The
+  caller turns it off while its own state takes the keys, as a row that waits for a key.
 - **`pointed`** and **`clearPointed`** say where the ray is, for a help line; **`pulse`** is for a press that started
   the edit or cleared.
 
