@@ -259,7 +259,8 @@ are 140x100, the activation icons 256x256).
   and facing where the head faced: `root->setPosition(0, 120, -20)` is 120 units ahead and 20 below.
   `recenterWorldElement(root)` brings it back in front of the player. With a distance,
   `attachPresetToWorldAtHMD(root, 350)` does that by itself once the player walks further than that from
-  it. A hidden root is left where it is. `getWorldPlace(root)` gives the transform it is placed from and
+  it, or, given a callback, `attachPresetToWorldAtHMD(root, 350, onWalkedAway)` leaves it and calls that once,
+  while the roots are iterated, until the player is within the distance again. A hidden root is left where it is. `getWorldPlace(root)` gives the transform it is placed from and
   whether a hand holds it, and `setWorldPlace(root, world)` puts it at another, from the next frame update:
   the framework's keyboard keeps itself beside a canvas with them.
 

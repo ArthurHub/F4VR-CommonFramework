@@ -76,8 +76,8 @@ namespace f4cf::imgui
     /**
      * Puts the panel in front of the player and leaves it there, as a dedicated, interactive ImGui panel: at its size
      * it needs a texture of its own, and a list or a dialog it opens stays inside it. A panel that followed the head
-     * would move under the ray. It is put in front of the player again past the recenter distance, and the wrist buttons
-     * are made with it, hidden.
+     * would move under the ray. Past the recenter distance it does what the settings' walkAway says, and the wrist
+     * buttons are made with it, hidden.
      */
     void PanelSurface::open(PanelContent content, const PanelSettings& settings)
     {
@@ -88,8 +88,33 @@ namespace f4cf::imgui
         _panel->setInteractive(true);
         applyLook(settings);
         _panel->setContent(_content.draw);
-        vrui::uiManager().attachPresetToWorldAtHMD(_panel, settings.recenterDistance);
+        vrui::uiManager().attachPresetToWorldAtHMD(_panel, settings.recenterDistance, walkedAwayHandler(settings.walkAway));
         createWristButtons();
+    }
+
+    /**
+     * What the UI manager calls as the player walks away from the panel: none to recenter it, which it does itself, or
+     * the mod's minimize or Exit, which it is told of mid-frame, as of a press.
+     */
+    std::function<void()> PanelSurface::walkedAwayHandler(const PanelWalkAway walkAway)
+    {
+        switch (walkAway) {
+        case PanelWalkAway::Minimize:
+            return [this] {
+                if (_content.minimizePressed) {
+                    _content.minimizePressed();
+                }
+            };
+        case PanelWalkAway::Close:
+            return [this] {
+                if (_content.exitPressed) {
+                    _content.exitPressed();
+                }
+            };
+        case PanelWalkAway::Recenter:
+            break;
+        }
+        return {};
     }
 
     /**

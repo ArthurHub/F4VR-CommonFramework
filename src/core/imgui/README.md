@@ -75,6 +75,10 @@ _surface.close();
   `fScreenWidth`, `fScreenHeight`, `fScreenX`, `fScreenY` and `fTextSize`. A mod's TOML lists only those it lets the
   player tune. Back is the mod's own key, in `backBinding`; the recenter binding is the mod's to check, as it sees fit,
   and `recenter()` puts the panel in front of the player.
+- **Walking away:** past `fRecenterDistance` the panel does what the mod's `PanelSettings::walkAway` says, once until the
+  player is near it again: `Recenter` (the default) puts it in front of the player, `Minimize` calls
+  `minimizePressed` and `Close` calls `exitPressed`, mid-frame as a press. The mod minimizes or closes as it does for
+  its own buttons, and `setPanelShown(true)` puts the panel in front of the player again.
 - **Presses come mid-frame:** a wrist button's while the UI manager goes over its elements, the content's while its
   frame is built. The mod does what they ask in its frame update.
 - **VR:** with `panelResized`, the trigger on the panel's bottom right corner resizes it

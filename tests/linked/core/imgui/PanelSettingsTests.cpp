@@ -22,11 +22,12 @@ namespace
         defaults.height = 16.0f;
         defaults.window.width = 0.6f;
         defaults.backBinding = { .hand = input::Hand::Primary, .type = input::ActivationType::Press, .button = vr::k_EButton_ApplicationMenu };
+        defaults.walkAway = imgui::PanelWalkAway::Minimize;
         return defaults;
     }
 }
 
-TEST_CASE("PanelSettings: a missing key keeps the mod's default, and Back is the mod's own")
+TEST_CASE("PanelSettings: a missing key keeps the mod's default, and Back and the walk away are the mod's own")
 {
     const auto defaults = modDefaults();
     const auto settings = readPanelSettings(toml::parse("[Panel]\nkBackBinding = { hand = \"any\", type = \"tap\", button = \"grip\" }\n"), defaults);
@@ -38,6 +39,7 @@ TEST_CASE("PanelSettings: a missing key keeps the mod's default, and Back is the
     CHECK(settings.recenterBinding == defaults.recenterBinding);
     // the key is the mod's to read, in the section it keeps it in
     CHECK(settings.backBinding == defaults.backBinding);
+    CHECK(settings.walkAway == imgui::PanelWalkAway::Minimize);
 }
 
 TEST_CASE("PanelSettings: the [Panel] keys are read over the defaults")

@@ -72,6 +72,11 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   the framework's texts `f4cf.wrist.restore` and `f4cf.wrist.exit`, looked up as the buttons show, so they follow the
   menu's language ([common README](../src/core/common/README.md#a-mods-texts)). **Upgrading:** `PanelContent` loses
   `restoreText` and `exitText`; a mod rewords them by giving the keys in its own texts.
+- **What a panel does as the player walks away**: in VR, `PanelSettings::walkAway` picks what a panel the player walks
+  further than `fRecenterDistance` from does: `Recenter`, the default, as before, or `Minimize` or `Close`, which call
+  the mod's new `PanelContent::minimizePressed` or its `exitPressed`. `vrui::UIManager::attachPresetToWorldAtHMD`
+  takes a callback for any world UI that does something else than recenter
+  ([imgui README](../src/core/imgui/README.md#a-mods-panel)).
 - **A flat panel's text apart from VR's layout**: on flat, the text size 1 draws the layout 1:1 on a 1080-pixel-high
   screen (`FLAT_TEXT_REFERENCE_SCREEN_HEIGHT`), whatever the panel's layout (`fPanelWidth`, `fPanelHeight`, VR's
   alone now), so a VR layout in a file both games share leaves flat as it is. `flatPanelScale` and `flatPanelWindow`

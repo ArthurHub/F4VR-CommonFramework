@@ -14,7 +14,7 @@ namespace f4cf::imgui
     /**
      * A panel's settings from the [Panel] keys of a mod's config over the mod's defaults: a key that is missing keeps
      * the default, and one out of its range is kept in it, so no panel is made too small or too near to use, or a window
-     * off the screen. Back is the mod's own key, kept as the defaults have it.
+     * off the screen. Back and what a walk away does are the mod's own, kept as the defaults have them.
      */
     PanelSettings readPanelSettings(const toml::table& config, const PanelSettings& defaults)
     {

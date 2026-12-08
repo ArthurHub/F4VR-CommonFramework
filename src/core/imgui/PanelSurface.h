@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <string>
@@ -22,6 +23,17 @@ namespace f4cf::imgui
 #ifdef ENABLE_FALLOUT_VR
     class UIImGuiPanel;
 #endif
+
+    /**
+     * What a VR panel does when the player walks further than its recenter distance from it: comes back in front of
+     * them, or is minimized or closed as the mod does it (PanelContent::minimizePressed, PanelContent::exitPressed).
+     */
+    enum class PanelWalkAway : std::uint8_t
+    {
+        Recenter,
+        Minimize,
+        Close
+    };
 
     /**
      * A mod's panel as its config has it: the layout's size, where it stands in VR and how it is moved there, and its
@@ -54,8 +66,10 @@ namespace f4cf::imgui
         // player as its middle, higher is flatter, and 0 is flat
         float curve = 1.0f;
 
-        // VR: it is put in front of the player again past this many game units away
+        // VR: past this many game units from the player, the panel does what walkAway says; the mod's own choice, which
+        // readPanelSettings keeps as the defaults have it
         float recenterDistance = 350.0f;
+        PanelWalkAway walkAway = PanelWalkAway::Recenter;
 
         // VR: the binding held on the panel that moves it, and the seconds the panel takes to catch up with the hand
         // (vrui's WORLD_MOVE_SMOOTH_SECONDS)
@@ -90,6 +104,10 @@ namespace f4cf::imgui
         std::string wristTitle;
         std::function<void()> restorePressed;
         std::function<void()> exitPressed;
+
+        // VR: the player walked away from the panel and PanelSettings::walkAway minimizes it, which the mod does, as its
+        // own Minimize does; Close calls exitPressed
+        std::function<void()> minimizePressed;
 
         // flat: the content of the badge that stands in for the minimized panel, as ImGui items, which size it
         std::function<void()> drawBadge;
@@ -140,6 +158,7 @@ namespace f4cf::imgui
 
 #ifdef ENABLE_FALLOUT_VR
         void createWristButtons();
+        std::function<void()> walkedAwayHandler(PanelWalkAway walkAway);
 
         std::shared_ptr<UIImGuiPanel> _panel;
         std::shared_ptr<vrui::UIContainer> _wristButtons;

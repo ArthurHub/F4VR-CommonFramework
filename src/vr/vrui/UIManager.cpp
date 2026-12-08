@@ -289,11 +289,13 @@ namespace f4cf::vrui
      * node back to where the node was.
      * @param recenterDistance when the player walks further than this from the UI, it is put where the HMD is
      * again, see updateWorldElements. 0 leaves it where it is at any distance.
+     * @param walkedAway with one, the UI stays where it is past the distance and this is called instead, once
+     * until the player is within it again: the owner hides the UI, say, and recenters it as it shows again.
      */
-    void UIManager::attachPresetToWorldAtHMD(const std::shared_ptr<UIElement>& element, const float recenterDistance)
+    void UIManager::attachPresetToWorldAtHMD(const std::shared_ptr<UIElement>& element, const float recenterDistance, std::function<void()> walkedAway)
     {
         attachElement(element, UIUtils::getHMDAttachNode());
-        _worldElements.push_back({ element, element->_attachNode->world, recenterDistance });
+        _worldElements.push_back({ .element = element, .world = element->_attachNode->world, .recenterDistance = recenterDistance, .walkedAway = std::move(walkedAway) });
     }
 
     /**
@@ -541,8 +543,9 @@ namespace f4cf::vrui
      * the root's place in the world.
      * Before that, the place of a root that a hand holds is moved with the hand. A root the player walked away
      * from is put where the HMD is now: one with a recenter distance, whose own position is further than that
-     * from the HMD's node, and not while a hand holds it. A hidden root is left where it is, and a hand that
-     * held it has let go.
+     * from the HMD's node, and not while a hand holds it. One with a walked-away callback stays and its callback
+     * is called instead, here, while the roots are iterated, so it only asks. A hidden root is left where it is,
+     * and a hand that held it has let go.
      * Call before the roots are laid out and drawn.
      */
     void UIManager::updateWorldElements()
@@ -554,7 +557,7 @@ namespace f4cf::vrui
         _worldElementsUpdateTime = now;
 
         for (WorldElement& worldElement : _worldElements) {
-            auto& [element, world, recenterDistance, hold] = worldElement;
+            auto& [element, world, recenterDistance, walkedAway, walkedAwayTold, hold] = worldElement;
             const RE::NiTransform& node = element->_attachNode->world;
             if (!element->calcVisibility()) {
                 letGoWorldElement(worldElement, "the root is hidden");
@@ -562,9 +565,15 @@ namespace f4cf::vrui
                 moveHeldWorldElement(world, *hold, deltaSeconds);
             } else if (recenterDistance > 0.0f) {
                 const float distance = distanceFromPlayer(worldElement);
-                if (distance > recenterDistance) {
+                if (distance <= recenterDistance) {
+                    walkedAwayTold = false;
+                } else if (!walkedAway) {
                     logger::info("UI Manager root element '{}' is {:.0f} from the player, put at the HMD again", element->_name, distance);
                     world = node;
+                } else if (!walkedAwayTold) {
+                    logger::info("UI Manager root element '{}' is {:.0f} from the player, which its owner is told", element->_name, distance);
+                    walkedAwayTold = true;
+                    walkedAway();
                 }
             }
             element->setBaseTransform(MatrixUtils::worldToLocalTransform(node, world));
