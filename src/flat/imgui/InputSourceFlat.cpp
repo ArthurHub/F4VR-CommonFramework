@@ -74,6 +74,12 @@ namespace f4cf::imgui::internal
         // the bar of the button hints under a menu, which has the cursor while that menu has: it is not a menu above
         constexpr std::string_view BUTTON_BAR_MENU = "ButtonBarMenu";
 
+        // the menus a panel opens over, from their entries, which keep no input from it while it is open
+        constexpr std::array<std::string_view, 2> MENUS_UNDER_PANEL{ "PauseMenu", "MainMenu" };
+
+        // the start of a framework menu's name, as another mod's input menu
+        constexpr std::string_view FRAMEWORK_MENU_PREFIX = "F4CF_";
+
         /**
          * The input menu: open while an interactive canvas is shown, so the game shows its cursor and keeps the controls
          * from the player, without pausing. Above the main menu and the pause menu, which stay under it when the panel
@@ -144,13 +150,40 @@ namespace f4cf::imgui::internal
                 if (!ours || !ours->OnStack()) {
                     return "the input menu is not open yet";
                 }
+                const auto taking = menuTakingInput();
+                return taking.empty() ? std::string() : std::format("{} takes the input", taking);
+            }
+
+            /**
+             * The menu that takes the input from the input menu, by its name: any open menu that takes input, at any depth,
+             * as a message box, DearModdingUI's menu or the stub menu of Fusion, whose overlay draws over every menu. Not
+             * the pause menu and the main menu, which a panel opens over, nor another framework mod's input menu under this
+             * one, whose panel steps aside for it. Empty with none, and while the input menu is not open.
+             */
+            std::string menuTakingInput() const
+            {
+                const auto* ui = RE::UI::GetSingleton();
+                if (!_requested || !ui) {
+                    return {};
+                }
+                const auto ours = ui->GetMenu(RE::BSFixedString(_name));
+                if (!ours || !ours->OnStack()) {
+                    return {};
+                }
                 bool oursSeen = false;
                 for (const auto& menu : ui->menuStack) {
                     if (menu.get() == ours.get()) {
                         oursSeen = true;
-                    } else if (menu && oursSeen && isInputMenuAbove(*menu)) {
-                        return std::format("{} is above the input menu", menu->menuName.c_str());
+                        continue;
                     }
+                    if (!menu || !takesInput(*menu)) {
+                        continue;
+                    }
+                    const std::string_view name = menu->menuName.c_str();
+                    if (std::ranges::find(MENUS_UNDER_PANEL, name) != MENUS_UNDER_PANEL.end() || (name.starts_with(FRAMEWORK_MENU_PREFIX) && !oursSeen)) {
+                        continue;
+                    }
+                    return std::string(name);
                 }
                 return {};
             }
@@ -187,13 +220,12 @@ namespace f4cf::imgui::internal
             }
 
             /**
-             * A menu after the input menu on the stack that takes input: as deep or deeper, and with the cursor, modal or
-             * pausing, but the game's cursor itself and the bar of the button hints.
+             * A menu that takes input: with the cursor, modal or pausing, but the game's cursor itself and the bar of the
+             * button hints.
              */
-            static bool isInputMenuAbove(const RE::IMenu& menu)
+            static bool takesInput(const RE::IMenu& menu)
             {
-                const auto depth = menu.depthPriority.get();
-                return depth >= INPUT_MENU_DEPTH && depth != RE::UI_DEPTH_PRIORITY::kCursor && std::string_view(menu.menuName.c_str()) != BUTTON_BAR_MENU &&
+                return menu.depthPriority.get() != RE::UI_DEPTH_PRIORITY::kCursor && std::string_view(menu.menuName.c_str()) != BUTTON_BAR_MENU &&
                        menu.menuFlags.any(RE::UI_MENU_FLAGS::kUsesCursor, RE::UI_MENU_FLAGS::kModal, RE::UI_MENU_FLAGS::kPausesGame);
             }
 
@@ -644,6 +676,25 @@ namespace f4cf::imgui::internal
         }
         const auto push = GameInput::get().thumbstick(true);
         return std::abs(push.x) > std::abs(push.y) ? push.x : 0.0f;
+    }
+
+    /**
+     * The menu that took the input from the canvases, by its name, as a message box, DearModdingUI's, Fusion's or another
+     * framework mod's input menu above this one. Empty while they take it, and while no interactive canvas is shown.
+     */
+    std::string InputSource::menuTakingInput() const
+    {
+        return InputMenuState::get().menuTakingInput();
+    }
+
+    /**
+     * Whether the menu, by its name, keeps the input from the canvases while it is open: any but another framework mod's
+     * input menu (an `F4CF_` name), which an input menu opened again is above, as it is at the same depth.
+     */
+    bool InputSource::menuKeepsInput(const std::string& menuName) const
+    {
+        const auto* ui = RE::UI::GetSingleton();
+        return ui && !menuName.starts_with(FRAMEWORK_MENU_PREFIX) && ui->GetMenuOpen(RE::BSFixedString(menuName));
     }
 }
 

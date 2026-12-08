@@ -1,5 +1,6 @@
 #pragma once
 
+#include <string>
 #include <vector>
 
 namespace f4cf::imgui
@@ -61,6 +62,11 @@ namespace f4cf::imgui::internal
         void drawWindow(const Canvas& canvas, const CanvasPlacement& placement, float displayX, float displayY);
         void applyTheme(const Theme& theme);
         float thumbstickSide() const;
+
+        // flat: the menu that took the input from the canvases shown, by its name, and whether one keeps it while open,
+        // above every canvas's input menu; empty and false on VR
+        std::string menuTakingInput() const;
+        bool menuKeepsInput(const std::string& menuName) const;
 
     private:
         InputSource() = default;

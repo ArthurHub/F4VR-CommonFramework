@@ -100,13 +100,14 @@ namespace f4cf::imgui
         std::function<void()> draw;
 
         // VR: the title over the wrist buttons that stand in for the minimized panel, and their presses; their words are
-        // the framework's texts f4cf.wrist.restore and f4cf.wrist.exit
+        // the framework's texts f4cf.wrist.restore and f4cf.wrist.exit. On flat, restorePressed comes as a menu that
+        // took the panel's input closes, with minimizePressed as it opened (PanelSurface).
         std::string wristTitle;
         std::function<void()> restorePressed;
         std::function<void()> exitPressed;
 
         // VR: the player walked away from the panel and PanelSettings::walkAway minimizes it, which the mod does, as its
-        // own Minimize does; Close calls exitPressed
+        // own Minimize does; Close calls exitPressed. Flat: another menu took the panel's input.
         std::function<void()> minimizePressed;
 
         // flat: the content of the badge that stands in for the minimized panel, as ImGui items, which size it
@@ -129,7 +130,8 @@ namespace f4cf::imgui
      * front of the player and left in the world, which a hold of the move binding moves and the trigger on its bottom
      * right corner resizes (PanelContent::panelResized), and the row of Restore and Exit
      * on the offhand wrist; on flat, a window on the screen the mouse moves and resizes, at a scale of the screen's
-     * height, and a badge at the screen's top right. The mod keeps its own lifecycle (when the panel opens, closes and is
+     * height, and a badge at the screen's top right, and a menu that opens over the panel and takes its input, as another
+     * mod's, minimizes it until that menu closes. The mod keeps its own lifecycle (when the panel opens, closes and is
      * minimized) and tells the surface; the game thread calls it. Its elements are named from the mod's name.
      */
     class PanelSurface
@@ -167,6 +169,7 @@ namespace f4cf::imgui
 #else
         bool placePanel(CanvasPlacement& out);
         bool placeBadge(CanvasPlacement& out);
+        void followMenuTakingInput();
 
         std::unique_ptr<Canvas> _panel;
         std::unique_ptr<Canvas> _badge;
@@ -174,6 +177,9 @@ namespace f4cf::imgui
         // the scale the panel is drawn at this frame, which the badge is drawn at too
         float _scale = 1.0f;
         bool _badgeShown = false;
+
+        // the menu that took the panel's input and minimized it, by its name, until it closes
+        std::string _minimizedFor;
 #endif
     };
 }

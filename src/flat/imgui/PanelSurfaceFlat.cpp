@@ -7,6 +7,7 @@
 #include "core/game/GameUtils.h"
 #include "core/imgui/ImGuiSettings.h"
 #include "core/imgui/ImGuiTheme.h"
+#include "core/imgui/InputSource.h"
 #include "core/imgui/controls/Controls.h"
 #include "flat/game/GameInput.h"
 #include "flat/render/ScreenSize.h"
@@ -77,6 +78,7 @@ namespace f4cf::imgui
             return placeBadge(out);
         });
         _badgeShown = false;
+        _minimizedFor.clear();
         applyLook(settings);
     }
 
@@ -88,10 +90,21 @@ namespace f4cf::imgui
         _panel.reset();
         _badge.reset();
         _badgeShown = false;
+        _minimizedFor.clear();
     }
 
+    /**
+     * Shows or hides the panel. A show while the menu that took its input keeps it (InputSource::menuKeepsInput), as
+     * DearModdingUI's or Fusion's, is refused: the panel stays hidden and the mod is told to minimize again. Under another framework
+     * mod's panel it is shown, and its input menu, opened again, takes the input from that panel.
+     */
     void PanelSurface::setPanelShown(const bool shown)
     {
+        if (shown && !_minimizedFor.empty() && internal::InputSource::get().menuKeepsInput(_minimizedFor)) {
+            logger::info("{} still takes the panel's input: kept minimized", _minimizedFor);
+            _content.minimizePressed();
+            return;
+        }
         _panel->setVisible(shown);
     }
 
@@ -137,6 +150,7 @@ namespace f4cf::imgui
      */
     bool PanelSurface::placePanel(CanvasPlacement& out)
     {
+        followMenuTakingInput();
         const auto screen = render::screenSize();
         const auto window = flatPanelWindow(screen.width, screen.height, _settings.window);
         _scale = window.scale;
@@ -155,6 +169,7 @@ namespace f4cf::imgui
      */
     bool PanelSurface::placeBadge(CanvasPlacement& out)
     {
+        followMenuTakingInput();
         if (!_badgeShown || game::isGameMenuTakingInput()) {
             return false;
         }
@@ -172,5 +187,37 @@ namespace f4cf::imgui
         out.screenScale = placement.scale;
         out.show = measured.has_value();
         return true;
+    }
+
+    /**
+     * Minimizes the shown panel as a menu opens over it and takes its input, as another mod's, and shows it again as that
+     * menu closes, through the mod's minimizePressed and restorePressed. A panel the player showed again over another
+     * framework mod's panel is left shown. Run each frame from the panel's placement and the badge's, so only for a mod that gives all three.
+     */
+    void PanelSurface::followMenuTakingInput()
+    {
+        if (!_content.minimizePressed || !_content.restorePressed || !_content.drawBadge) {
+            return;
+        }
+        if (_minimizedFor.empty()) {
+            if (_panel->isVisible()) {
+                auto menu = internal::InputSource::get().menuTakingInput();
+                if (!menu.empty()) {
+                    logger::info("{} takes the panel's input: minimized until it closes", menu);
+                    _minimizedFor = std::move(menu);
+                    _content.minimizePressed();
+                }
+            }
+            return;
+        }
+        const auto* ui = RE::UI::GetSingleton();
+        if (ui && ui->GetMenuOpen(RE::BSFixedString(_minimizedFor))) {
+            return;
+        }
+        _minimizedFor.clear();
+        if (!_panel->isVisible()) {
+            logger::info("The menu that took the panel's input closed: shown again");
+            _content.restorePressed();
+        }
     }
 }

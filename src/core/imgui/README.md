@@ -89,6 +89,14 @@ _surface.close();
   size 1 draws the layout 1:1 on a 1080-pixel-high screen (`FLAT_TEXT_REFERENCE_SCREEN_HEIGHT`), larger on a higher
   one, whatever the panel's layout in VR, and the least window is `minWidth` by `minHeight`. `keyAwaited` true stops a drag and makes the
   gamepad's B a key and not Back, while a row waits for one. Back is Esc or B.
+- **Flat, another menu over the panel:** a menu that takes the panel's input (the cursor, modal or pausing) calls
+  `minimizePressed`, and `restorePressed` once that menu closes: any such menu, at any depth, as a message box, the
+  console, DearModdingUI's menu or the stub menu of Fusion, whose overlay draws over every menu, but the pause menu and
+  the main menu, which a panel opens over. While it is open, `setPanelShown(true)` keeps the panel hidden and calls
+  `minimizePressed` again, but under another framework mod's panel: its input menu is at the same depth, so the panel
+  shown last takes the input and the other minimizes, as their draw order is fixed and would leave the panel with the
+  input under the other. Only for a mod that gives both and `drawBadge`, as the
+  badge's placement is what watches the menu while the panel is hidden. The log names the menu.
 - **Its elements** are named from the mod's name (`<Mod>_Panel`, `<Mod>_RestoreButton`, ...). The wrist icons are the
   template's `f4cf\vrui\restore.DDS` and `exit.DDS`.
 

@@ -36,6 +36,12 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   the ids such a key is built from no keys ([mod tests](mod-tests.md#a-mods-texts)). `common::readTextsFile` reads a translation file's texts in its order.
 - **A plural's text**: `common::pluralText(key, count, args...)` shows `<key>.one` for 1 and `<key>.other` for any other
   count ([common README](../src/core/common/README.md#a-mods-texts)).
+- **A flat panel steps aside for another menu**: a menu that opens over a `PanelSurface` and takes its input, as
+  another mod's menu (DearModdingUI's, Fusion's), a message box or the console, minimizes the panel through the mod's `minimizePressed`, and its
+  `restorePressed` shows it again as that menu closes ([imgui README](../src/core/imgui/README.md#a-mods-panel)). A
+  mod that gives both and `drawBadge` gets it with no code. Of two framework mods' panels, the one opened last has the
+  input and the other is minimized, so the one with the input is never drawn under the other; both mods need this
+  version.
 - **Making a mod translatable**: [the steps](translations.md), from the English file to the translators' page. It is
   optional, and the template has none.
 - **A line break in a mod's texts**: `\n` in a text of a translation file is a line break, as `common::Strings` reads

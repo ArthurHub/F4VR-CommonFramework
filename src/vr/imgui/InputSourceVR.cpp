@@ -148,4 +148,17 @@ namespace f4cf::imgui::internal
         const auto push = input::controllers().getThumbstickValue(state.primaryHand ? input::Hand::Primary : input::Hand::Offhand);
         return std::abs(push.x) > std::abs(push.y) ? push.x : 0.0f;
     }
+
+    /**
+     * None: a game menu in VR leaves the panels in the world, where they are under it.
+     */
+    std::string InputSource::menuTakingInput() const
+    {
+        return {};
+    }
+
+    bool InputSource::menuKeepsInput(const std::string&) const
+    {
+        return false;
+    }
 }
