@@ -10,6 +10,7 @@
 #include "core/game/PlayerNodes.h"
 #include "core/input/InputBindingParser.h"
 #include "core/perf/Perf.h"
+#include "vr/game/VRPlayerNodes.h"
 #include "vr/input/VRControllersSuppressor.h"
 
 using namespace common;
@@ -36,6 +37,21 @@ namespace
     const RE::NiTransform& wandWorld(const bool primaryHand)
     {
         return (primaryHand ? vrui::UIUtils::getPrimaryWandAttachNode() : vrui::UIUtils::getOffhandWandAttachNode())->world;
+    }
+
+    /**
+     * Where the HMD is now, for a root that stays in the world, attached to the HMD's info node: the node's place
+     * and scale, turned as UprightHmdNode is, level where the head looks.
+     * The info node hangs off UprightHmdLagNode, which trails the head's turns while the HUD shows a message (the
+     * fHmdRotationLag*:VRUI settings), so the node's own rotation can face up to 45 degrees away from the head.
+     */
+    RE::NiTransform hmdPlace(const RE::NiNode& attachNode)
+    {
+        RE::NiTransform place = attachNode.world;
+        if (const auto* upright = game::getVRPlayerNodes()->uprightHmdNode) {
+            place.rotate = upright->world.rotate;
+        }
+        return place;
     }
 
     /**
@@ -284,7 +300,7 @@ namespace f4cf::vrui
     /**
      * Attach the UI where the HMD is now and leave it there: it stays in the world while the player walks and turns.
      * The root's own position and rotation apply from that place as they do on the HMD's node: level, and from
-     * the way the head faced.
+     * the way the head faced, not the way the HUD's lagging node faces (see hmdPlace).
      * The root is attached to the HMD's node, and every frame it gets the base transform that moves it from the
      * node back to where the node was.
      * @param recenterDistance when the player walks further than this from the UI, it is put where the HMD is
@@ -295,7 +311,7 @@ namespace f4cf::vrui
     void UIManager::attachPresetToWorldAtHMD(const std::shared_ptr<UIElement>& element, const float recenterDistance, std::function<void()> walkedAway)
     {
         attachElement(element, UIUtils::getHMDAttachNode());
-        _worldElements.push_back({ .element = element, .world = element->_attachNode->world, .recenterDistance = recenterDistance, .walkedAway = std::move(walkedAway) });
+        _worldElements.push_back({ .element = element, .world = hmdPlace(*element->_attachNode), .recenterDistance = recenterDistance, .walkedAway = std::move(walkedAway) });
     }
 
     /**
@@ -310,10 +326,10 @@ namespace f4cf::vrui
         }
         // a hand that holds it lets go, or it would bring the root back
         letGoWorldElement(*found, "the root is put at the HMD again");
-        found->world = element->_attachNode->world;
+        found->world = hmdPlace(*element->_attachNode);
         // set here too: a press handler runs after this frame's bases were given, and the root would be drawn
         // at its old place for a frame
-        element->setBaseTransform(NO_BASE_TRANSFORM);
+        element->setBaseTransform(MatrixUtils::worldToLocalTransform(element->_attachNode->world, found->world));
     }
 
     /**
@@ -569,7 +585,7 @@ namespace f4cf::vrui
                     walkedAwayTold = false;
                 } else if (!walkedAway) {
                     logger::info("UI Manager root element '{}' is {:.0f} from the player, put at the HMD again", element->_name, distance);
-                    world = node;
+                    world = hmdPlace(*element->_attachNode);
                 } else if (!walkedAwayTold) {
                     logger::info("UI Manager root element '{}' is {:.0f} from the player, which its owner is told", element->_name, distance);
                     walkedAwayTold = true;

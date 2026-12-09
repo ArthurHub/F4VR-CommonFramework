@@ -104,8 +104,8 @@ namespace f4cf::vrui
         {
             std::shared_ptr<UIElement> element;
 
-            // the root's place in the world: the world transform its attach node had when the root was put there,
-            // and from then on where a hand moved it
+            // the root's place in the world: where the HMD was when the root was put there (its attach node's place
+            // and scale, turned as the head faced), and from then on where a hand moved it
             RE::NiTransform world;
 
             // the root is put where the HMD is again when the player is further than this from it. 0 for never.
