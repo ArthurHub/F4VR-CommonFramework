@@ -334,6 +334,9 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 - FO4-CommonLib: a perk rank's text (`TESDescription::GetDescription`) tested on VR.
 - FO4-CommonLib: map markers on VR: `MapMarkerData`'s flags (visible, fast travel, hidden), original flags and type, `TESObjectREFR::GetMapMarkerData`, the cell's reference lock (`TESObjectCELL::CellRefLockEnter`, `CellRefLockLeave`) and the map's notice of a change (`TravelMarkerStateChange::NotifyOfChange`); the console's coc (`PlayerCharacter::CenterOnCell`) and `AIProcess::GetOccupiedFurniture`, tested on VR.
 - FO4-CommonLib: placing a form, as the console's placeatme, at a position and angle (`ScriptUtil::PlaceAtMeFunctionBase`), an actor's faction rank (`Actor::SetFactionRank`, `GetFactionRank`; a Unique actor's is its base record's), `Actor::GetHostileToActor` and `TESObjectREFR::SetWantsDelete`, tested on VR.
+- FO4-CommonLib: `BSInputEventQueue` queues key, mouse, cursor, character and thumbstick events that every input
+  receiver picks up on its next pass, on every runtime; `MessageBoxMenu::GetCurrentMessage` reads the shown message on
+  every runtime, where the plain member is right on 1.10.x alone.
 - **A list's details, leads and rule**: `ListExtras` has a muted `details` text at each option's right (a count),
   `leads` in the room of its mark (a load-order index, shown on the chosen option in place of the check), and
   `ruleAfter`, a rule that sets the options up to it apart; `drawDropdown` takes a `detail` at its right, before the
