@@ -7,7 +7,7 @@ and tooling tweaks are left to the git history.
 Versions follow `set(VERSION ...)` in the root [`CMakeLists.txt`](../CMakeLists.txt). While the
 major version is `0`, a minor bump may break the API; the **Upgrading** notes say what to change.
 
-## 0.8.0 — unreleased
+## 0.8.0 — 2026-12-10
 
 - **Shaders compiled at build time**: the overlay's, the scene depth copy's and the ImGui canvases' shaders are
   `.hlsl` files, compiled by the Windows SDK's `fxc` as the framework builds and embedded as their bytecode, where
@@ -469,7 +469,7 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   code reads and drives ([creating a new mod](creating-a-new-mod.md)). **Upgrading:** optional; a mod without a config
   spec copies the template's and makes it its own.
 
-## 0.6.1 — unreleased
+## 0.6.1 — 2026-11-26, released with 0.7.0
 
 - **The small controls of an ImGui panel**: `imgui::controls` draws a panel's text, marks and frames in one look, so
   a panel is built from them rather than drawn by hand. It has one line of text cut with an ellipsis, underlined
@@ -616,7 +616,7 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   from `mod-template/` for the six new `<side>-thumbstick-{move,updown,rightleft}.dds` icons; a mod that
   switches over `vrcf::Direction` has three more values, which the getters of a pushed direction never return.
 
-## 0.5.0 — unreleased
+## 0.5.0 — 2026-10-29
 
 - **A binding of any hand**: a binding's `hand` can be `any`, which fires on whichever controller works
   it. `VRControllers.check(binding, hand)` asks whether a binding fires on one hand, for an input of the
