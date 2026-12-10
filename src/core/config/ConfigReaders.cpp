@@ -8,6 +8,7 @@
 #include "core/game/ActivationSphereConfig.h"
 #include "core/input/HapticPatterns.h"
 #include "core/input/InputBindingParser.h"
+#include "core/input/KeyCombo.h"
 #include "core/render/PrimitiveDraw.h"
 
 namespace
@@ -288,6 +289,30 @@ namespace f4cf::config
         const auto parsed = input::parseInputBindingTable(*node);
         if (!parsed) {
             logger::warn("Config: input binding '{}.{}' = {} is not valid: {}. Using default.", section, key, common::TomlEditor::Value(*node).text(), parsed.error());
+            return defaultValue;
+        }
+        return *parsed;
+    }
+
+    /**
+     * Read a key a mod reads on flat, as Mods Config's `keyBinding` row writes it: a text, "Ctrl+45" (input::parseKeyCombo),
+     * or a key's code alone, of an int row. "", "0" and 0 are no key. The default for a key that is missing or no key
+     * binding, the second with a warning.
+     */
+    input::KeyCombo ConfigReaders::getKeyComboValue(const toml::table& config, const char* section, const char* key, const input::KeyCombo& defaultValue)
+    {
+        const auto* node = nodeOf(config, { section, key });
+        if (!node) {
+            return defaultValue;
+        }
+        if (const auto* code = node->as_integer()) {
+            const auto value = code->get();
+            return value > 0 && value <= UINT32_MAX ? input::KeyCombo{ .modifiers = 0, .held = {}, .key = static_cast<std::uint32_t>(value) } : input::KeyCombo{};
+        }
+        const auto* text = node->as_string();
+        const auto parsed = text ? input::parseKeyCombo(text->get()) : std::unexpected(std::string("it is not a text or a code"));
+        if (!parsed) {
+            logger::warn("Config: key binding '{}.{}' = {} is not valid: {}. Using default.", section, key, common::TomlEditor::Value(*node).text(), parsed.error());
             return defaultValue;
         }
         return *parsed;

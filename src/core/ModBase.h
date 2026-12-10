@@ -29,7 +29,7 @@ namespace f4cf
 
     /**
      * The plugin's version data, which F4SE for 1.10.980 and later loads a plugin by, in place of F4SEPlugin_Query: its
-     * name and version, through the Address Library with CommonLibF4VR's struct layouts, on 1.10.984 and 1.11.x. F4SE
+     * name and version, through the Address Library with FO4-CommonLib's struct layouts, on 1.10.984 and 1.11.x. F4SE
      * for 1.10.984 reads the 1.10.980 flags and F4SE for 1.11.x the 1.11.137 ones, so both are set, and any 1.11.x
      * build loads it, with the IDs of builds other than 1.11.240 unchecked. F4SE reads it from the DLL mapped as data,
      * so no code has run yet: the mod exports it constant-initialized, beside F4SEPlugin_Query and F4SEPlugin_Load, as
@@ -86,10 +86,6 @@ namespace f4cf
             // setting game loop late means that this mod will be the first to have its onFrameUpdate called
             // important for mods like FRIK that update the player skeleton
             bool setupMainGameLoopLate = false;
-            // VR: build the overlay rendering (font atlas, D3D pipeline, Submit hook) before the game leaves
-            // the main menu, rather than on the first draw, which otherwise stalls its frame for ~0.1s;
-            // for mods that draw panels, activation-sphere icons or other f4cf::render overlays. Nothing on flat yet
-            bool preloadRendering = false;
             // register this mod's devbench tool, named after the mod, when devbench is installed (see devbench/README.md);
             // costs two relaxed atomic loads per frame while devbench isn't installed; once it is, the tool is armed and
             // records perf and a state snapshot every frame
@@ -122,7 +118,7 @@ namespace f4cf
 
     private:
         void logPluginGameStart() const;
-        static void onF4SEMessage(F4SE::MessagingInterface::Message* msg);
+        static void onF4SEMessageListener(F4SE::MessagingInterface::Message* msg);
         static void connectToModsConfigFO4(const std::string& name, std::uint32_t minVersion);
         void setupModsConfigClient();
         void onGameLoadedInner();
@@ -170,6 +166,9 @@ namespace f4cf
 
         // Runs on every game frame, main logic goes here.
         virtual void onFrameUpdate() = 0;
+
+        // Every F4SE message, after the framework's own handling of it (the lifecycle hooks above). Does nothing unless overridden.
+        virtual void onF4SEMessage(const F4SE::MessagingInterface::Message& msg);
 
         // Dump game data if requested in the "aDumpDataOnce" names of the config.
         virtual void checkDebugDump() const;

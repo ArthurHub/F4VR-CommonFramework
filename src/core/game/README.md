@@ -4,7 +4,7 @@ Namespace: `f4cf::game`
 
 The framework's game-facing conveniences: player, weapon and menu state, the VR player nodes, Scaleform,
 activation spheres and player turning. The engine facts they stand on, the game's functions, settings, scene
-graph helpers and every address, are in [CommonLibF4VR](../../../external/CommonLibF4VR/README.md#what-works-on-vr)
+graph helpers and every address, are in [FO4-CommonLib](../../../external/FO4-CommonLib/README.md#what-works-on-vr)
 ([where each old name went](../../../docs/tech/f4vr-to-commonlib-migration.md)). Each header's doc comments are the
 detail; this page is the map and the traps.
 
@@ -17,7 +17,7 @@ names each one's runtime.
 
 | File | What it has |
 |------|-------------|
-| [`GameUtils.h`](GameUtils.h) | The workhorse. Load a `.nif` as a UI node (`getClonedNiNodeForNifFile`). Player and weapon: `isWeaponDrawn`, `isInPowerArmor`, `getEquippedWeaponName`, `isMovementSafe`... Other actors: `startCombat`, by one of three engine entry points. Settings: `getIniSetting`. UI: `showNotification`, `showMessagebox`, `isGameMenuTakingInput`. Papyrus: `callPapyrusGlobalFunction` ([Papyrus](#papyrus)). |
+| [`GameUtils.h`](GameUtils.h) | The workhorse. Load a `.nif` as a UI node (`getClonedNiNodeForNifFile`). Player and weapon: `isWeaponDrawn`, `isInPowerArmor`, `getEquippedWeaponName`, `isMovementSafe`... Other actors: `startCombat`, by one of three engine entry points. Settings: `getIniSetting`. UI: `showNotification`, `showMessagebox`, `isGameMenuTakingInput`. Papyrus: `callPapyrusGlobalFunction`, `callPapyrusMethod` ([Papyrus](#papyrus)). |
 | [`EquippedWeaponHandler.h`](../../vr/game/EquippedWeaponHandler.h) | Detects a change of the equipped weapon or of power armor: `detectChange()` each frame, then read `weaponName()`, `weaponNameExtended()` (a "Rifle" suffix for a weapon that is both), `isMelee()`... Also the throwable, which exists only mid-throw (`detectThrowableChange()`). Detection only: the caller decides what a change does. |
 | [`PlayerNodes.h`](PlayerNodes.h) | The player and its nodes on both runtimes: `isPlayerLoaded()`, `getPlayer()`, `getRootNode()`, `getFirstPersonSkeleton()`, `getWeaponNode()`... Those that read the player's 3D without a check are for while `isPlayerLoaded()`. |
 | [`VRPlayerNodes.h`](../../vr/game/VRPlayerNodes.h) | VR only. `getVRPlayerNodes()`, CommonLibF4's `RE::VRPlayerNodes` (wands, HMD, Pip-Boy, scope...), and accessors such as `getPrimaryWandNode()`. |
@@ -32,9 +32,10 @@ names each one's runtime.
 | [`CoSave.h`](CoSave.h) | The mod's records in F4SE's co-save, which `ModBase` hands to `onCoSaveWrite` and `onCoSaveRead`: `CoSaveWriter` (`write`, `writeText`, `writeValue`), `CoSaveReader` (`next`, `resolveFormID`), `coSaveTag` ([Co-save](#co-save)). |
 | [`Console.h`](Console.h) | The game console: `startCapture()` copies every line it prints from then on, and the lines waiting in its buffer, into `lines()` (`ConsoleLines`: numbered in order, the last 4000, `since(n)` for those after a number); `executeCommand(command)` gives a command to the game as typed, which runs it on a later frame ([Console](#console)). |
 | [`GameMenusHandler.h`](GameMenusHandler.h) | Menu open and close events, and `isVatsActive`, `isInScopeMenu`, `isFavoritesMenuOpen`. |
-| [`GameInput.h`](../../flat/game/GameInput.h) | Flat only. `GameInput::get().wasPressed(code)`: a key, mouse or gamepad button pressed in the game's input queue since the frame before, by F4SE's code (a key's virtual-key code, the mouse from 256, the wheel 264 and 265, a gamepad button from 266 to 281 in F4SE's order), read before anything stops it, so a mod's key is seen while an ImGui canvas takes the input. `pressedKeys()`: each press of the frame with the Shift, Ctrl and Alt held as it went down (`MODIFIER_SHIFT` 1, `MODIFIER_CONTROL` 2, `MODIFIER_ALT` 4, MCM's bits), for a key the player binds. `isHeld(code)` is whether a key or button is down now, for a chord of a gamepad's buttons. A stick's push is not a button: `thumbstick(left)` is where the left or right stick is pushed now. |
+| [`GameInput.h`](../../flat/game/GameInput.h) | Flat only. `GameInput::get().wasPressed(code)`: a key, mouse or gamepad button pressed in the game's input queue since the frame before, by F4SE's code (a key's virtual-key code, the mouse from 256, the wheel 264 and 265, a gamepad button from 266 to 281 in F4SE's order), read before anything stops it, so a mod's key is seen while an ImGui canvas takes the input. `pressedKeys()`: each press of the frame with the Shift, Ctrl and Alt held as it went down (`MODIFIER_SHIFT` 1, `MODIFIER_CONTROL` 2, `MODIFIER_ALT` 4, MCM's bits), for a key the player binds. `isHeld(code)` is whether a key or button is down now, for a chord of a gamepad's buttons. `wasPressed(combo)` is an `input::KeyCombo` pressed, its key with exactly its modifiers and its held codes held: a key a mod reads from its config with `getKeyComboValue`, `"Ctrl+45"`. A stick's push is not a button: `thumbstick(left)` is where the left or right stick is pushed now. |
 | [`HiddenMenu.h`](../../flat/game/HiddenMenu.h) | Flat only. A menu of the framework's own with the game's `CursorMenu.swf` loaded and never shown, taking no button event: the base of the draw host's menu and the ImGui input menu. A subclass can load another menu's movie by its name with the game's `LoadMovie` instead, so F4SE's plugins' Scaleform callbacks run on it, as MCM adds `root.mcm` to a hidden `MainMenu.swf`. |
-| [`PauseMenuEntry.h`](../../flat/game/PauseMenuEntry.h) | Flat only. The mod's entry in the pause menu's Settings, after the game's categories: `PauseMenuEntry::get().add(text, onPress)` once the UI is there (`onGameLoaded`), and a press calls `onPress` on the game thread at the start of the next frame. It is put in while missing and never moved, beside MCM's, DearModdingUI's and other framework mods' entries; its `index` is from the mod's name. |
+| [`PauseMenuEntry.h`](PauseMenuEntry.h) | The mod's entry in the pause menu's Settings, after the game's categories: `PauseMenuEntry::get().add(text, onPress)` once the UI is there (`onGameLoaded`), and a press calls `onPress` on the game thread at the start of the next frame. It is put in while missing and never moved, beside MCM's, DearModdingUI's and other framework mods' entries; its `index` is from the mod's name. |
+| [`GameTranslations.h`](GameTranslations.h) | `loadGameTranslations()`: a copy of the game's translation table as a [`common::Translations`](../common/Translations.h), the game's texts and every enabled plugin's translation file in the game's language, which its menus translate a `$` token with. Taken in the first `onFrameUpdate` after `onGameLoaded`, not in it: a mod without a plugin can add its own translation file on F4SE's kGameLoaded, which reaches the plugins in their load order. `gameLanguage()`: the game's `sLanguage` in lower case, for a mod's [`common::Texts`](../common/README.md#a-mods-texts). |
 | [`ScaleformUtils.h`](ScaleformUtils.h) | GFx menus and the HUD: read values, show and hide, drive list menus, dispatch events, add a native function as an AS3 event listener (`addScaleformEventListener`), and find an entry of a list by its `index` and splice one in (`findScaleformListEntry`, `spliceScaleformListEntry`), as a row added to the pause menu. |
 | [`ThumbstickControls.h`](../../vr/game/ThumbstickControls.h) | Turns the player's thumbstick movement off and on, through the controls' deadzone settings. |
 | [`WandMovement.h`](../../vr/game/WandMovement.h) | Controller-direction movement with the offhand controller held reversed: `alignTo(key, worldForward)` each frame inverts the offhand stick the game reads while the controller points more than 90° away from that forward. A call lasts through the next frame, so stopping the calls ends it. |
@@ -47,9 +48,10 @@ names each one's runtime.
   `UpdateTransformFromParent`, or the engine keeps the old world transforms: "the node moved, but nothing changed".
 - **`startCombat` on an actor already fighting the target does nothing**, which is not a failure.
 - **`isGameMenuTakingInput`** is true for a menu that pauses, uses the cursor, or is modal, which the VR
-  UI stands down for. Workshop build mode sets none of those: pass `true` to count it too.
+  UI stands down for. Workshop build mode sets none of those: pass `true` to count it too. The framework's own menus
+  (`F4CF_` names) never count, so flat's input menu, open with the cursor while a mod's panel is, is no game menu.
 - **The framework has no addresses of its own.** A game function, setting or hook site it needs goes in
-  CommonLibF4VR, with a `// VR:` marker its address check reads.
+  FO4-CommonLib, with a `// VR:` marker its address check reads.
 
 ## Quick reference
 
@@ -57,7 +59,7 @@ names each one's runtime.
 #include "core/game/GameUtils.h"
 using namespace f4cf::game;
 
-// Find a node by name under the player root, then hide it (CommonLibF4VR's scene graph helpers):
+// Find a node by name under the player root, then hide it (FO4-CommonLib's scene graph helpers):
 if (auto* n = RE::NiNodeUtils::FindNode(playerRoot, "PrimaryWandLaserPointer")) {
     RE::NiNodeUtils::SetVisible(n, /*visible*/ false);
     RE::NiNodeUtils::UpdateTransformFromParent(n);
@@ -188,7 +190,7 @@ for (const auto& line : game::console::lines().since(after)) { ... }  // a frame
 
 ## Papyrus
 
-Papyrus goes through CommonLibF4VR's VM, `RE::GameVM::GetSingleton()->GetVM()`, both ways. A mod on
+Papyrus goes through FO4-CommonLib's VM, `RE::GameVM::GetSingleton()->GetVM()`, both ways. A mod on
 the F4SE VR SDK's `F4SEVR` Papyrus calls ports them with the
 [migration table](../../../docs/tech/f4sevr-to-commonlib-migration.md#papyrus).
 
@@ -212,6 +214,9 @@ declaration:
 ```cpp
 // a global function
 callPapyrusGlobalFunction("Game", "TurnPlayerRadioOn", true);
+
+// a method on a form, its script object of its own type: the player as an Actor, which has ObjectReference's methods
+callPapyrusMethod(static_cast<RE::Actor*>(player), "AttachModToInventoryItem", weapon, mod);
 
 // a function on a script object, by the handle and name a native got from it
 // (obj->GetHandle(), obj->GetTypeInfo()->GetName())

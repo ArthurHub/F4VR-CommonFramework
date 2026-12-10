@@ -47,7 +47,7 @@ namespace f4cf::input
      *
      * Threading: the hook runs on the OpenVR polling thread. Only the per-hand mask is atomic (read
      * lock-free by the hook); all owner bookkeeping lives in a plain map, so suppress/release/reset
-     * MUST be called from the main thread. Never call F4SE / CommonLibF4VR from the hook.
+     * MUST be called from the main thread. Never call F4SE / FO4-CommonLib from the hook.
      */
     class VRControllersSuppressor
     {

@@ -7,18 +7,158 @@ and tooling tweaks are left to the git history.
 Versions follow `set(VERSION ...)` in the root [`CMakeLists.txt`](../CMakeLists.txt). While the
 major version is `0`, a minor bump may break the API; the **Upgrading** notes say what to change.
 
-## 0.8.0 — unreleased
+## 0.8.0 — 2026-12-10
 
+- **Shaders compiled at build time**: the overlay's, the scene depth copy's and the ImGui canvases' shaders are
+  `.hlsl` files, compiled by the Windows SDK's `fxc` as the framework builds and embedded as their bytecode, where
+  `D3DCompile` compiled them from source in the game. The overlay's pipeline is built in under a millisecond, where it
+  took about 9 ms, and a mod without the ImGui layer no longer loads `d3dcompiler_47.dll`, which only ImGui's own DX11
+  backend still uses ([render README](../src/core/render/README.md#zero-cost-until-used-never-removed)). The build
+  needs the Windows SDK's `fxc`, which Visual Studio's C++ workload installs. **Upgrading:**
+  `ModBase::Settings::preloadRendering`, which built the pipeline ahead at game loaded, is gone, as the first draw now
+  builds it with no stall: drop it from the mod's settings (`tools/upgrade_to_0_8.py` does).
+- **A mod's data copied into the game on each build**: `f4cf_copy_to_game(<target> DATA_DIRS <folder>...)`
+  ([`cmake/copy-to-game.cmake`](../cmake/copy-to-game.cmake)) copies the DLL and its `.pdb` after they link, as the
+  template's copy did, and the data folders' changed files on every build, even when the DLL is up to date, so an
+  edited config spec or translation reaches the game with any build. It reads the same `POST_BUILD_COPY_PLUGIN`,
+  `COPY_PLUGIN_BASE_PATH` and `COPY_PLUGIN_CONFIGURATIONS`. **Upgrading:** replace the `# >>> Post build command to
+  copy plugins` block of the mod's `CMakeLists.txt` with the template's `f4cf_copy_to_game` call.
+- **A mod's texts on disk, one set for both games**: `data/strings/<Name>_<language>.txt`, written into the game as
+  `<target>_<language>.txt` by `f4cf_copy_to_game(... STRINGS <English file>)` and `f4cf_write_strings` for a release.
+  The DLL no longer embeds the mod's English ([common README](../src/core/common/README.md#a-mods-texts)).
+  **Upgrading:** `Texts::load(name, language)` drops the English argument, and the `.rc` its `IDR_STRINGS`; move the
+  translations to `data/strings/`; replace `f4cf_write_strings_template` with `f4cf_write_strings`.
+- **A mod's texts checked by its unit tests**: `F4CF::test_texts` (`tests/support/TextsChecks.h`) has
+  `translationProblems`, each translation beside a mod's English against it and the framework's (every key and no
+  other, a text for each, the `{}` values and HTML tags kept; UTF-8 or UTF-16, read as the game reads it), and
+  `codeKeyProblems`, the keys the mod's code and config specs show against its English, both ways, a key built at run
+  time shown by the literal it starts from (`"action." + id`, `std::format("world.month.{}", n)`, `key + ".help"`) and
+  the ids such a key is built from no keys ([mod tests](mod-tests.md#a-mods-texts)). `common::readTextsFile` reads a translation file's texts in its order.
+- **A plural's text**: `common::pluralText(key, count, args...)` shows `<key>.one` for 1 and `<key>.other` for any other
+  count ([common README](../src/core/common/README.md#a-mods-texts)).
+- **A flat panel steps aside for another menu**: a menu that opens over a `PanelSurface` and takes its input, as
+  another mod's menu (DearModdingUI's, Fusion's), a message box or the console, minimizes the panel through the mod's `minimizePressed`, and its
+  `restorePressed` shows it again as that menu closes ([imgui README](../src/core/imgui/README.md#a-mods-panel)). A
+  mod that gives both and `drawBadge` gets it with no code. Of two framework mods' panels, the one opened last has the
+  input and the other is minimized, so the one with the input is never drawn under the other; both mods need this
+  version.
+- **Making a mod translatable**: [the steps](translations.md), from the English file to the translators' page. It is
+  optional, and the template has none.
+- **A line break in a mod's texts**: `\n` in a text of a translation file is a line break, as `common::Strings` reads
+  it for the mod's `common::Texts` and for Mods Config FO4 VR's tokens of a config spec; any other backslash is kept
+  ([common README](../src/core/common/README.md#a-mods-texts)). **Upgrading:** a text with a literal `\n`, as a path,
+  now breaks the line there.
+- **Key bindings on flat**: `input::KeyCombo` (`core/input/KeyCombo.h`, plain std) is a key with its Shift, Ctrl and Alt
+  and the codes held before it, as Mods Config's `keyBinding` row writes it, `"Ctrl+45"`: `parseKeyCombo` reads the text
+  and `keyComboText` writes it, `keyComboName` names it as the menu does (`Ctrl-Insert`), `keyName` one key and
+  `keysHeldName` the keys held so far while a key binding waits for its key (`Ctrl-...`), the config reader `getKeyComboValue` reads a key of the
+  file, and `game::GameInput::wasPressed(combo)` is whether it was pressed this frame
+  ([config README](../src/core/config/README.md#reading-values)).
+- **Overlay text in any script**: the VR overlay's text, the VR UI's and debug draw's, draws any character
+  its font has, Cyrillic, Polish or Greek as well as Latin-1: a glyph's distance field is drawn on a worker
+  thread the first time text needs it, into a 2048x2048 atlas, and shows a frame or two later. Nothing is
+  built ahead: `render::preloadTextFont` is gone
+  ([render README](../src/core/render/README.md#text)).
+- **Chinese, Japanese and Korean text**: both the overlay text and the ImGui canvases draw a CJK character the mod's
+  font lacks from Windows' own fonts, Yu Gothic, Microsoft YaHei, Microsoft JhengHei and Malgun Gothic, ordered by the
+  language of the mod's texts so its Han shapes win, scaled to the font's em; the canvas's bold face takes their bold
+  files. Nothing loads for text with no CJK: the first CJK character maps them on Windows' thread pool and is a one-em
+  blank until then, and a CJK language loads them as a renderer starts. A layout kept across frames is redone when
+  `render::textFontVersion()` changes. A mod's own font files are mapped, not read whole
+  ([render README](../src/core/render/README.md#text), [imgui README](../src/core/imgui/README.md#font)).
+- **Typing CJK on a physical keyboard**: a Windows IME's text reaches an ImGui text field in UTF-16, read from the IME as
+  its composition ends, as the game's message loop would cut it to the system's code page; on flat the IME's windows
+  are put at the field. Untested in the game ([imgui README](../src/core/imgui/README.md#text-fields-and-the-keyboard)).
+- **Wrapped text breaks CJK**: `common::nextLineBreak` (`core/common/LineBreaks.h`, plain std) breaks after spaces and
+  between Chinese and Japanese characters, with kinsoku keeping `。` or `」` off a line's start; Korean breaks at its
+  spaces. The controls' wrap, which now keeps a text's line breaks, and `vrui::UITextPanel` follow it, and
+  `controls::paragraph(text)` is ImGui's `TextWrapped` by it ([controls README](../src/core/imgui/controls/README.md)).
+  **Upgrading:** text wrapped with ImGui's `PushTextWrapPos` breaks no CJK: draw it with `controls::paragraph`.
+- **The wrist buttons' words by key**: in VR, the words under the Restore and Exit buttons of a minimized panel are
+  the framework's texts `f4cf.wrist.restore` and `f4cf.wrist.exit`, looked up as the buttons show, so they follow the
+  menu's language ([common README](../src/core/common/README.md#a-mods-texts)). **Upgrading:** `PanelContent` loses
+  `restoreText` and `exitText`; a mod rewords them by giving the keys in its own texts.
+- **What a panel does as the player walks away**: in VR, `PanelSettings::walkAway` picks what a panel the player walks
+  further than `fRecenterDistance` from does: `Recenter`, the default, as before, or `Minimize` or `Close`, which call
+  the mod's new `PanelContent::minimizePressed` or its `exitPressed`. `vrui::UIManager::attachPresetToWorldAtHMD`
+  takes a callback for any world UI that does something else than recenter
+  ([imgui README](../src/core/imgui/README.md#a-mods-panel)).
+- **A flat panel's text apart from VR's layout**: on flat, the text size 1 draws the layout 1:1 on a 1080-pixel-high
+  screen (`FLAT_TEXT_REFERENCE_SCREEN_HEIGHT`), whatever the panel's layout (`fPanelWidth`, `fPanelHeight`, VR's
+  alone now), so a VR layout in a file both games share leaves flat as it is. `flatPanelScale` and `flatPanelWindow`
+  lose their layout height, and the default window is 0.75 of the screen's height, up from 0.667
+  ([imgui README](../src/core/imgui/README.md#a-mods-panel)). **Upgrading:** a panel whose layout was not 15 units
+  high draws its flat text at another size: a layout of 16, as Mods Config FO4's, draws it a fifteenth larger; its
+  `fTextSize` default sets it back. A mod with no `fScreenHeight` of its own gets the taller window.
+- **A mod's texts in the menu's language**: where Mods Config FO4 VR of API version 3 is installed, a mod's
+  `common::Texts` load in the language of its menu, which the player can pick there, and load again as it changes. The
+  client header is version 3: `ModsConfigFO4Client::language()` and the `LanguageChanged` menu event
+  ([modsconfig README](../src/core/modsconfig/README.md#one-client-per-mod)).
+- **A regional language reads its language's file**: a language with no `<name>_<language>.txt` of its own, as the
+  game's `esmx`, reads the file of its first two letters, `es`, so one Spanish file serves both
+  ([common README](../src/core/common/README.md#a-mods-texts)).
+
+- **The framework's own texts by key**: a switcher's Off and On, where a mod gives none, and the words of the VR
+  keyboard's Space, Clear and Done are `f4cf.` keys of `data/strings/f4cf_en.txt`, so a mod's translation file
+  translates them too. A word too wide for its key is drawn smaller. Shift, Caps, Backspace and Enter are drawn as the
+  symbols keyboards print in every language, as Left and Right are. `drawSwitcher` and `labelledSwitcher` take null labels by default for those texts
+  ([common README](../src/core/common/README.md#a-mods-texts)).
+
+- **Folded names compared, a query's text kept**: `controls::FoldedName` has `==` and `<=>` over its folded text, so a
+  list finds the names a search can't tell apart and sorts as it folds; `SearchQuery::text()` is the text as typed, for
+  a page that hands the search on to an action ([controls README](../src/core/imgui/controls/README.md#matching-the-query)).
+- **An action's main button disabled alone**: with `ActionAmount::mainDisabled`, a `labelledAction`'s main button is
+  dimmed and pressed by nothing, a press on the row included, while its label, second button and slot stay enabled, as
+  Attach on the mod attached now beside its Add loose ([controls README](../src/core/imgui/controls/README.md#controls-with-their-label)).
+- **An action's detail**: `ActionAmount::detail` is a short text a `labelledAction` draws muted in the detail size
+  before its buttons, the label cut before it so it always shows, as when a save was made ("6 Dec 09:41") beside its
+  Load ([controls README](../src/core/imgui/controls/README.md#controls-with-their-label)).
+- **A Papyrus method on a form**: `game::callPapyrusMethod(form, function, args...)` queues a call to a method on the
+  form's script object, of the form's own type and bound first if it has none, as the player's
+  `ObjectReference.AttachModToInventoryItem` ([game README](../src/core/game/README.md#papyrus)).
 - **License: GPL-3.0-or-later with the Modding Exception and the GPL-3.0 Linking Exception** ([`EXCEPTIONS.md`](../EXCEPTIONS.md)),
   for the framework and `mod-template/`. The exceptions let a GPL mod link with Fallout 4 and Fallout 4 VR, F4SE and F4SEVR, and Windows; they
   don't cover mod code, so a mod that links the framework stays GPL-compatible and releases its source with its
-  binaries ([License](../README.md#license)). **CommonLibF4VR 2.0.0** is relicensed from MIT to the same terms.
+  binaries ([License](../README.md#license)). **FO4-CommonLib 2.0.0** is relicensed from MIT to the same terms.
   Every mod binary carries both license notices with their versions, and writes them to the debugger output
   (DebugView) when the mod loads. **Upgrading:** copy `mod-template/EXCEPTIONS.md` beside the mod's `LICENSE`,
   and its README's License section into the mod's README.
+- **A mod's texts, translated**: `common::Texts::get().load(name, english, language)` reads a mod's texts by key from
+  its embedded English and from `Data\Interface\Translations\<name>_<language>.txt` on disk, in the game's
+  translation file format; `common::text(key)` and `common::formatText(key, args...)` show them. A text worded
+  otherwise on flat is a `<key>.flat` key in the same file. The framework's own English is `data/strings/f4cf_en.txt`,
+  looked up after the mod's, and `f4cf_write_strings_template` (`cmake/strings.cmake`) writes both into a release's
+  `<name>_en.txt` for translators. `game::gameLanguage()` is the game's `sLanguage`
+  ([common README](../src/core/common/README.md#a-mods-texts)).
+- **A slider's value is typed**: a press on a slider's value box types a value on the framework's keyboard, put in the
+  range; the arrows step from a value between two steps to the step on its side. `SliderTyping`, `sliderEdit`'s last
+  parameter, is on by default, with `snap` off, and takes a caller's start text and conversion for a value shown in
+  other units; `labelledSlider` types to its `decimals`, and not with a `format` or `SliderText::typed` off.
+  `TextOptions::selectAll` starts any text edit with its text selected. **Upgrading:** set `SliderRow::pressed` (the
+  row let go on) where a mod calls `sliderEdit` itself, or pass `{ .enabled = false }` to keep its box a display
+  ([controls README](../src/core/imgui/controls/README.md#the-slider)).
+- **A slider's own text**: `SliderText::format` writes a `labelledSlider`'s whole value text from the value shown,
+  also during a drag, as a time "21:14", in place of the number with its decimals and unit
+  ([controls README](../src/core/imgui/controls/README.md#controls-with-their-label)).
+- **A second button on an action's row**: `ActionAmount::secondText` puts a second button before a plain
+  `labelledAction`'s, as Discover before Go; a press on it is its own (`ActionPressed::second`, the ray on it
+  `onSecond`); a press anywhere else on the row is still the main button's, or with `ActionAmount::wholeRow` off
+  only one on it; with `ActionAmount::secondWhileDisabled`, the second button stays enabled on a disabled row, as
+  Remove beside a Go that cannot run
+  ([controls README](../src/core/imgui/controls/README.md#controls-with-their-label)).
+- **A row's tag**: `Labelled::tag`, a short word in a tag after a labelled row's label, its mark and its dot, as
+  "Not discovered"; the label is cut before it, so it always shows
+  ([controls README](../src/core/imgui/controls/README.md#controls-with-their-label)).
+- **A destructive button**: `ButtonLook::Destructive`, outlined in the error color and a solid error fill while
+  pressed, for an action that cannot be undone and asks first; a row's button (`labelledAction`, `labelledButton`) has
+  its frame in the row's tone too, so the `Error` tone draws it the same way
+  ([controls README](../src/core/imgui/controls/README.md#buttons-and-dialogs)).
+- **F4SE's messages**: `ModBase::onF4SEMessage(msg)` gets every F4SE message after the lifecycle hooks, as a
+  plugin has one listener per sender and `ModBase` holds it: a post-save's name, for a mod that waits for a save it
+  asked for. Optional: the default does nothing.
 - **Fallout 4 1.11.240 on flat**: a `FLAT` build runs on 1.11.240, the current Steam build, beside 1.10.163 and
   1.10.984. Its version data sets F4SE's 1.11.x flags, so F4SE for 1.11.x loads it, on any 1.11.x build; the IDs are
-  checked for 1.11.240 alone. CommonLibF4VR resolves an address on 1.11.x by its 1.11.x ID, or its 1.10.984 one where
+  checked for 1.11.240 alone. FO4-CommonLib resolves an address on 1.11.x by its 1.11.x ID, or its 1.10.984 one where
   1.11.x kept it.
 - **A splitter between the panes**: `controls::paneSplitter(id, width, minWidth, maxWidth, height, draggable)` is the gap
   between a navigation pane and the content's pane; draggable, a press on it drags the navigation pane's width, and it
@@ -28,8 +168,12 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   makes an interactive canvas a window the player moves by a press on its empty space and resizes by the grips of its
   bottom corners, with more room for its content at the same scale. It is drawn wholly on the screen and at least its least size, and `onChanged` hands the mod
   the rectangle a drag leaves ([imgui README](../src/core/imgui/README.md#a-window-on-flat)).
-- **A pause menu entry on flat**: `game::PauseMenuEntry::get().add(text, onPress)` puts the mod's entry in the pause menu's
-  Settings, after the game's categories, and calls `onPress` on the game thread when it is pressed
+- **The gamepad's buttons in ImGui** (flat): X is the right mouse button, as A and RT are the left one, and every
+  button is ImGui's gamepad key too, with ImGui's gamepad navigation off. A search field's `shortcut` starts its edit
+  on Y as well as Ctrl+F ([imgui README](../src/core/imgui/README.md#input-on-flat)). `GameInput::GAMEPAD_X` and
+  `GAMEPAD_Y` name their F4SE codes.
+- **A pause menu entry**: `game::PauseMenuEntry::get().add(text, onPress)` (`core/game/PauseMenuEntry.h`) puts the mod's
+  entry in the pause menu's Settings, in both games, after the game's categories, and calls `onPress` on the game thread when it is pressed
   ([game README](../src/core/game/README.md#files)). `ScaleformUtils` adds a native function as an AS3 event listener,
   and finds and splices a list's entry by its `index`.
 - **Warning dialogs**: `controls::dialogTitle(title, tone)` puts the tone's mark before a dialog's title, and
@@ -108,7 +252,6 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   outside 0 to 6 is info, with a warning, where it turned the log off. **Upgrading:** `logger::sample` is
   `logger::sampleInfo`, renamed by `tools/upgrade_to_0_8.py`.
 - **`ModBase` needs a config**: a mod that gives it none is logged and not loaded, where it crashed on its first load.
-  `preloadRendering` builds nothing on flat, whose canvases read the font file themselves.
 - **`MY_GAMES_PATH` and `BASE_PATH` are `inline`**: one value for the DLL, where each file that included
   `ConfigBase.h` had its own. **Upgrading:** optional, as the template does: the paths of a mod's `Config.h` `inline const`
   in place of `static const`, and the `Boost_*` settings out of its `CMakeLists.txt`, which nothing reads.
@@ -123,6 +266,12 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   `DrawFrame` and `DrawCallback`. The options `F4VR_BUILD_SHARED`, whose DLL exported nothing, and `F4VR_WITH_OPENVR`,
   without which a VR build does not work, are gone. **Upgrading:** `tools/upgrade_to_0_8.py` rewrites a mod's names and
   its CMake files ([upgrading to 0.8](upgrading-to-0.8.md)).
+- **The repos' names**: the framework is [FO4-CommonFramework](https://github.com/ArthurHub/FO4-CommonFramework), on
+  [FO4-CommonLib](https://github.com/ArthurHub/FO4-CommonLib), and Mods Config FO4 VR is
+  [FO4-Mods-Config](https://github.com/ArthurHub/FO4-Mods-Config); the old URLs lead to them. The framework's
+  CommonLib is at `external/FO4-CommonLib`, and the template's framework at `external/FO4-CommonFramework`.
+  **Upgrading:** move the mod's submodule to `external/FO4-CommonFramework` before running
+  `tools/upgrade_to_0_8.py`, which rewrites the folder in the mod's CMake files ([upgrading to 0.8](upgrading-to-0.8.md#upgrade)).
 - **`ModBase`'s constructor**: `ModBase(name, version, config, settings)`, where `Settings` is a struct of the rest,
   given with designated initializers (`{ .trampolineAllocationSize = 64, .setupMainGameLoop = true }`) in place of its
   positional constructors; `getVersion()` beside `getName()` and `getConfig()`. **Upgrading:** `tools/upgrade_to_0_8.py`
@@ -144,11 +293,11 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   functions a `vr/` one (the VR player nodes, the hands, the stereo camera, the theme's VR styles). **Upgrading:** a mod's includes, those two namespaces and its `CMakeLists.txt`'s check
   for the framework change; `tools/upgrade_to_0_8.py` makes the change ([upgrading to 0.8](upgrading-to-0.8.md)).
 - **The game a build is for**: the `F4CF_RUNTIME` CMake option is `VR`, the default, or `FLAT`, which builds
-  CommonLibF4VR for flat Fallout 4 (1.10.163 and 1.10.984), links no OpenVR and leaves the VR-only files out
+  FO4-CommonLib for flat Fallout 4 (1.10.163 and 1.10.984), links no OpenVR and leaves the VR-only files out
   ([README](../README.md#build-the-framework-standalone)). An activation sphere's config values are `core/game/ActivationSphereConfig.h`,
   which `WandActivationSphere.h` includes. `f4cf::pluginVersionData` builds the `F4SEPlugin_Version` that flat F4SE
   for 1.10.980 and later loads a plugin by. **Upgrading:** a mod for flat exports it beside `F4SEPlugin_Query`, as the
-  template's `MyMod.cpp` does. CommonLibF4VR is upstream's latest, whose NiObject virtuals from 0x15 on and those
+  template's `MyMod.cpp` does. FO4-CommonLib is upstream's latest, whose NiObject virtuals from 0x15 on and those
   its subclasses add are called through each runtime's slot and can't be overridden. **Upgrading:** a mod that
   overrides one of them calls it instead, or patches the vtable.
 - **The frame tick on flat**: a flat build runs the mod's frame from `Main::OnIdle`'s call of `DemoteQueuedActors`, VR's
@@ -179,13 +328,82 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   the lines waiting in its buffer, into a numbered ring that any thread reads, and `executeCommand` gives a command to
   the game, which runs it on a later frame, its output coming into the ring then. It chains onto another plugin's hook of the same call
   ([game README](../src/core/game/README.md#console)).
-- CommonLibF4VR: `VRHookSites::ConsolePrintAddString`, and the console's functions tagged for VR.
+- FO4-CommonLib: `VRHookSites::ConsolePrintAddString`, and the console's functions tagged for VR.
+- FO4-CommonLib: the player's god mode and immortality (`PlayerCharacter::SetGodMode`, `SetImmortal`, `IsImmortal` on VR), no clip (`TES::IsCollisionDisabled`, `ToggleCollision`), the level (`RaiseLevelTo`), perk points (`SetPerkCount`), `Actor::RestoreFullHealthAndConditions`, and a derived value computed again (`ActorValueStorage::RemoveBaseActorValue` with `Actor::ClearCachedActorValues`), tested on VR.
+- FO4-CommonLib: a perk's ranks (`Actor::AddPerk`, `GetPerkRank`, `RemovePerk`) tested on VR; a removal takes effect on a later frame.
+- FO4-CommonLib: a perk rank's text (`TESDescription::GetDescription`) tested on VR.
+- FO4-CommonLib: map markers on VR: `MapMarkerData`'s flags (visible, fast travel, hidden), original flags and type, `TESObjectREFR::GetMapMarkerData`, the cell's reference lock (`TESObjectCELL::CellRefLockEnter`, `CellRefLockLeave`) and the map's notice of a change (`TravelMarkerStateChange::NotifyOfChange`); the console's coc (`PlayerCharacter::CenterOnCell`) and `AIProcess::GetOccupiedFurniture`, tested on VR.
+- FO4-CommonLib: placing a form, as the console's placeatme, at a position and angle (`ScriptUtil::PlaceAtMeFunctionBase`), an actor's faction rank (`Actor::SetFactionRank`, `GetFactionRank`; a Unique actor's is its base record's), `Actor::GetHostileToActor` and `TESObjectREFR::SetWantsDelete`, tested on VR.
+- FO4-CommonLib: `BSInputEventQueue` queues key, mouse, cursor, character and thumbstick events that every input
+  receiver picks up on its next pass, on every runtime; `MessageBoxMenu::GetCurrentMessage` reads the shown message on
+  every runtime, where the plain member is right on 1.10.x alone.
 - **A list's details, leads and rule**: `ListExtras` has a muted `details` text at each option's right (a count),
   `leads` in the room of its mark (a load-order index, shown on the chosen option in place of the check), and
   `ruleAfter`, a rule that sets the options up to it apart; `drawDropdown` takes a `detail` at its right, before the
   arrow ([controls README](../src/core/imgui/controls/README.md#the-stepper-and-the-dropdown)).
 - **A count with no mark**: `CountMark::None` ends a folding heading's rule with a count alone, as how many rows
   its section holds.
+- **Star icons**: `Icon::Star` and `Icon::StarFilled`, a five-point star's outline and the star filled, as a
+  favorite's off and on.
+- **A labelled row's dot, slot and key**: `Labelled::dot` draws the amber dot after the label while the value is
+  changed, `Labelled::slot` keeps room at the row's right for a mod's own control, as a favorite's star, which a press in
+  it does not reach the row's control through, and `Labelled::key` is the row's ID and target key in place of its label.
+  `labelledSwitcher` takes its off and on texts, as a mod's translated ones
+  ([controls README](../src/core/imgui/controls/README.md#controls-with-their-label)).
+- **A labelled dropdown's extras**: `labelledDropdown` takes the list's `ListExtras` (counts, leads, a rule), shows the
+  chosen option's count in its closed box, and tells the option the ray is on in the open list, for a help line.
+- **A result's mark**: `ResultMark` keeps a row's last result as the mark after its label, the info mark until the ray
+  leaves the row after being on it, a warning or an error until the next, as a button row's run
+  ([controls README](../src/core/imgui/controls/README.md#drawing)).
+- **An action's row**: `labelledAction` is an amount over round stops with the action's button in the slider's value
+  place ("Add 25"), or a plain button there, a long press on it typing an exact amount on the keyboard where asked
+  ([controls README](../src/core/imgui/controls/README.md#controls-with-their-label)).
+- **Matching a search field's query**: `controls::SearchQuery`, `FoldedName`, `matches` and `matchRanges` match a query
+  to names, word by word at the start of a word, with case and accents of Latin, Greek and Cyrillic folded and CJK
+  matched anywhere, and give the ranges to underline; plain std
+  ([controls README](../src/core/imgui/controls/README.md#matching-the-query)).
+- **The game's translations**: `common::Translations`, the texts of a language by their `$` tokens, plain std, and
+  `game::loadGameTranslations()`, a copy of the game's translation table with every enabled plugin's file
+  ([common README](../src/core/common/README.md#files), [game README](../src/core/game/README.md#files)).
+- **A help line's text**: `controls::drawHelpText` fits a help line's pieces in a footer's `left`, in up to two body
+  lines, else up to three detail lines cut with an ellipsis, in the middle of its height
+  ([controls README](../src/core/imgui/controls/README.md#the-footer)).
+- **A panel tested with no game**: the test piece `F4CF::test_imgui` has `test::ImGuiTestContext`, an ImGui context
+  set up as the framework's layer sets up its own, `test::drawCanvasFrame`, a canvas's frame drawn as the layer draws
+  it, and `test::rasterize` and `saveBmp`, a frame drawn into a .bmp file, with a mod's images through a sampler
+  ([mod tests](mod-tests.md#a-panel-with-no-game)).
+- **The default theme is the UI mods' look**: `imgui::Theme`'s defaults take the glass (alpha 217, from 166) and the
+  panel's edge (border 0.08, corner 0.5, padding 0.3 units, from 0.05, 0.2 and 0.15) the framework's UI mods' panels
+  are drawn in, and the VR keyboard's default background follows the glass; `vrui::F4CF_PANEL_STYLE` keeps its look
+  ([imgui README](../src/core/imgui/README.md#theme)). **Upgrading:** a mod that sets no theme draws its ImGui panels
+  and the keyboard in the new glass and edge; one that sets every field, as from a design system, is unchanged.
+- **A mod's panel**: `imgui::PanelSurface` puts a mod's ImGui panel in the game, in VR a dedicated panel in the world
+  with Restore and Exit on the offhand wrist while minimized, on flat a window the mouse moves and resizes with a badge
+  while minimized, and reads Back; `PanelSettings` and `readPanelSettings` read the [Panel] keys over a mod's defaults,
+  and `savePanelWindow` writes a dragged window. The mod keeps when the panel opens, closes and is minimized
+  ([imgui README](../src/core/imgui/README.md#a-mods-panel)). **Upgrading:** a mod that uses it copies
+  `mod-template/data/mod/Textures/MyMod/f4cf/vrui/restore.DDS`.
+- **A numeric VR keyboard**: a text field that takes a number has a numpad's digits on a smaller panel, its point
+  dimmed where the field takes no decimals and its minus where its range has no negative. The field tells it with
+  `imgui::setItemNumberField(NumberField{ decimals, min, max })` after `ImGui::InputText`; ImGui's `CharsDecimal` and
+  `CharsScientific` fields have it too ([imgui README](../src/core/imgui/README.md#text-fields-and-the-keyboard),
+  [VR keyboard](tech/vr-keyboard.md)). Devbench's `keyboard` action reports the `numeric` page and each key's
+  `enabled`, and refuses a dimmed key. A dimmed key, Enter on a one-line field too, is drawn whole at
+  `KeyboardStyle::disabledOpacity`, the theme's `disabledOpacity`; both keyboards open higher, their top over the
+  field's canvas's bottom edge, and a little nearer the player than the canvas, so they are in front where they
+  overlap, also moved over it. **Upgrading:** `controls::TextChars` is gone: `TextOptions::chars` is
+  `std::optional<imgui::NumberField> number` (`TextChars::Integer` is `{ .decimals = false }`, `Decimal` is `{}`), and
+  `SliderTyping::chars` is `NumberField number`, the slider's range where it has none; give the range a field takes,
+  so a field with no negative drops a minus.
+- **A VR panel resized by its corner**: the trigger on the grip of an interactive `UIImGuiPanel`'s bottom right
+  corner resizes it, its content laid out again each frame, and a panel in the world keeps its top left corner where
+  it was, along its curve: `UIImGuiPanel::setCornerResize({ minWidth, minHeight, maxWidth, maxHeight, resizing, resized,
+  allowed })`, and for a mod's panel `PanelContent::panelResized`, which gives the size to keep, up to
+  `PanelSettings::maxWidth` and `maxHeight`, which keep `fPanelWidth` and `fPanelHeight` too ([imgui README](../src/core/imgui/README.md#a-panel-the-player-resizes)).
+  Its grip is flat's window's, larger, 38 pixels a side in a 72-pixel square for the wand
+  (`PANEL_GRIP_PIXELS`, `PANEL_GRIP_HIT_PIXELS`); the grips of both are
+  devbench `grip` targets, by their corner. `WINDOW_GRIP_PIXELS` and `WINDOW_GRIP_HIT_PIXELS` are in
+  `core/imgui/CanvasGrip.h`, which `flat/imgui/CanvasWindow.h` includes.
 
 ## 0.7.0 — 2026-11-26
 
@@ -251,7 +469,7 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   code reads and drives ([creating a new mod](creating-a-new-mod.md)). **Upgrading:** optional; a mod without a config
   spec copies the template's and makes it its own.
 
-## 0.6.1 — unreleased
+## 0.6.1 — 2026-11-26, released with 0.7.0
 
 - **The small controls of an ImGui panel**: `imgui::controls` draws a panel's text, marks and frames in one look, so
   a panel is built from them rather than drawn by hand. It has one line of text cut with an ellipsis, underlined
@@ -398,7 +616,7 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   from `mod-template/` for the six new `<side>-thumbstick-{move,updown,rightleft}.dds` icons; a mod that
   switches over `vrcf::Direction` has three more values, which the getters of a pushed direction never return.
 
-## 0.5.0 — unreleased
+## 0.5.0 — 2026-10-29
 
 - **A binding of any hand**: a binding's `hand` can be `any`, which fires on whichever controller works
   it. `VRControllers.check(binding, hand)` asks whether a binding fires on one hand, for an input of the

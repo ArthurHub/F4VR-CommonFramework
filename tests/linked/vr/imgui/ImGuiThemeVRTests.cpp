@@ -32,15 +32,22 @@ namespace
         return common::fEqual(left.widthShare, right.widthShare) && common::fEqual(left.tiltDegrees, right.tiltDegrees) && sameColor(left.background, right.background) &&
                sameColor(left.border, right.border) && sameColor(left.key, right.key) && sameColor(left.keyHovered, right.keyHovered) && sameColor(left.text, right.text) &&
                sameColor(left.functionKey, right.functionKey) && sameColor(left.functionKeyHovered, right.functionKeyHovered) && sameColor(left.accent, right.accent) &&
-               sameColor(left.accentText, right.accentText) && sameColor(left.field, right.field) && sameColor(left.selection, right.selection);
+               sameColor(left.accentText, right.accentText) && sameColor(left.field, right.field) && sameColor(left.selection, right.selection) &&
+               common::fEqual(left.disabledOpacity, right.disabledOpacity);
     }
 }
 
-TEST_CASE("ThemeVR: the default theme is the framework's house look")
+TEST_CASE("ThemeVR: the default theme is in the house colors of a vrui panel, with a heavier glass and edge")
 {
     const Theme theme;
-    CHECK(sameColor(theme.accent, vrui::F4CF_PANEL_STYLE.color));
-    CHECK(samePanelStyle(panelStyle(theme), vrui::F4CF_PANEL_STYLE));
+    const auto style = panelStyle(theme);
+    const auto& house = vrui::F4CF_PANEL_STYLE;
+    CHECK(sameColor(theme.accent, house.color));
+    CHECK(sameColor(style.borderColor, house.borderColor));
+    CHECK(sameColor(render::Color{ style.background.r, style.background.g, style.background.b, house.background.a }, house.background));
+    CHECK(style.background.a > house.background.a);
+    CHECK(style.borderThicknessUnits > house.borderThicknessUnits);
+    CHECK(style.cornerRadiusUnits > house.cornerRadiusUnits);
 }
 
 TEST_CASE("ThemeVR: the default keyboard is the default theme's")
@@ -74,6 +81,7 @@ TEST_CASE("ThemeVR: a keyboard style takes the theme's colors and keeps the rest
     base.tiltDegrees = 30.0f;
     base.key = render::Color::rgba(1, 2, 3);
     base.text = render::Color::rgba(4, 5, 6);
+    base.disabledOpacity = 0.9f;
     const auto style = keyboardStyle(theme, base);
 
     CHECK(sameColor(style.background, theme.glass));
@@ -81,6 +89,7 @@ TEST_CASE("ThemeVR: a keyboard style takes the theme's colors and keeps the rest
     CHECK(sameColor(style.accent, theme.accent));
     CHECK(sameColor(style.accentText, theme.onAccent));
     CHECK(sameColor(style.selection, render::Color::rgba(201, 1, 2, 90)));
+    CHECK(common::fEqual(style.disabledOpacity, theme.disabledOpacity));
 
     auto expected = base;
     expected.background = style.background;
@@ -88,5 +97,6 @@ TEST_CASE("ThemeVR: a keyboard style takes the theme's colors and keeps the rest
     expected.accent = style.accent;
     expected.accentText = style.accentText;
     expected.selection = style.selection;
+    expected.disabledOpacity = style.disabledOpacity;
     CHECK(sameKeyboardStyle(style, expected));
 }

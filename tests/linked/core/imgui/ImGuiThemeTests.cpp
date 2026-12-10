@@ -157,7 +157,7 @@ TEST_CASE("Theme: as JSON, every field of the table in its shape")
         }
     }
     // a number is the shortest text of its float
-    CHECK(themeJson(Theme{})["panelBorderUnits"].dump() == "0.05");
+    CHECK(themeJson(Theme{})["panelBorderUnits"].dump() == "0.08");
 }
 
 TEST_CASE("Theme: a theme's JSON set on another theme gives that theme")

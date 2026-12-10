@@ -21,12 +21,17 @@ rules, and is drawn under the game's menus. The font is the framework's, so an I
 | [`ImGuiPointer.h`](../../vr/imgui/ImGuiPointer.h) | `imgui::pointer()`: a wand's ray as ImGui's mouse, its state and its `PointerStyle`. |
 | [`ImGuiPointerLogic.h`](../../vr/imgui/ImGuiPointerLogic.h) | The pointer's logic, unit tested: ray and quad, the curved quad, which hand owns it, scrolling. |
 | [`ImGuiKeyboard.h`](../../vr/imgui/ImGuiKeyboard.h) | `imgui::keyboard()`: the framework's VR keyboard while a text field is edited ([VR keyboard](../../../docs/tech/vr-keyboard.md)). |
+| [`NumberField.h`](NumberField.h) | `imgui::setItemNumberField`: a text field tells the VR keyboard it takes a number, which shows its numeric page; both runtimes, nothing on flat. |
 | [`InputSource.h`](InputSource.h) | Internal: what the canvases are used with, one side per runtime: the pointer, thumbstick and VR keyboard (`InputSourceVR.cpp`), or the game's cursor, mouse and keys (`InputSourceFlat.cpp`). |
 | [`ImGuiWindowKeys.h`](ImGuiWindowKeys.h) | Internal: the game window's key messages to ImGui, while a canvas takes input, on both runtimes. |
 | [`ImGuiCursorLogic.h`](../../flat/imgui/ImGuiCursorLogic.h) | Flat: the canvas under the cursor, unit tested. |
-| [`CanvasWindowLogic.h`](../../flat/imgui/CanvasWindowLogic.h) | Flat: a window canvas's grips, drag and place on the screen, unit tested; the API is [`CanvasWindow.h`](../../flat/imgui/CanvasWindow.h). |
+| [`CanvasGrip.h`](CanvasGrip.h) | Internal: the grips of a canvas's bottom corners that resize it, drawn and hit alike by flat's window and VR's panel; their hit test, unit tested, in [`CanvasGripLogic.h`](CanvasGripLogic.h). |
+| [`CanvasWindowLogic.h`](../../flat/imgui/CanvasWindowLogic.h) | Flat: a window canvas's drag and place on the screen, unit tested; the API is [`CanvasWindow.h`](../../flat/imgui/CanvasWindow.h). |
+| [`PanelResizeLogic.h`](../../vr/imgui/PanelResizeLogic.h) | VR: a panel's size from a drag of its corner, and how its middle moves so its top left corner stays, unit tested; the API is `UIImGuiPanel::setCornerResize`. |
 | [`ImGuiKeyboardLogic.h`](../../vr/imgui/ImGuiKeyboardLogic.h) | The keyboard's logic, unit tested: its pages, the key a point hits, Shift, Caps, a held key's repeat, the strokes ImGui is given. |
 | [`ImGuiTheme.h`](ImGuiTheme.h) | `Theme`: a mod's look in one value, for the controls, ImGui's style, the keyboard and a panel's edge. |
+| [`PanelSurface.h`](PanelSurface.h) | `PanelSurface`: a mod's panel in the game and what stands in for it minimized, one side per runtime (`PanelSurfaceVR.cpp`, `PanelSurfaceFlat.cpp`); `PanelSettings` from the [Panel] keys ([A mod's panel](#a-mods-panel)). |
+| [`FlatPlacement.h`](FlatPlacement.h) | A panel's window and badge on the flat screen from its config's shares, plain std, unit tested. |
 | [`controls/`](controls/README.md) | The small controls of a panel, in one look: text, drawn marks and icons, frames, and the theme they are drawn in. |
 | [`ImGuiImage.h`](ImGuiImage.h) | `imgui::image` and `imgui::addImage`: a `render::Texture` in a canvas, kept alive until drawn. |
 | [`ImGuiSettings.h`](ImGuiSettings.h) | `setSupersample`, process-wide, and the range of the body font size. |
@@ -34,6 +39,66 @@ rules, and is drawn under the game's menus. The font is the framework's, so an I
 | [`ImGuiLayer.h`](ImGuiLayer.h) | Game thread: one ImGui frame for every visible canvas, cloned and published with their quads. |
 | [`ImGuiRenderer.h`](ImGuiRenderer.h) | Render thread: rasterizes the frame into the atlas, then draws each canvas's slice as a world quad. |
 | [`ImGuiTextures.h`](ImGuiTextures.h) | ImGui's font texture, created on the game thread, its new glyphs copied for the render thread. |
+
+## A mod's panel
+
+`imgui::PanelSurface` ([`PanelSurface.h`](PanelSurface.h)) is a mod's one ImGui panel in the game and what stands in
+for it while it is minimized: in VR, a dedicated panel put in front of the player and left in the world, which the
+move binding moves, and Restore and Exit under a title on the offhand wrist; on flat, a window the mouse moves and
+resizes, at a scale of the screen's height, and a badge at the screen's top right. The mod keeps its own lifecycle,
+when the panel opens, closes and is minimized, and the surface does the game's side of it, on the game thread.
+
+```cpp
+// in loadConfigInternal, which only reads values: the mod's defaults, the [Panel] keys over them
+_panel = imgui::readPanelSettings(config, PANEL_DEFAULTS);
+_panel.backBinding = getInputBindingValue(config, "Main", "kBackBinding", BACK_BINDING);
+
+_surface.open({ .draw = [this] { _content.draw(); },
+                  .wristTitle = "MY MOD",
+                  .restorePressed = [this] { _restoreRequested = true; },
+                  .exitPressed = [this] { _closeRequested = true; },
+                  .drawBadge = [] { ImGui::TextUnformatted("MY MOD"); },
+                  .windowChanged = [](const imgui::FlatPanelShares& shares) { imgui::savePanelWindow(g_config, shares); } },
+    g_config.panel);
+_surface.setPanelShown(false);       // minimized: the wrist buttons or the badge in its place
+_surface.setMinimizedShown(true);
+if (_surface.backPressed()) { stepBack(); }   // in the frame update
+_surface.applyLook(g_config.panel);  // after the config changed, on the game thread
+_surface.close();
+```
+
+- **The look** is the theme that is set ([Theme](#theme)): the mod sets its theme first, and `applyLook` gives the
+  panel its edge, size, scale, place, curve and move binding, and the keyboard Back as its close binding.
+- **The [Panel] keys** `readPanelSettings` reads, each over the mod's default and kept in its range: `fPanelWidth`,
+  `fPanelHeight` (VR's layout in vrui units, at least `minWidth` and `minHeight`), `fScale`, `fDistance`, `fHeight`,
+  `fTilt`, `fCurve`, `fRecenterDistance`, `kMoveBinding`, `fMoveSmoothing`, `kRecenterBinding`, and on flat
+  `fScreenWidth`, `fScreenHeight`, `fScreenX`, `fScreenY` and `fTextSize`. A mod's TOML lists only those it lets the
+  player tune. Back is the mod's own key, in `backBinding`; the recenter binding is the mod's to check, as it sees fit,
+  and `recenter()` puts the panel in front of the player.
+- **Walking away:** past `fRecenterDistance` the panel does what the mod's `PanelSettings::walkAway` says, once until the
+  player is near it again: `Recenter` (the default) puts it in front of the player, `Minimize` calls
+  `minimizePressed` and `Close` calls `exitPressed`, mid-frame as a press. The mod minimizes or closes as it does for
+  its own buttons, and `setPanelShown(true)` puts the panel in front of the player again.
+- **Presses come mid-frame:** a wrist button's while the UI manager goes over its elements, the content's while its
+  frame is built. The mod does what they ask in its frame update.
+- **VR:** with `panelResized`, the trigger on the panel's bottom right corner resizes it
+  ([A panel the player resizes](#a-panel-the-player-resizes)), from `minWidth` by `minHeight` to `maxWidth` by
+  `maxHeight`, which also keep the keys; the surface keeps the
+  size it gives, and the mod writes it to `fPanelWidth` and `fPanelHeight`. `keyAwaited` true stops a resize.
+- **Flat:** a drag of the window is kept and given to `windowChanged`, which writes it with `savePanelWindow`; the text
+  size 1 draws the layout 1:1 on a 1080-pixel-high screen (`FLAT_TEXT_REFERENCE_SCREEN_HEIGHT`), larger on a higher
+  one, whatever the panel's layout in VR, and the least window is `minWidth` by `minHeight`. `keyAwaited` true stops a drag and makes the
+  gamepad's B a key and not Back, while a row waits for one. Back is Esc or B.
+- **Flat, another menu over the panel:** a menu that takes the panel's input (the cursor, modal or pausing) calls
+  `minimizePressed`, and `restorePressed` once that menu closes: any such menu, at any depth, as a message box, the
+  console, DearModdingUI's menu or the stub menu of Fusion, whose overlay draws over every menu, but the pause menu and
+  the main menu, which a panel opens over. While it is open, `setPanelShown(true)` keeps the panel hidden and calls
+  `minimizePressed` again, but under another framework mod's panel: its input menu is at the same depth, so the panel
+  shown last takes the input and the other minimizes, as their draw order is fixed and would leave the panel with the
+  input under the other. Only for a mod that gives both and `drawBadge`, as the
+  badge's placement is what watches the menu while the panel is hidden. The log names the menu.
+- **Its elements** are named from the mod's name (`<Mod>_Panel`, `<Mod>_RestoreButton`, ...). The wrist icons are the
+  template's `f4cf\vrui\restore.DDS` and `exit.DDS`.
 
 ## A panel in a vrui layout
 
@@ -137,8 +202,11 @@ content is written as on VR.
   A press stays on its canvas until the button is released, so a slider drags past its edge.
 - **The gamepad:** the right stick moves the game's cursor, as the mouse does, by the game's own
   `MenuCursor::SetCursorPos`, faster the further it is pushed; the left stick scrolls what the cursor is on, as VR's
-  thumbstick does, and its push to a side steps the slider or choice under the cursor; A and RT are the left button. `imgui::setGamepadCursor({ cursorSpeed, scrollSpeed })`
-  (`flat/imgui/GamepadCursor.h`) sets the speeds at a full push: 0.8 of the screen's height a second and 50 lines a
+  thumbstick does, and its push to a side steps the slider or choice under the cursor; A and RT are the left button,
+  and X the right one. Every button is ImGui's gamepad key as well (`ImGuiKey_GamepadFaceUp` is Y), with ImGui's
+  gamepad navigation off, so a control reads one with `ImGui::IsKeyPressed`; Y starts a
+  [search field](controls/README.md#the-search-field)'s edit where its shortcut is on.
+  `imgui::setGamepadCursor({ cursorSpeed, scrollSpeed })` (`flat/imgui/GamepadCursor.h`) sets the speeds at a full push: 0.8 of the screen's height a second and 50 lines a
   second unless a mod sets them. The game moves no cursor by a stick, as the queue's sticks are stopped. B is the
   mod's to read, as Esc is: `GameInput::GAMEPAD_B`.
 - **What the game loses:** every button, typed character and thumbstick in its input queue is stopped while a
@@ -202,8 +270,8 @@ panel->setContent([this] {
   +Y is how the hand aims a weapon. By default it starts a little in front of the wand and points 18°
   above that aim and 5° inward, where the hand points. `rayOffset` is that placement, for the right
   hand, mirrored for the left.
-- **What it meets:** a canvas from the front only, the nearest interactive one. It passes through the
-  rest, and through the world.
+- **What it meets:** a canvas from the front only, the nearest interactive one, but the keyboard before
+  any other, as it is drawn over them. It passes through the rest, and through the world.
 - **The game loses the wand** while its ray is on an interactive canvas: every button and axis, for each
   hand by its own ray (owner `ImGuiPointer`). A trigger pull fires no weapon. The mod's own
   `input::controllers()` reads still see it.
@@ -263,6 +331,12 @@ it, the framework shows its keyboard under the field's canvas, typed with the ra
 every VR runtime. A physical keyboard types into it too, and on flat only that. See
 [VR keyboard](../../../docs/tech/vr-keyboard.md).
 
+- **Chinese, Japanese and Korean** are typed through the player's Windows IME: a composition's text is read from the IME
+  in UTF-16 as it ends, and on flat the IME's windows are put at the field. Untested in the game. Exclusive fullscreen
+  likely hides the IME's windows.
+- **The game's message loop reads in the system's code page:** a character outside it, typed with a plain keyboard layout
+  (Hebrew or Cyrillic on a Western Windows), arrives as `?`. Pasting (Ctrl+V) takes any text.
+
 ```cpp
 imgui::keyboard().setCloseBinding(backBinding); // Back closes it, as its Done does
 auto style = imgui::keyboard().style();
@@ -279,13 +353,25 @@ if (imgui::keyboard().isOpen()) { /* a field is edited: Back is the keyboard's *
 - **A ray on it is the keyboard's:** what is behind it is not pointed at, and the wand is hidden from the game.
 - **`KeyboardStyle`:** its width as a share of the field's canvas, its tilt, and its colors. The [theme](#theme)
   gives it its colors; a mod that wants its own sets them after `setTheme`.
+- **A field that takes a number** has the numeric keyboard: the digits as a numpad's, 7 8 9 on top, on a smaller
+  panel, with its point dimmed where the field takes no decimals and its minus where its range has no negative. The
+  field tells it with `imgui::setItemNumberField` right after `ImGui::InputText`, in every frame it is drawn, as a
+  controls [text input](controls/README.md#the-text-input) with a `number` does. ImGui's own number fields
+  (`InputInt`, `InputFloat`, a field with `CharsDecimal` or `CharsScientific`) have it too, with both lit. The field's
+  own filter still decides what it keeps.
+
+```cpp
+ImGui::InputText("##count", &_count, ImGuiInputTextFlags_CharsDecimal);
+imgui::setItemNumberField({ .decimals = false, .min = 0.0, .max = 99.0 }); // no point, no minus
+```
 
 ## Theme
 
 `imgui::Theme` ([`ImGuiTheme.h`](ImGuiTheme.h)) is a mod's look in one value: the colors by role, the sizes, the
-font sizes, the spacing scale, and a panel's edge, corner and padding in vrui units. Its defaults are the
-framework's green, the look of `vrui::F4CF_PANEL_STYLE`. A mod with a design sets every field from it, so a
-default that changes later does not change that mod.
+font sizes, the spacing scale, and a panel's edge, corner and padding in vrui units. Its defaults are the look of
+the framework's UI mods' panels: the green of `vrui::F4CF_PANEL_STYLE`, with a glass (alpha 217) and an edge (border
+0.08, corner 0.5, padding 0.3 units) heavier than a vrui panel's. A mod that sets no theme gets them; one with a
+design of its own sets every field from it, so a default that changes later does not change that mod.
 
 ```cpp
 controls::get().setTheme(myDesignTheme()); // nothing to call for the default theme
@@ -398,6 +484,34 @@ vrui::uiManager().attachPresetToWorldAtHMD(panel, 350.0f);
 - **What moves:** the panel's root, with everything in it. A root attached to a hand or the HMD isn't
   moved.
 
+## A panel the player resizes
+
+An interactive panel of a fixed size can be resized with the trigger on the grip of its bottom right corner, which it
+draws ([`UIImGuiPanel.h`](../../vr/imgui/UIImGuiPanel.h)):
+
+```cpp
+panel->setCornerResize({ .minWidth = 16.0f, .minHeight = 10.0f, .maxWidth = 55.0f, .maxHeight = 35.0f,
+    .resizing = [this](float fromWidth, float fromHeight, float toWidth, float toHeight) { keepTopLeft(fromWidth, fromHeight, toWidth, toHeight); },
+    .resized = [this](float width, float height) { keepSize(width, height); },  // vrui units
+    .allowed = [this] { return !isWaitingForKey(); } });
+```
+
+- **The grip** is drawn as flat's window's ([A window on flat](#a-window-on-flat)), larger:
+  `PANEL_GRIP_PIXELS` (38) along each side, in the theme's `rule` and in its `accent` while the pointer is on it or
+  its drag lasts. A pull of the trigger takes it in a square of `PANEL_GRIP_HIT_PIXELS` (72), for the wand's shake,
+  with the press's pulse. An item over the square, a popup or the VR keyboard open, or
+  `allowed` saying no, leaves the pull to the content.
+- **The drag:** the corner follows the pointer, which follows the ray up to a canvas's size past the edges, so a drag
+  at most doubles the panel. The panel's size follows each frame, in whole layout pixels, from `minWidth` by
+  `minHeight` to `maxWidth` by `maxHeight`, and at most the whole units its canvas may have (85 a side for a dedicated
+  panel; a most of 0 is that), and its content is laid
+  out again in it.
+- **`resizing`** runs in the ImGui frame each time the size changes, with the size before and after. A panel in the
+  world is moved there so its top left corner stays: `PanelSurface` moves the place vrui keeps it at
+  (`setWorldPlace`), its middle along its curve, so a later recenter brings it back in front of the player.
+- **`resized`** runs as the trigger is let go, with the size the drag left, which the owner keeps: a panel sized
+  again later takes the owner's size.
+
 ## Sizes, pixels and legibility
 
 | Knob | Scope | What it changes |
@@ -431,6 +545,14 @@ A mod's faces are `<ModName>-Bold.ttf` and `<ModName>-Italic.ttf` beside its fon
 ([`TextFont.h`](../render/TextFont.h)); one it doesn't ship is Roboto Black or Roboto Medium Italic.
 Faces share a baseline only when their vertical metrics match, as one family's do.
 
+**CJK** comes from Windows' fonts, as the overlay text's does ([render README](../render/README.md#text)): each face
+takes Yu Gothic, Microsoft YaHei, Microsoft JhengHei and Malgun Gothic after its own font, in the order the language of
+the mod's texts gives, scaled to its em. The bold face takes their bold files; the italic face their regular ones,
+upright, as CJK has no italics. Nothing of them loads for text with no CJK: the first CJK character drawn loads them on
+Windows' thread pool and is a blank one em wide meanwhile, and they are merged into the faces between frames once in,
+which draws the faces' glyphs again once. Where the language is CJK they load as the canvas font does. A character
+above U+FFFF, as a rare Extension B ideograph, doesn't draw: ImGui is built with 16-bit characters.
+
 ## How it is drawn
 
 ```
@@ -460,7 +582,8 @@ imgui::internal::onFrameEnd()                   draw callback (DRAW_ORDER_PANELS
   ray on it is not ImGui's mouse, and each hand on it is told apart. The second context
   shares the first's font atlas, which the first updates as its frame begins, so it is drawn only in a
   frame the first drew, and the first's DX11 backend data, so the render thread draws either frame with
-  either context current. Where the two frames' canvases overlap, the farther frame is drawn first.
+  either context current. Where the first frame's canvases overlap, the farther one is drawn first; the second
+  frame, the keyboard, is drawn after them all, so no canvas of the mod covers it from any angle.
 - **On flat,** the quads are rectangles in screen pixels, converted to the target's coordinates as they are
   drawn, one draw with no depth test and the same premultiplied blend.
 - **Rasterized flat first,** because ImGui clips with 2D scissor rectangles (scrolling, child windows,

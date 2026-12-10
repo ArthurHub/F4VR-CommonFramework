@@ -1,0 +1,17 @@
+; The framework's own English texts, which every mod built on it embeds and looks up after its own (core/common/Texts.h).
+; Each line is a $ token, a tab and the text; a line that is not one, as this one, is skipped.
+; The keys start with "f4cf.", and a mod rewords a text by giving its key in its own file.
+
+; A switcher's two cells, where its control gives no words of its own
+$f4cf.switcher.off	Off
+$f4cf.switcher.on	On
+
+; The words of the VR keyboard's keys that have no symbol: a key that types shows its character, and Shift, Caps,
+; Backspace and Enter are drawn as the symbols keyboards print
+$f4cf.keyboard.space	Space
+$f4cf.keyboard.clear	Clear
+$f4cf.keyboard.done	Done
+
+; The words under the wrist buttons that stand in for a minimized panel in VR
+$f4cf.wrist.restore	RESTORE
+$f4cf.wrist.exit	EXIT

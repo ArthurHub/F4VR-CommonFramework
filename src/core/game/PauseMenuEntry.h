@@ -7,7 +7,7 @@
 namespace f4cf::game
 {
     /**
-     * Flat: the mod's entry in the pause menu's Settings, after the game's categories, which calls the mod when pressed,
+     * The mod's entry in the pause menu's Settings, after the game's categories, which calls the mod when pressed,
      * on the game thread at the start of the next frame. The framework adds it to each pause menu as it opens, grows the
      * list to fit it, and never moves it, so another mod's entry (MCM's, DearModdingUI's, another framework mod's) keeps
      * its place. The title screen gets none.

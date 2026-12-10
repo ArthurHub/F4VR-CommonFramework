@@ -1,6 +1,8 @@
 #include "ImGuiRenderer.h"
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <format>
 #include <iterator>
@@ -11,7 +13,6 @@
 #include <vector>
 
 #include <d3d11.h>
-#include <d3dcompiler.h>
 #include <wrl/client.h>
 
 #include <imgui_impl_dx11.h>
@@ -21,6 +22,15 @@
 
 namespace f4cf::imgui::internal
 {
+    // the shaders' bytecode, compiled from shaders/*.hlsl at build time (cmake/shaders.cmake): the vertex
+    // shader is the runtime's, vr/imgui/shaders/QuadVS.hlsl or flat/imgui/shaders/QuadVS.hlsl
+    extern const std::uint8_t QUAD_VS[];
+    extern const std::size_t QUAD_VS_SIZE;
+    extern const std::uint8_t QUAD_PS[];
+    extern const std::size_t QUAD_PS_SIZE;
+    extern const std::uint8_t SRGB_IMAGE_PS[];
+    extern const std::size_t SRGB_IMAGE_PS_SIZE;
+
     namespace
     {
         /**
@@ -43,68 +53,7 @@ namespace f4cf::imgui::internal
         constexpr UINT MAX_QUADS = 256;
         constexpr UINT MAX_QUAD_VERTICES = MAX_QUADS * VERTICES_PER_QUAD;
 
-        const char* K_QUAD_PIXEL_SHADER = R"(
-Texture2D atlas : register(t0);
-SamplerState atlasSampler : register(s0);
-
-struct PS_INPUT {
-    float4 pos : SV_POSITION;
-    float2 uv : TEXCOORD0;
-};
-
-float4 main(PS_INPUT input) : SV_Target {
-    return atlas.Sample(atlasSampler, input.uv);
-}
-)";
-
-        // An image of the content whose view decodes sRGB, drawn by ImGui's backend with this in place of
-        // its own pixel shader, which it matches but for the encoding. The canvas texture is not
-        // sRGB-encoded, so the sample is encoded back, or the image would come out darker than its file.
-        const char* K_SRGB_IMAGE_PIXEL_SHADER = R"(
-Texture2D image : register(t0);
-SamplerState imageSampler : register(s0);
-
-struct PS_INPUT {
-    float4 pos : SV_POSITION;
-    float4 col : COLOR0;
-    float2 uv : TEXCOORD0;
-};
-
-float3 linearToSrgb(float3 value) {
-    value = saturate(value);
-    return value <= 0.0031308 ? value * 12.92 : 1.055 * pow(max(value, 1.0e-6), 1.0 / 2.4) - 0.055;
-}
-
-float4 main(PS_INPUT input) : SV_Target {
-    float4 texel = image.Sample(imageSampler, input.uv);
-    return input.col * float4(linearToSrgb(texel.rgb), texel.a);
-}
-)";
-
         using Microsoft::WRL::ComPtr;
-
-        bool compileShader(const char* source, const char* name, const char* target, ComPtr<ID3DBlob>& outBlob)
-        {
-            ComPtr<ID3DBlob> errorBlob;
-            const HRESULT hr = D3DCompile(source,
-                std::strlen(source),
-                name,
-                nullptr,
-                nullptr,
-                "main",
-                target,
-                D3DCOMPILE_ENABLE_STRICTNESS | D3DCOMPILE_PACK_MATRIX_COLUMN_MAJOR,
-                0,
-                outBlob.ReleaseAndGetAddressOf(),
-                errorBlob.GetAddressOf());
-            if (FAILED(hr)) {
-                if (errorBlob) {
-                    logger::error("{} compile failed: {}", name, static_cast<const char*>(errorBlob->GetBufferPointer()));
-                }
-                return false;
-            }
-            return true;
-        }
 
         void appendQuad(std::vector<QuadVertex>& vertices, const CanvasQuad& quad)
         {
@@ -194,11 +143,7 @@ float4 main(PS_INPUT input) : SV_Target {
          */
     bool Renderer::createDeviceObjects(ID3D11Device* device)
     {
-        ComPtr<ID3DBlob> vsBlob;
-        if (!compileShader(quadVertexShader(), "F4CFImGuiQuadVS", "vs_5_0", vsBlob)) {
-            return false;
-        }
-        HRESULT hr = device->CreateVertexShader(vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(), nullptr, _quadVertexShader.GetAddressOf());
+        HRESULT hr = device->CreateVertexShader(QUAD_VS, QUAD_VS_SIZE, nullptr, _quadVertexShader.GetAddressOf());
         if (FAILED(hr)) {
             return false;
         }
@@ -206,24 +151,17 @@ float4 main(PS_INPUT input) : SV_Target {
             { "POS", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D11_INPUT_PER_VERTEX_DATA, 0 },
             { "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, 12, D3D11_INPUT_PER_VERTEX_DATA, 0 },
         };
-        hr = device->CreateInputLayout(layoutDesc, 2, vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(), _quadInputLayout.GetAddressOf());
+        hr = device->CreateInputLayout(layoutDesc, 2, QUAD_VS, QUAD_VS_SIZE, _quadInputLayout.GetAddressOf());
         if (FAILED(hr)) {
             return false;
         }
 
-        ComPtr<ID3DBlob> psBlob;
-        if (!compileShader(K_QUAD_PIXEL_SHADER, "F4CFImGuiQuadPS", "ps_5_0", psBlob)) {
-            return false;
-        }
-        hr = device->CreatePixelShader(psBlob->GetBufferPointer(), psBlob->GetBufferSize(), nullptr, _quadPixelShader.GetAddressOf());
+        hr = device->CreatePixelShader(QUAD_PS, QUAD_PS_SIZE, nullptr, _quadPixelShader.GetAddressOf());
         if (FAILED(hr)) {
             return false;
         }
 
-        if (!compileShader(K_SRGB_IMAGE_PIXEL_SHADER, "F4CFImGuiSrgbImagePS", "ps_5_0", psBlob)) {
-            return false;
-        }
-        hr = device->CreatePixelShader(psBlob->GetBufferPointer(), psBlob->GetBufferSize(), nullptr, _srgbImagePixelShader.GetAddressOf());
+        hr = device->CreatePixelShader(SRGB_IMAGE_PS, SRGB_IMAGE_PS_SIZE, nullptr, _srgbImagePixelShader.GetAddressOf());
         if (FAILED(hr)) {
             return false;
         }
@@ -465,8 +403,14 @@ float4 main(PS_INPUT input) : SV_Target {
         viewport.MaxDepth = 1.0f;
         context->RSSetViewports(1, &viewport);
 
-        // no depth write, so where two frames' canvases overlap the farther frame is drawn first
+        // no depth write, so where two frames' canvases overlap the farther frame is drawn first; the own context's
+        // canvas, the keyboard, last of all, over the mod's other canvases from any angle
         std::ranges::stable_sort(drawn, [](const auto& lhs, const auto& rhs) {
+            const bool lhsOwn = lhs.first->target == PassTarget::OwnContext;
+            const bool rhsOwn = rhs.first->target == PassTarget::OwnContext;
+            if (lhsOwn != rhsOwn) {
+                return rhsOwn;
+            }
             return farthestQuad(*lhs.first) > farthestQuad(*rhs.first);
         });
         for (const auto& [pass, texture] : drawn) {

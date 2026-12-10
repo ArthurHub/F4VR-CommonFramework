@@ -27,7 +27,7 @@ activation-sphere icons. Read it to write a layer of your own, or to know why so
 | [`RenderUtils.h`](RenderUtils.h) | The game's D3D11 device and context, and `ScopedPipelineState`. |
 | [`StereoCamera.h`](../../vr/render/StereoCamera.h) | VR only. The per-eye `StereoCameraConstants` a draw callback is handed. |
 | [`ScreenSize.h`](../../flat/render/ScreenSize.h) | Flat only. `screenSize()`, the size of the screen the UI pass draws. |
-| [`TextFont.h`](TextFont.h) | The font as a distance-field atlas, and text measuring (`measureText`, `fitText`, `textDescent`, `measureTextRun`). |
+| [`TextFont.h`](TextFont.h) | The font as a distance-field atlas its glyphs are drawn into as text needs them, and text measuring (`measureText`, `fitText`, `textDescent`, `measureTextRun`). |
 | [`Texture.h`](Texture.h) | Images through the engine's own loader, shared per path (loose and BA2), and images from pixels. |
 | [`SceneDepthCapture.h`](../../vr/render/SceneDepthCapture.h) | Takes the engine's scene depth for the frame, read-only, for occlusion. |
 | [`SceneDepthResample.h`](../../vr/render/SceneDepthResample.h) | The copy made under an upscaler (DLSS, FSR). |
@@ -78,11 +78,24 @@ void MyMod::onFrameUpdate()
 The framework's font, Roboto Medium or the mod's `Data\Interface\<ModName>\<ModName>.ttf`
 (`CUSTOM_TEXT_FONT_PATH`), drawn from a distance-field atlas, sharp at any size, distance or angle.
 
-- **Read once,** the first time text needs it, so replacing it takes a restart. The ImGui canvases use
+- **Mapped once,** the first time text needs it, so replacing it takes a restart; only the pages its glyphs touch are
+  read, so a large font costs little. The ImGui canvases use
   the same bytes, and its bold and italic faces (`<ModName>-Bold.ttf`, `<ModName>-Italic.ttf`).
-- **Building the atlas stalls a frame** (~0.1 s), on the first draw of anything, as lines and fills
-  sample it too. A mod that draws sets `ModBase::Settings::preloadRendering`: the atlas is then built on
-  a background thread from plugin load, and the pipeline at game loaded.
+- **Glyphs are drawn as text needs them,** any character the font has, in any script: a character's
+  metrics are read the first time it is measured or laid out, and its distance field drawn on a worker
+  thread, then uploaded by the render thread before a frame into a 2048x2048 atlas kept on the GPU alone. A glyph not drawn yet is
+  skipped for a frame or two; text measured on the game thread before it is drawn, as the VR UI's, is
+  usually ready. A character the font lacks draws as `?`, but for CJK (below). A full atlas, about 1100 Latin or 850 CJK glyphs, starts over
+  with the glyphs drawn from then on.
+- **Nothing is built ahead:** the font loads, in a few milliseconds, when text is first measured or
+  laid out, and its worker thread and atlas are made then, so a mod that draws no overlay text has
+  neither. The render pipeline is built on the first frame that draws, in under a millisecond.
+- **CJK from Windows' fonts:** a Chinese, Japanese or Korean character the font lacks comes from Yu Gothic, Microsoft
+  YaHei, Microsoft JhengHei or Malgun Gothic, the first that has it, ordered by the language of the mod's texts so its
+  Han shapes win (`CjkFonts.h`). They are mapped from Windows' Fonts folder on its thread pool the first time such a
+  character is measured, or as the font loads where the language is CJK, and the character is a blank one em wide
+  until then. Scaled to the main font's em, with no kerning. A layout kept across frames is redone when
+  `textFontVersion()` changes, as `vrui::UITextPanel`'s is. Nothing of them is loaded for text with no CJK.
 - **Sizes are a capital letter's height.** `measureText(text, textHeight)` gives a width in that unit,
   `textDescent` the room below the baseline.
 
@@ -228,9 +241,14 @@ records or Tracy is connected, events only while a capture tool is attached.
 
 ## Zero cost until used, never removed
 
-- **Nothing is installed until a layer has something to draw.** `ensureInstalled()` compiles the
+- **Nothing is installed until a layer has something to draw.** `ensureInstalled()` creates the
   shaders, builds the pipeline and patches the compositor vtable; a missing dependency logs once and
   retries next frame.
+- **The shaders are compiled at build time:** each `shaders/*.hlsl` is compiled by the Windows SDK's `fxc` into its
+  bytecode, which is the same on every machine, and embedded in the library
+  ([`cmake/shaders.cmake`](../../../cmake/shaders.cmake)), so the game compiles no HLSL and only the driver's own step runs as a shader is created. A shader
+  includes a framework header by its path under `src/`, as the pixel shader the distance-field encoding of
+  `core/render/SdfEncoding.h`.
 - **With no callback active,** the hook is one atomic read and a tail call to `Submit`.
 - **The patch is never removed,** and the original `Submit` is always chained. Two mods may install on
   the same frame, so the slot swap is serialized by a process-wide named mutex: losing that race would
@@ -255,10 +273,10 @@ overlays as the game's own menus, and screenshots have them.
 
 ## Addresses
 
-- **The VR render camera globals** (`0x6235AC8` on 1.2.72, read through CommonLibF4VR's
+- **The VR render camera globals** (`0x6235AC8` on 1.2.72, read through FO4-CommonLib's
   `RE::VRRenderCamera`): the one address of the overlay itself. Overlay geometry that reads as garbage
   after a runtime change, suspect it first.
-- **The scene-depth capture's two,** CommonLibF4VR's `RE::VRHookSites::SceneDepthCommitGraphicsState`,
+- **The scene-depth capture's two,** FO4-CommonLib's `RE::VRHookSites::SceneDepthCommitGraphicsState`,
   used by [`SceneDepthCapture.cpp`](../../vr/render/SceneDepthCapture.cpp), checked for
   the instructions expected there, so a bad one disables occlusion rather than misplacing anything.
 

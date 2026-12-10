@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -253,6 +254,97 @@ TEST_CASE("Enter does nothing on a one-line field, and Done leaves a field as Im
     // a reset for the next field keeps the field's kind, which is set for each field
     typing.reset();
     CHECK(typing.isEnabled(enter));
+}
+
+TEST_CASE("the numeric page is a numpad's digits, 7 8 9 on top, with the editing keys at the right and the line on top", "[imgui][keyboard]")
+{
+    const auto rows = keyboardRows(KeyboardPage::Numeric);
+    REQUIRE(rows.size() == 5);
+    const auto labels = [](const std::span<const KeyboardKey> row) {
+        std::vector<std::string_view> found;
+        for (const KeyboardKey& key : row) {
+            found.push_back(key.label);
+        }
+        return found;
+    };
+    CHECK(rows[0][0].action == KeyAction::Line);
+    CHECK(rows[0][1].action == KeyAction::Left);
+    CHECK(rows[0][2].action == KeyAction::Right);
+    CHECK(labels(rows[1]) == std::vector<std::string_view>{ "7", "8", "9", "Backspace" });
+    CHECK(labels(rows[2]) == std::vector<std::string_view>{ "4", "5", "6", "Clear" });
+    CHECK(labels(rows[3]) == std::vector<std::string_view>{ "1", "2", "3", "-" });
+    CHECK(labels(rows[4]) == std::vector<std::string_view>{ "0", ".", "Done" });
+    // every row as wide, so the columns line up
+    for (const auto row : rows) {
+        float units = 0.0f;
+        for (const KeyboardKey& key : row) {
+            units += key.units;
+        }
+        CHECK(near(units, 8.0f));
+    }
+    // no page key: the field takes nothing the other pages type
+    for (const auto row : rows) {
+        for (const KeyboardKey& key : row) {
+            CHECK(key.action != KeyAction::ToPage);
+        }
+    }
+}
+
+TEST_CASE("a field that takes a number has the numeric page, and a text field the letters", "[imgui][keyboard]")
+{
+    KeyboardTyping typing;
+    typing.setField(KeyboardField{ .number = true });
+    CHECK(typing.page() == KeyboardPage::Numeric);
+    typing.reset();
+    CHECK(typing.page() == KeyboardPage::Numeric);
+
+    typing.setField(KeyboardField{});
+    CHECK(typing.page() == KeyboardPage::Letters);
+    // a text field keeps the page it is on
+    typing.press(keyLabeled(KeyboardPage::Letters, "?123"));
+    typing.setField(KeyboardField{});
+    CHECK(typing.page() == KeyboardPage::Symbols);
+}
+
+TEST_CASE("the point is pressed only in a field with decimals, and the minus only where a negative is taken", "[imgui][keyboard]")
+{
+    const KeyboardKey& point = keyLabeled(KeyboardPage::Numeric, ".");
+    const KeyboardKey& minus = keyLabeled(KeyboardPage::Numeric, "-");
+    const KeyboardKey& seven = keyLabeled(KeyboardPage::Numeric, "7");
+    KeyboardTyping typing;
+    typing.setField(KeyboardField{ .number = true });
+    CHECK(typing.isEnabled(point));
+    CHECK(typing.isEnabled(minus));
+    CHECK(typed(typing.press(minus)) == "-");
+    CHECK(typed(typing.press(point)) == ".");
+    CHECK(typed(typing.press(seven)) == "7");
+
+    typing.setField(KeyboardField{ .number = true, .decimals = false, .negatives = false });
+    CHECK_FALSE(typing.isEnabled(point));
+    CHECK_FALSE(typing.isEnabled(minus));
+    CHECK(typing.isEnabled(seven));
+    CHECK(typing.isEnabled(keyWith(KeyboardPage::Numeric, KeyAction::Done)));
+}
+
+TEST_CASE("the numeric page's keys fill its area: four columns, the 0 two of them wide", "[imgui][keyboard]")
+{
+    constexpr float width = 530.0f;
+    constexpr float height = 362.0f;
+    constexpr float gap = 9.0f;
+    const auto keys = layoutKeys(KeyboardPage::Numeric, width, height, gap);
+    const auto rectOf = [&keys](const std::string_view label) {
+        return *std::ranges::find_if(keys, [label](const KeyRect& rect) {
+            return rect.key->label == label;
+        });
+    };
+    const KeyRect seven = rectOf("7");
+    const KeyRect zero = rectOf("0");
+    const KeyRect backspace = rectOf("Backspace");
+    CHECK(near(seven.x, 0.0f));
+    CHECK(near(backspace.x + backspace.width, width));
+    CHECK(near(zero.width, 2.0f * seven.width + gap));
+    CHECK(near(rectOf("Done").x, backspace.x));
+    CHECK(near(keys.back().y + keys.back().height, height));
 }
 
 TEST_CASE("Backspace and the caret keys repeat, and the others do not", "[imgui][keyboard]")

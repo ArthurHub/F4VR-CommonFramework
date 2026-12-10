@@ -18,8 +18,9 @@ namespace f4cf::imgui
      * ImGui's style of the main context, the keyboard and a panel's edge are drawn in. What it does not set is the shape
      * of a drawn part: a mark, an icon, an arrow. Sizes are in the canvas's pixels, the panel's in vrui units.
      *
-     * Its defaults are the framework's own look, its green, as vrui::F4CF_PANEL_STYLE: a mod that sets no theme gets
-     * them. A mod with a design sets every field from it, so a default that changes later does not change that mod.
+     * Its defaults are the framework's own look, the look of its UI mods' panels: the house green of
+     * vrui::F4CF_PANEL_STYLE, with a glass and an edge heavier than a vrui panel's. A mod that sets no theme gets them.
+     * A mod with a design of its own sets every field from it, so a default that changes later does not change that mod.
      *
      *     controls::get().setTheme(myDesignTheme());
      *     panel->setStyle(imgui::panelStyle(controls::get().theme())); // vr/imgui/ImGuiThemeVR.h
@@ -67,7 +68,7 @@ namespace f4cf::imgui
         render::Color scrim = render::Color::rgba(5, 8, 6, 140);
 
         // the background of a panel, and of the keyboard
-        render::Color glass = render::Color::rgba(15, 15, 15, 166);
+        render::Color glass = render::Color::rgba(15, 15, 15, 217);
 
         // the fill of a navigation pane, so it reads as a fixed region
         render::Color plate = render::Color::rgba(10, 250, 120, 15);
@@ -109,9 +110,9 @@ namespace f4cf::imgui
         float space12 = 48.0f;
 
         // a panel's edge, corner and padding, in vrui units
-        float panelBorderUnits = 0.05f;
-        float panelCornerUnits = 0.2f;
-        float panelPaddingUnits = 0.15f;
+        float panelBorderUnits = 0.08f;
+        float panelCornerUnits = 0.5f;
+        float panelPaddingUnits = 0.3f;
 
         void applyTo(ImGuiStyle& style) const;
     };

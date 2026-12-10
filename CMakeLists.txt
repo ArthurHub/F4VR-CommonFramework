@@ -53,24 +53,24 @@ else()
 endif()
 
 
-# >>> CommonLibF4VR: locate and add
+# >>> FO4-CommonLib: locate and add
 if(DEFINED COMMON_LIB_F4VR_PATH AND NOT COMMON_LIB_F4VR_PATH STREQUAL "")
   set(COMMON_LIB_F4VR_PATH_SELECTED ${COMMON_LIB_F4VR_PATH} CACHE STRING "" FORCE)
-  message(">>> Using CommonLibF4VR from custom variable: '${COMMON_LIB_F4VR_PATH_SELECTED}'")
+  message(">>> Using FO4-CommonLib from custom variable: '${COMMON_LIB_F4VR_PATH_SELECTED}'")
 else()
-  set(COMMON_LIB_F4VR_PATH_SELECTED "${ROOT_DIR}/external/CommonLibF4VR" CACHE STRING "" FORCE)
-  message(">>> Using CommonLibF4VR in external: '${COMMON_LIB_F4VR_PATH_SELECTED}'")
+  set(COMMON_LIB_F4VR_PATH_SELECTED "${ROOT_DIR}/external/FO4-CommonLib" CACHE STRING "" FORCE)
+  message(">>> Using FO4-CommonLib in external: '${COMMON_LIB_F4VR_PATH_SELECTED}'")
 endif()
 # Verify path is correct
 if(NOT EXISTS "${COMMON_LIB_F4VR_PATH_SELECTED}/CommonLibF4/include/REL/Relocation.h")
-  message(FATAL_ERROR ">> CommonLibF4VR path not found in '${COMMON_LIB_F4VR_PATH_SELECTED}'!\n >> Did you init submodules? (git submodule update --init --recursive)\n >> or set COMMON_LIB_F4VR_PATH?")
+  message(FATAL_ERROR ">> FO4-CommonLib path not found in '${COMMON_LIB_F4VR_PATH_SELECTED}'!\n >> Did you init submodules? (git submodule update --init --recursive)\n >> or set COMMON_LIB_F4VR_PATH?")
 endif()
 
 
 # >>> Create Project
 project(${NAME} VERSION ${VERSION} LANGUAGES CXX)
 message(">>> Building '${PROJECT_NAME}' v:${PROJECT_VERSION}")
-message(">>> Using CommonLibF4VR: '${COMMON_LIB_F4VR_PATH_SELECTED}'")
+message(">>> Using FO4-CommonLib: '${COMMON_LIB_F4VR_PATH_SELECTED}'")
 
 # >>> Build flags / LTO
 add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
@@ -100,7 +100,7 @@ if(F4CF_WITH_TRACY)
   mark_as_advanced(CMAKE_MAP_IMPORTED_CONFIG_TRACY)
 endif()
 
-# >>> The game the build is for. VR: Fallout 4 VR. FLAT: flat Fallout 4, 1.10.163, 1.10.984 and 1.11.240 in one build. CommonLibF4VR
+# >>> The game the build is for. VR: Fallout 4 VR. FLAT: flat Fallout 4, 1.10.163, 1.10.984 and 1.11.240 in one build. FO4-CommonLib
 # compiles each game's struct layouts in, so one build runs in one game only, and the VR-only files stay out of FLAT.
 set(F4CF_RUNTIME "VR" CACHE STRING "The game the build is for: VR (Fallout 4 VR) or FLAT (flat Fallout 4)")
 set_property(CACHE F4CF_RUNTIME PROPERTY STRINGS VR FLAT)
@@ -200,15 +200,15 @@ target_include_directories(${PROJECT_NAME}
 )
 
 
-# >>> Embedded fonts: a TTF is compiled in as a byte array, so the framework carries its own font and
-# no mod has to ship one. <namespace>::<symbol> holds the bytes of font, in the generated source output.
-function(f4cf_embed_font font output namespace symbol)
+# >>> Embedded files: a font or a text file is compiled in as a byte array, so the framework carries its own and
+# no mod has to ship it. <namespace>::<symbol> holds the bytes of file, in the generated source output.
+function(f4cf_embed_file file output namespace symbol)
   set(source "${BUILD_DIR}/generated/${output}")
-  get_filename_component(name "${font}" NAME)
+  get_filename_component(name "${file}" NAME)
   add_custom_command(
     OUTPUT "${source}"
-    COMMAND "${CMAKE_COMMAND}" "-DINPUT=${font}" "-DOUTPUT=${source}" -DNAMESPACE=${namespace} -DSYMBOL=${symbol} -P "${ROOT_DIR}/cmake/embed-binary.cmake"
-    DEPENDS "${font}" "${ROOT_DIR}/cmake/embed-binary.cmake"
+    COMMAND "${CMAKE_COMMAND}" "-DINPUT=${file}" "-DOUTPUT=${source}" -DNAMESPACE=${namespace} -DSYMBOL=${symbol} -P "${ROOT_DIR}/cmake/embed-binary.cmake"
+    DEPENDS "${file}" "${ROOT_DIR}/cmake/embed-binary.cmake"
     COMMENT "Embedding ${name}"
     VERBATIM
   )
@@ -217,8 +217,22 @@ function(f4cf_embed_font font output namespace symbol)
   source_group("Generated Files" FILES "${source}")
 endfunction()
 
+# >>> Shaders, compiled at build time and embedded as their bytecode (cmake/shaders.cmake)
+include(${ROOT_DIR}/cmake/shaders.cmake)
+if(F4CF_RUNTIME STREQUAL "VR")
+  # the overlay of src/vr/render/PrimitiveDrawRenderer.cpp
+  f4cf_compile_shader(${PROJECT_NAME} "${SOURCE_DIR}/vr/render/shaders/PrimitiveDrawVS.hlsl" f4cf::render::internal PRIMITIVE_DRAW_VS)
+  f4cf_compile_shader(${PROJECT_NAME} "${SOURCE_DIR}/vr/render/shaders/PrimitiveDrawTextVS.hlsl" f4cf::render::internal PRIMITIVE_DRAW_TEXT_VS)
+  f4cf_compile_shader(${PROJECT_NAME} "${SOURCE_DIR}/vr/render/shaders/PrimitiveDrawPS.hlsl" f4cf::render::internal PRIMITIVE_DRAW_PS DEPENDS "${SOURCE_DIR}/core/render/SdfEncoding.h")
+  # the scene depth copy of src/vr/render/SceneDepthResample.cpp
+  f4cf_compile_shader(${PROJECT_NAME} "${SOURCE_DIR}/vr/render/shaders/SceneDepthResampleVS.hlsl" f4cf::render::sceneDepth::internal SCENE_DEPTH_RESAMPLE_VS)
+  f4cf_compile_shader(${PROJECT_NAME} "${SOURCE_DIR}/vr/render/shaders/SceneDepthResamplePS.hlsl" f4cf::render::sceneDepth::internal SCENE_DEPTH_RESAMPLE_PS)
+endif()
+
 # the text font of src/core/render/TextFont.cpp
-f4cf_embed_font("${SOURCE_DIR}/core/render/fonts/Roboto-Medium.ttf" EmbeddedTextFont.cpp f4cf::render::internal TEXT_FONT_TTF)
+f4cf_embed_file("${SOURCE_DIR}/core/render/fonts/Roboto-Medium.ttf" EmbeddedTextFont.cpp f4cf::render::internal TEXT_FONT_TTF)
+# the framework's own English texts of src/core/common/Texts.cpp
+f4cf_embed_file("${ROOT_DIR}/data/strings/f4cf_en.txt" EmbeddedStringsEn.cpp f4cf::common::internal FRAMEWORK_STRINGS_EN)
 # stb_truetype rasterizes it - vendored rather than taken from the imgui port, so text still builds
 # with F4CF_WITH_IMGUI_UI off
 target_include_directories(${PROJECT_NAME} PRIVATE "${ROOT_DIR}/external/stb")
@@ -227,10 +241,9 @@ target_include_directories(${PROJECT_NAME} PRIVATE "${ROOT_DIR}/external/stb")
 target_link_libraries(${PROJECT_NAME}
   PUBLIC
     CommonLibF4::CommonLibF4
-    # D3D11 + runtime shader compiler for the overlays and the ImGui canvases (src/*/render, src/core/imgui); PUBLIC so consumer
-    # DLLs linking this static lib pick them up
+    # D3D11 for the overlays and the ImGui canvases (src/*/render, src/core/imgui); PUBLIC so consumer DLLs linking this
+    # static lib pick it up
     d3d11
-    d3dcompiler
 )
 
 # cpptrace (via vcpkg)
@@ -273,8 +286,15 @@ if(F4CF_WITH_IMGUI_UI)
   target_link_libraries(${PROJECT_NAME} PUBLIC imgui::imgui windowscodecs)
   target_compile_definitions(${PROJECT_NAME} PUBLIC F4CF_WITH_IMGUI_UI=1)
   # the bold and italic faces of the canvas font, beside the text font (src/core/imgui/ImGuiFonts.cpp)
-  f4cf_embed_font("${SOURCE_DIR}/core/render/fonts/Roboto-Black.ttf" EmbeddedBoldFont.cpp f4cf::imgui::internal BOLD_FONT_TTF)
-  f4cf_embed_font("${SOURCE_DIR}/core/render/fonts/Roboto-MediumItalic.ttf" EmbeddedItalicFont.cpp f4cf::imgui::internal ITALIC_FONT_TTF)
+  f4cf_embed_file("${SOURCE_DIR}/core/render/fonts/Roboto-Black.ttf" EmbeddedBoldFont.cpp f4cf::imgui::internal BOLD_FONT_TTF)
+  f4cf_embed_file("${SOURCE_DIR}/core/render/fonts/Roboto-MediumItalic.ttf" EmbeddedItalicFont.cpp f4cf::imgui::internal ITALIC_FONT_TTF)
+  # the canvases' composite of src/core/imgui/ImGuiRenderer.cpp, its vertex shader the runtime's
+  string(TOLOWER "${F4CF_RUNTIME}" _F4CF_RUNTIME_FOLDER)
+  f4cf_compile_shader(${PROJECT_NAME} "${SOURCE_DIR}/${_F4CF_RUNTIME_FOLDER}/imgui/shaders/QuadVS.hlsl" f4cf::imgui::internal QUAD_VS)
+  f4cf_compile_shader(${PROJECT_NAME} "${SOURCE_DIR}/core/imgui/shaders/QuadPS.hlsl" f4cf::imgui::internal QUAD_PS)
+  f4cf_compile_shader(${PROJECT_NAME} "${SOURCE_DIR}/core/imgui/shaders/SrgbImagePS.hlsl" f4cf::imgui::internal SRGB_IMAGE_PS)
+  # ImGui's DX11 backend compiles its own shaders as it starts
+  target_link_libraries(${PROJECT_NAME} PUBLIC d3dcompiler)
   message(">>> Dear ImGui UI layer (f4cf::imgui): enabled")
 else()
   message(">>> Dear ImGui UI layer (f4cf::imgui): disabled")
@@ -407,6 +427,9 @@ string(REPLACE "/Ob2" "/Ob3" CMAKE_CXX_FLAGS_TRACY "${CMAKE_CXX_FLAGS_TRACY}")
 # >>> The pieces of a unit test executable, the framework's and a mod's: F4CF::test_main,
 # F4CF::test_no_game and f4cf_discover_tests_by_folder (docs/mod-tests.md)
 include(${ROOT_DIR}/cmake/tests.cmake)
+
+# >>> f4cf_copy_to_game, which copies a mod's DLL and data into the game on each build (cmake/copy-to-game.cmake)
+include(${ROOT_DIR}/cmake/copy-to-game.cmake)
 
 # >>> Unit tests for the game-independent logic (tests/), run with ctest. ON when the framework is built on its
 # own; a mod that adds it with add_subdirectory turns it on to build and run them with its own tests, and then

@@ -1,7 +1,9 @@
 #include "Sliders.h"
 
 #include <algorithm>
+#include <charconv>
 #include <cmath>
+#include <format>
 
 #include "Frames.h"
 #include "Marks.h"
@@ -115,15 +117,78 @@ namespace
         return std::clamp(static_cast<float>(stepped), range.min, range.max);
     }
 
+    // a value this near a step, in steps, is on it
+    constexpr double ON_STEP_TOLERANCE = 0.001;
+
     /**
      * The edit of a slider a number of steps from its value: a change is to be written, and gives the hand its pulse.
+     * From a value between two steps, as a typed one, the first step is to the step on that side of it.
      */
     SliderEdit stepBy(const SliderRange& range, const float value, const int steps)
     {
-        const float step = range.step > 0.0f ? range.step : (range.max - range.min) / STEPS_WITH_NO_STEP;
-        const float stepped = onStep(range, value + static_cast<float>(steps) * step);
+        float stepped = 0.0f;
+        if (range.step > 0.0f) {
+            const double place = (static_cast<double>(value) - range.min) / range.step;
+            const double nearest = std::round(place);
+            const double target = std::abs(place - nearest) < ON_STEP_TOLERANCE ? nearest + steps : steps > 0 ? std::ceil(place) + steps - 1 : std::floor(place) + steps + 1;
+            stepped = std::clamp(static_cast<float>(range.min + target * range.step), range.min, range.max);
+        } else {
+            stepped = onStep(range, value + static_cast<float>(steps) * (range.max - range.min) / STEPS_WITH_NO_STEP);
+        }
         const bool write = f4cf::common::fNotEqual(stepped, value);
         return { .value = stepped, .write = write, .pulse = write };
+    }
+
+    /**
+     * The id of the text input a slider's value is typed in, kept apart from the slider's own.
+     */
+    ImGuiID typedId(const ImGuiID id)
+    {
+        return ImHashStr("typed", 0, id);
+    }
+
+    /**
+     * The number a whole text is, none for an empty text or one with more than a number.
+     */
+    std::optional<float> wholeNumber(const std::string_view text)
+    {
+        float number = 0.0f;
+        const auto* end = text.data() + text.size();
+        const auto [read, error] = std::from_chars(text.data(), end, number);
+        return error == std::errc() && read == end && !text.empty() ? std::optional(number) : std::nullopt;
+    }
+
+    /**
+     * Edits the value typed in the box of a slider's value: a press that starts and ends on the box starts the edit,
+     * with the number selected, and the value the edit ends with is put in the range, and on a step with `snap`, to be
+     * written where it is another. Returns whether the value is typed in this frame, as the edit starts, lasts or
+     * ends, so nothing else of the slider edits it.
+     */
+    bool editTyped(const ImGuiID id, const ImRect& valueBox, const SliderRow& row, const float value, const SliderRange& range, const SliderTyping& typing, SliderEdit& edit)
+    {
+        const auto& io = ImGui::GetIO();
+        const auto textId = typedId(id);
+        const bool start = row.pressed && valueBox.Contains(io.MousePos) && valueBox.Contains(io.MouseClickedPos[ImGuiMouseButton_Left]);
+        if (!start && !get().isTextEdited(textId)) {
+            return false;
+        }
+        const auto text = typing.text.empty() ? std::format("{}", value) : typing.text;
+        f4cf::imgui::NumberField taken = typing.number;
+        if (!taken.hasRange() && !typing.value) {
+            taken.min = range.min;
+            taken.max = range.max;
+        }
+        const auto typed = textEdit(textId, valueBox, start, text, { .number = taken, .selectAll = true }, { .padding = sliderValuePadding() });
+        edit.pulse = edit.pulse || typed.pulse;
+        if (typed.write) {
+            if (const auto number = typing.value ? typing.value(*typed.write) : wholeNumber(*typed.write)) {
+                const float clamped = std::clamp(*number, range.min, range.max);
+                const float put = typing.snap ? onStep(range, clamped) : clamped;
+                edit.value = put;
+                edit.write = f4cf::common::fNotEqual(put, value);
+            }
+        }
+        return true;
     }
 }
 
@@ -188,9 +253,12 @@ namespace f4cf::imgui::controls
      * trigger is let go, and not before: a store can write a file for each. After Back the drag gives nothing.
      * A pull on a step arrow steps the slider, and again while it is held, until the ray leaves the arrow. The thumbstick
      * steps the slider whose row the ray is on, once it is there for a short time. Each step is to be written.
-     * The hand gets its pulse as the pull takes hold of the slider, or a step changes it.
+     * A press on the box of the value types one, unless `typing` is off: the value the edit ends with is written. While
+     * it is typed, nothing else of the slider edits it, and a press beside the box ends the edit as it leaves ImGui's field.
+     * The hand gets its pulse as the pull takes hold of the slider, a step changes it, or a press starts typing.
      */
-    SliderEdit sliderEdit(const ImGuiID id, const float right, const float top, const SliderRow& row, const float value, const SliderRange& range, const SliderLayout& layout)
+    SliderEdit sliderEdit(const ImGuiID id, const float right, const float top, const SliderRow& row, const float value, const SliderRange& range, const SliderLayout& layout,
+        const SliderTyping& typing)
     {
         auto& state = get().sliders();
         const auto& io = ImGui::GetIO();
@@ -222,6 +290,15 @@ namespace f4cf::imgui::controls
                 state.pointedSeconds = 0.0f;
                 state.pushIgnored = state.pushSide != 0;
             }
+        }
+        edit.valuePointed = typing.enabled && row.pointed && boxes.valueBox.Contains(io.MousePos);
+        if (edit.valuePointed) {
+            state.valuePointed = id;
+        } else if (state.valuePointed == id) {
+            state.valuePointed = 0;
+        }
+        if (typing.enabled && editTyped(id, boxes.valueBox, row, value, range, typing, edit)) {
+            return edit;
         }
         if (state.dragged == id) {
             if (state.dragCancelled) {
@@ -258,6 +335,8 @@ namespace f4cf::imgui::controls
     /**
      * A slider that ends at the right: its track between its step arrows, with a fill from the least to the grab, and the
      * box of its value with its text, in its tone's color. While it is dragged the grab and the outline of the track glow.
+     * The box a press types a value in has the look of a button under the ray while the ray is on it, and while a value
+     * is typed its edit draws the field in its place.
      * A slider with no value has no fill, no grab and an empty box. The arrow of the end the value is at is disabled, and
      * so are both with no value. Returns its left edge.
      */
@@ -277,7 +356,14 @@ namespace f4cf::imgui::controls
         if (dragged) {
             drawOutline(track.Min, track.Max, colors.glow);
         }
-        drawFrame(boxes.valueBox, tone);
+        // a value that is typed is in the edit's field, which its edit draws from the frame after the press
+        const bool typed = get().isTextEdited(typedId(id)) && get().text().active;
+        if (!typed && state.valuePointed == id && row.pointed) {
+            ImGui::GetWindowDrawList()->AddRectFilled(boxes.valueBox.Min, boxes.valueBox.Max, ImGui::GetColorU32(colors.hover), get().theme().frameRounding);
+            drawOutline(boxes.valueBox.Min, boxes.valueBox.Max, tone == Tone::Error ? colors.error : colors.accent);
+        } else if (!typed) {
+            drawFrame(boxes.valueBox, tone);
+        }
         if (!value) {
             return boxes.previous.Min.x;
         }
@@ -295,9 +381,11 @@ namespace f4cf::imgui::controls
             dragged ? ImGui::GetColorU32(colors.glow) : color,
             grabRounding());
 
-        ImGui::PushFont(nullptr, text.fontSize);
-        drawTextIn(boxes.valueBox, text.text, toneColor, 1.0f, sliderValuePadding());
-        ImGui::PopFont();
+        if (!typed) {
+            ImGui::PushFont(nullptr, text.fontSize);
+            drawTextIn(boxes.valueBox, text.text, toneColor, 1.0f, sliderValuePadding());
+            ImGui::PopFont();
+        }
         return boxes.previous.Min.x;
     }
 

@@ -5,7 +5,7 @@ namespace f4cf::imgui
 {
     /**
      * How fast a gamepad's sticks move the cursor and scroll, each at a full push. The right stick moves the cursor, as
-     * the mouse; the left one scrolls what the cursor is on. A moves the cursor's left button.
+     * the mouse; the left one scrolls what the cursor is on. A and RT are the left button, X the right one.
      */
     struct GamepadCursor
     {

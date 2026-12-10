@@ -8,6 +8,7 @@
 #include <imgui_internal.h>
 
 #include "core/imgui/ImGuiFonts.h"
+#include "core/imgui/NumberField.h"
 #include "core/imgui/controls/Text.h"
 #include "core/imgui/controls/TextInputs.h"
 
@@ -143,18 +144,40 @@ TEST_CASE("Controls text inputs: a live one writes each change as it is typed, a
     CHECK_FALSE(get().isTextEdited(context.id));
 }
 
-TEST_CASE("Controls text inputs: one that takes a number keeps only its characters")
+TEST_CASE("Controls text inputs: one that takes a number keeps only its characters, a minus where its range has a negative")
 {
-    const auto typed = [](const TextChars chars) {
-        TestContext context({ .chars = chars });
+    const auto typed = [](const imgui::NumberField number) {
+        TestContext context({ .number = number });
         context.text.clear();
         context.start();
         context.type("-1a2.5");
         context.pressKey(ImGuiKey_Enter);
         return context.text;
     };
-    CHECK(typed(TextChars::Integer) == "-125");
-    CHECK(typed(TextChars::Decimal) == "-12.5");
+    CHECK(typed({ .decimals = false }) == "-125");
+    CHECK(typed({}) == "-12.5");
+    CHECK(typed({ .min = -10.0, .max = 10.0 }) == "-12.5");
+    CHECK(typed({ .min = 0.0, .max = 10.0 }) == "12.5");
+}
+
+TEST_CASE("Controls text inputs: one that takes a number tells the keyboard while it is edited, and a text tells nothing")
+{
+    TestContext context({ .number = imgui::NumberField{ .decimals = false, .min = 0.0, .max = 100.0 } });
+    context.start();
+    const auto told = imgui::internal::numberFieldOf(ImGui::GetActiveID());
+    REQUIRE(told.has_value());
+    CHECK_FALSE(told->decimals);
+    CHECK_FALSE(told->takesNegative());
+    context.type("5");
+    context.pressKey(ImGuiKey_Enter);
+    CHECK_FALSE(get().isTextEdited(context.id));
+    CHECK_FALSE(imgui::internal::numberFieldOf(ImGui::GetActiveID()).has_value());
+
+    // the same field edited as a text, in a later frame
+    context.options = {};
+    context.start();
+    CHECK(ImGui::GetActiveID() != 0);
+    CHECK_FALSE(imgui::internal::numberFieldOf(ImGui::GetActiveID()).has_value());
 }
 
 TEST_CASE("Controls text inputs: a most of characters cuts what is typed past it, counted in characters of UTF-8")

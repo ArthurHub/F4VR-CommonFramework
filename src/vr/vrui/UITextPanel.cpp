@@ -7,6 +7,7 @@
 #include <string_view>
 #include <utility>
 
+#include "core/common/LineBreaks.h"
 #include "core/render/TextFont.h"
 
 namespace f4cf::vrui
@@ -129,8 +130,18 @@ namespace f4cf::vrui
                         addSpaces(span, pos, end - pos);
                         pos = end;
                     } else {
+                        // a run with no space is a word, or several where a line may break inside it: between
+                        // Chinese and Japanese characters (common::nextLineBreak)
                         const std::size_t end = (std::min)(text.find_first_of(WORD_ENDS, pos), text.size());
-                        _word.push_back({ span, pos, end - pos, render::measureTextRun(text.substr(pos, end - pos), _textHeight) });
+                        const std::string_view run = text.substr(pos, end - pos);
+                        for (std::size_t start = 0; start < run.size();) {
+                            const std::size_t pieceEnd = common::nextLineBreak(run, start);
+                            if (start > 0) {
+                                flushWord();
+                            }
+                            _word.push_back({ span, pos + start, pieceEnd - start, render::measureTextRun(run.substr(start, pieceEnd - start), _textHeight) });
+                            start = pieceEnd;
+                        }
                         pos = end;
                     }
                 }
@@ -619,7 +630,8 @@ namespace f4cf::vrui
      * The callback runs every frame, but it usually produces the same rows as last frame, so only what
      * affects the layout is compared - texts, spans and heights - and the layout is redone only when one
      * differs, or the width, text height, tab width or image scale does, or an image laid out without its
-     * size has loaded. The rows are taken either way, so a colour or decoration change still reaches the draw.
+     * size has loaded, or the font's glyphs changed (render::textFontVersion). The rows are taken either
+     * way, so a colour or decoration change still reaches the draw.
      *
      * An image reaching above the first line's capitals or below the last line's descenders makes the
      * block that much taller.
@@ -636,7 +648,7 @@ namespace f4cf::vrui
         std::swap(_rows, _scratchRows);
 
         if (layoutChanged || !_linesValid || availableWidth != _linesWrapWidth || _textHeightUnits != _linesTextHeight || _tabWidthUnits != _linesTabWidth ||
-            _imageScale != _linesImageScale || awaitedImageLoaded()) {
+            _imageScale != _linesImageScale || render::textFontVersion() != _linesFontVersion || awaitedImageLoaded()) {
             wrapRows(availableWidth);
         }
 
@@ -669,6 +681,7 @@ namespace f4cf::vrui
         _linesTextHeight = _textHeightUnits;
         _linesTabWidth = _tabWidthUnits;
         _linesImageScale = _imageScale;
+        _linesFontVersion = render::textFontVersion();
         _linesValid = true;
 
         // the images are gathered afresh, reusing the textures the last layout held

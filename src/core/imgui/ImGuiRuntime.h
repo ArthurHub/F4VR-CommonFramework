@@ -22,7 +22,6 @@ namespace f4cf::imgui::internal
     void appendDrawnQuads(std::vector<CanvasQuad>& quads, const CanvasQuad& quad, const CanvasPlacement& placement, const RE::NiPoint3& viewer);
 
     // the renderer, on the render thread
-    const char* quadVertexShader();
     CanvasQuad toTarget(const CanvasQuad& quad, const render::DrawFrame& frame);
     void drawQuadVertices(const render::DrawFrame& frame, ID3D11DepthStencilState* onTop, std::size_t occludedVertices, std::size_t vertexCount);
 }

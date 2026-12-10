@@ -7,6 +7,7 @@
 #include "GameRuntime.h"
 #include "MainLoopHook.h"
 #include "core/common/CommonUtils.h"
+#include "core/common/Texts.h"
 #include "core/devbench/DevBench.h"
 #include "core/game/CoSave.h"
 #include "core/game/DebugDump.h"
@@ -22,6 +23,23 @@
 
 namespace f4cf
 {
+    namespace
+    {
+        /**
+         * Has the mod's texts follow the language of Mods Config FO4 VR's menu, where it gives one: none before the menu
+         * loaded its own texts. A mod that has not loaded its texts yet loads them in it, and one that has loads them
+         * again only when they are in another, so the game's language that is the menu's too is loaded once.
+         */
+        void followMenuLanguage()
+        {
+            const auto language = mods_config::api::ModsConfigFO4Client::get().language();
+            auto& texts = common::Texts::get();
+            if (!language.empty() && texts.setMenuLanguage(language) && texts.isLoaded() && texts.language() != language) {
+                texts.reload();
+            }
+        }
+    }
+
     /**
      * The one mod of the DLL, which ModBase::get() answers from here on: its name, the version reported to F4SE, its config and
      * how the framework runs it. An empty f4seName or logFileName is the mod's name.
@@ -83,7 +101,7 @@ namespace f4cf
          * The license notice carried by every mod binary that links the framework, found with `strings` or a disassembler.
          * F4SE plugin load passes it to OutputDebugStringA: referenced code keeps it, where /OPT:REF would strip an unused constant.
          */
-        constexpr auto LICENSE_NOTICE = "F4VR-CommonFramework " F4CF_VERSION " (statically linked) is licensed under GPL-3.0-or-later with a Modding Exception.";
+        constexpr auto LICENSE_NOTICE = "FO4-CommonFramework " F4CF_VERSION " (statically linked) is licensed under GPL-3.0-or-later with a Modding Exception.";
 
         /**
          * The mod's version packed as F4SE packs a plugin's (REL::Version::pack), as F4SEPlugin_Version gives it, so
@@ -171,11 +189,9 @@ namespace f4cf
             // before any hook can open a zone; nothing unless the build links Tracy (F4CF_WITH_TRACY)
             perf::startTracy(_name.c_str());
 
-            GameRuntime::get().onPluginLoaded(_settings.preloadRendering);
-
             logger::info("Register F4SE messages...");
             _messaging = F4SE::GetMessagingInterface();
-            _messaging->RegisterListener(onF4SEMessage);
+            _messaging->RegisterListener(onF4SEMessageListener);
             if (_settings.coSaveId) {
                 setupCoSave();
             }
@@ -347,8 +363,8 @@ namespace f4cf
     /**
      * Gives the mod's client of Mods Config FO4 VR what the framework answers for every mod, and connects it: the states
      * `modVersion` and `configFile`, the config file the mod loaded, which a file of its config spec takes its path
-     * from with `pathFromClientState`, the function `openDevLayoutFile` for a spec's button, and the preview of a
-     * `live` setting of that file through its overrides.
+     * from with `pathFromClientState`, the function `openDevLayoutFile` for a spec's button, the preview of a `live`
+     * setting of that file through its overrides, and the mod's texts in the menu's language.
      */
     void ModBase::setupModsConfigClient()
     {
@@ -364,14 +380,22 @@ namespace f4cf
         GameRuntime::get().addModsConfigFunctions(client);
         _configPreviews.emplace(*_config);
         _configPreviews->subscribe(client);
+        // the menu tells its language as it loads its texts and as the player picks another
+        client.subscribeToMenuEvents([](const mods_config::api::MenuEventType event, std::string_view) {
+            if (event == mods_config::api::MenuEventType::LanguageChanged) {
+                followMenuLanguage();
+            }
+        });
         connectToModsConfigFO4(_name, _settings.modsConfigMinVersion);
+        followMenuLanguage();
     }
 
     /**
-     * F4SE messages listener to handle post load, game loaded, new game, and save loaded events.
+     * F4SE messages listener to handle post load, game loaded, new game, and save loaded events, then hand every
+     * message to the mod's onF4SEMessage: the plugin's only listener for F4SE, as F4SE keeps one per plugin and sender.
      */
     // ReSharper disable once CppParameterMayBeConstPtrOrRef
-    void ModBase::onF4SEMessage(F4SE::MessagingInterface::Message* msg)
+    void ModBase::onF4SEMessageListener(F4SE::MessagingInterface::Message* msg)
     {
         if (!msg) {
             return;
@@ -399,7 +423,22 @@ namespace f4cf
             logger::info("F4SE new game or save loaded message...");
             ModBase::get().onGameSessionLoadedInner();
         }
+
+        CPPTRACE_TRY
+        {
+            ModBase::get().onF4SEMessage(*msg);
+        }
+        CPPTRACE_CATCH(const std::exception& ex)
+        {
+            logger::error("onF4SEMessage failed for message {}: {}\n{}", msg->type, ex.what(), cpptrace::from_current_exception().to_string());
+        }
     }
+
+    /**
+     * The default for a mod that handles no F4SE message beyond the lifecycle hooks: nothing.
+     */
+    void ModBase::onF4SEMessage(const F4SE::MessagingInterface::Message&)
+    {}
 
     /**
      * On game fully loaded initialize things that should be initialized only once.
@@ -408,7 +447,7 @@ namespace f4cf
     {
         CPPTRACE_TRY
         {
-            GameRuntime::get().onGameLoaded(_settings.preloadRendering);
+            GameRuntime::get().onGameLoaded();
 
             if (_settings.setupMainGameLoop && _settings.setupMainGameLoopLate && !main_hook::hook()) {
                 game::GameThreadQueue::get().setAccepting(false);

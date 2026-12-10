@@ -25,7 +25,7 @@ When you finish an item, move its writeup into a focused `*-investigation.md` do
 
 - **Status:** OPEN
 - **What:** RE the contents of the 0x470-byte VR-only block in `PlayerCharacter`. Currently declared as `std::byte vrPlayerStatePadding[0x470]` (per commit `760b8b5`).
-- **Why:** This block almost certainly contains HMD pose, controller hand-bone refs, IK rig anchors, and other VR-essential state that VR mods (FRIK, scope mods, hand pose mods, body mods) need direct access to. Right now they get to it via guesswork or through PlayerNodes, not via typed CommonLibF4VR fields.
+- **Why:** This block almost certainly contains HMD pose, controller hand-bone refs, IK rig anchors, and other VR-essential state that VR mods (FRIK, scope mods, hand pose mods, body mods) need direct access to. Right now they get to it via guesswork or through PlayerNodes, not via typed FO4-CommonLib fields.
 - **How to start:**
   1. Cross-reference `Modding-Reference/F4VR/Analysis/gold/FRIK_RE_REFERENCE.md` and other VR-aware mod analyses — see which offsets in 0xB70..0xFE0 they read.
   2. In IDA, find the `PlayerCharacter` constructor (likely near `PlayerCharacter::GetSingleton`) and look at the init pattern in the 0xB70 range — mirrors how we cracked MiddleHighProcessData.
@@ -38,7 +38,7 @@ When you finish an item, move its writeup into a focused `*-investigation.md` do
 - **What:** Look for other classes that may have undocumented VR layout shifts beyond `PlayerCharacter` and `MiddleHighProcessData`. Likely candidates: `PlayerCamera`, `BSGraphics`, animation/skeleton-related types.
 - **Why:** Same pattern as MiddleHighProcessData — flat-FO4 RE will be wrong for VR, mods built on it will silently misread fields.
 - **How to start:**
-  1. Pick a CommonLibF4VR struct that's heavily used (BSAnimationGraphManager, ActorMover, BipedAnim, etc.).
+  1. Pick a FO4-CommonLib struct that's heavily used (BSAnimationGraphManager, ActorMover, BipedAnim, etc.).
   2. Find a small game-function getter in IDA that returns a known field offset.
   3. Compare returned offset against CommonLib's declaration. If they disagree, follow the recipe in [middlehigh-vr-shift-investigation.md](middlehigh-vr-shift-investigation.md).
 - **Heuristic:** focus on structs in `CommonLibF4/include/RE/Bethesda/` whose authors had no way of testing against VR (i.e., almost all of them).
@@ -50,7 +50,7 @@ When you finish an item, move its writeup into a focused `*-investigation.md` do
 - **Why:** Wrong vtable interpretation = calling the wrong game function = crashes or silent corruption.
 - **How to start:**
   1. Open the `.rdata` section in IDA, find the vtable for `class TESObjectREFR` (search for the RTTI name).
-  2. Walk the vtable entries one at a time, F5'ing each function; compare what it does to what CommonLibF4VR's declared signature at that slot expects.
+  2. Walk the vtable entries one at a time, F5'ing each function; compare what it does to what FO4-CommonLib's declared signature at that slot expects.
   3. Mismatches = either rename per actual function (like commit 15) or add an inline alias (like commit 16).
 - **Scope cap:** Don't try to do all classes. Just `TESObjectREFR` (124 vtable entries) and `Actor` (~70 add'l entries) is enough.
 
@@ -97,7 +97,7 @@ When you finish an item, move its writeup into a focused `*-investigation.md` do
 ### PlayerCamera state-name disagreement (slots 7 & 8)
 
 - **Status:** OPEN (documented, no code change needed)
-- **What:** f4sevr names PlayerCamera state slot 7 as `kCameraState_ThirdPerson1` and slot 8 as `kCameraState_ThirdPerson2`. CommonLibF4VR names them `kAnimated` and `k3rdPerson`. Same vtable slots, different semantic interpretation.
+- **What:** f4sevr names PlayerCamera state slot 7 as `kCameraState_ThirdPerson1` and slot 8 as `kCameraState_ThirdPerson2`. FO4-CommonLib names them `kAnimated` and `k3rdPerson`. Same vtable slots, different semantic interpretation.
 - **Why low value:** The slot indices match either way. Anyone iterating cameraStates[] uses the index, not the name. Worth verifying which interpretation matches the actual game logic but not urgent.
 - **How to start:** Trace one of the slot-7/slot-8 pointers and see what the camera state class's `OnEnter`/`Update` methods actually do.
 

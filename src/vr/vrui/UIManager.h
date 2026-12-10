@@ -43,7 +43,7 @@ namespace f4cf::vrui
         void attachPresetToOffhandWandRight(const std::shared_ptr<UIElement>& element, RE::NiPoint3 offset);
         void attachPresetToOffhandWrist(const std::shared_ptr<UIElement>& element, const RE::NiTransform& offset);
         void attachPresetToHMDBottom(const std::shared_ptr<UIElement>& element);
-        void attachPresetToWorldAtHMD(const std::shared_ptr<UIElement>& element, float recenterDistance = 0.0f);
+        void attachPresetToWorldAtHMD(const std::shared_ptr<UIElement>& element, float recenterDistance = 0.0f, std::function<void()> walkedAway = {});
         void recenterWorldElement(const std::shared_ptr<UIElement>& element);
 
         /**
@@ -104,12 +104,16 @@ namespace f4cf::vrui
         {
             std::shared_ptr<UIElement> element;
 
-            // the root's place in the world: the world transform its attach node had when the root was put there,
-            // and from then on where a hand moved it
+            // the root's place in the world: where the HMD was when the root was put there (its attach node's place
+            // and scale, turned as the head faced), and from then on where a hand moved it
             RE::NiTransform world;
 
             // the root is put where the HMD is again when the player is further than this from it. 0 for never.
             float recenterDistance = 0.0f;
+
+            // with one, it is called in place of the recenter, once until the player is within the distance again
+            std::function<void()> walkedAway;
+            bool walkedAwayTold = false;
 
             // the hand that holds the root and moves it, while one does
             std::optional<WorldHold> hold;

@@ -27,7 +27,7 @@ namespace f4cf::game
      * change made in the in-game settings menu applies without a restart.
      *
      * The interpolation of a smoothed snap is run here rather than handed to the engine's per-frame applier,
-     * which is gated behind a latch only the vanilla input handler clears — see the note on CommonLibF4VR's PlayerCharacter::UpdateVRUI.
+     * which is gated behind a latch only the vanilla input handler clears — see the note on FO4-CommonLib's PlayerCharacter::UpdateVRUI.
      * The one vanilla behaviour not reproduced is the comfort fade of the instant-snap style.
      *
      * Main thread only, and `turnByThumbstick()` (or `onFrameUpdate()`) must be called every frame for a

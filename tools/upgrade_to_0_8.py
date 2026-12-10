@@ -1,5 +1,5 @@
 """
-Upgrades a mod's sources to F4VR-CommonFramework 0.8.0's layout (docs/upgrading-to-0.8.md):
+Upgrades a mod's sources to FO4-CommonFramework 0.8.0's layout (docs/upgrading-to-0.8.md):
 
 - an include of a framework header gets the header's new path under src/ (core/, vr/ or flat/)
 - the namespaces f4cf::f4vr and f4cf::vrcf become f4cf::game and f4cf::input, and the type F4VRThumbstickControls
@@ -10,6 +10,8 @@ Upgrades a mod's sources to F4VR-CommonFramework 0.8.0's layout (docs/upgrading-
 - the alias fs, which Logger.h no longer declares, is written out as std::filesystem
 - ModBase(Settings(...)) is ModBase(name, version, config, { .trampolineAllocationSize = ..., ... }), the rest of its
   arguments the Settings struct's designated initializers
+- Settings::preloadRendering, which is gone, is dropped: its designated initializer and a _settings.preloadRendering
+  assignment
 - vrui::F4VR_PANEL_STYLE and F4VR_BUTTON_STYLE are F4CF_PANEL_STYLE and F4CF_BUTTON_STYLE, and render::SubmitFrame and
   SubmitDrawCallback are DrawFrame and DrawCallback
 - the global singletons are their facades: input::VRControllers, VRHaptics and VRControllersSuppress are
@@ -18,8 +20,9 @@ Upgrades a mod's sources to F4VR-CommonFramework 0.8.0's layout (docs/upgrading-
 - MY_GAMES_PATH is config::myGamesPath()
 - logger::sample is logger::sampleInfo
 - the mod's CMakeLists.txt finds the framework by src/core/ModBase.h, and its CMake files link the F4CF:: targets
+  and name the framework's folder external/FO4-CommonFramework, where the mod's submodule moves first
 
-    python external/F4VR-CommonFramework/tools/upgrade_to_0_8.py <mod root>
+    python external/FO4-CommonFramework/tools/upgrade_to_0_8.py <mod root>
 
 It changes the .h, .cpp, .inl, .rc and .template files under the mod's src/ and tests/, and its CMake files, in
 place: run it on a clean working tree and read the diff. A string literal that names an old namespace is listed, not
@@ -199,6 +202,8 @@ NAMESPACES = [
 CMAKE_RULES = [
     ("/src/ModBase.h", "/src/core/ModBase.h"),
     ("F4VRCommon::", "F4CF::"),
+    # the framework's submodule folder, renamed with its repo
+    ("F4VR-CommonFramework", "FO4-CommonFramework"),
 ]
 
 # a header a function or a value moved into, added where one of them is used and the header is not included
@@ -227,6 +232,12 @@ SETTINGS = [
 ]
 SETTINGS_REQUIRED = ("name", "version", "config")
 SETTINGS_NAMES = ("f4seName", "logFileName")
+# Settings::preloadRendering is gone: a designated initializer of it, and an assignment of it on a line of its own
+PRELOAD_RENDERING = [
+    re.compile(r"^[ \t]*_settings\.preloadRendering\s*=[^;\n]*;[ \t]*\r?\n", re.M),
+    re.compile(r"\.preloadRendering\s*=[^,}\n]*,\s*"),
+    re.compile(r",?\s*\.preloadRendering\s*=[^,}\n]*?(?=\s*\})"),
+]
 INCLUDE = re.compile(r'^(\s*#\s*include\s*")([^"]+)(")', re.M)
 STRING = re.compile(r'"(?:[^"\\\n]|\\.)*"')
 SUFFIXES = {".h", ".cpp", ".inl", ".rc", ".template"}
@@ -289,6 +300,16 @@ def rewrite_settings(text: str) -> str:
     return text
 
 
+def drop_preload_rendering(text: str) -> str:
+    """
+    Settings::preloadRendering, set in ModBase's designated initializers or assigned in the constructor's body, is
+    dropped, as the field is gone.
+    """
+    for rule in PRELOAD_RENDERING:
+        text = rule.sub("", text)
+    return text
+
+
 def add_includes(text):
     """
     The headers of SYMBOL_HEADERS the text uses a symbol of and does not include, after its last include.
@@ -321,6 +342,7 @@ def main():
             text = path.read_bytes().decode("utf-8")  # as it is, its line endings kept
             upgraded = INCLUDE.sub(upgrade_include, text)
             upgraded = rewrite_settings(upgraded)
+            upgraded = drop_preload_rendering(upgraded)
             upgraded = rename_namespaces(upgraded, path, literals)
             upgraded = add_includes(upgraded)
             if upgraded != text:

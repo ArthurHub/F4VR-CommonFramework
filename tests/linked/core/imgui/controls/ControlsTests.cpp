@@ -6,6 +6,7 @@
 #include "core/common/CommonUtils.h"
 #include "core/imgui/controls/Controls.h"
 #include "core/imgui/controls/Frames.h"
+#include "core/imgui/controls/Marks.h"
 
 using namespace f4cf;
 using namespace f4cf::imgui::controls;
@@ -103,4 +104,26 @@ TEST_CASE("Controls: a popup opens under its box, over it, or at the window's bo
     {
         CHECK(common::fEqual(popupTop(ImRect(0.0f, 150.0f, 100.0f, 198.0f), 500.0f, window), 0.0f));
     }
+}
+
+TEST_CASE("Controls: a result's info mark stays until the ray leaves its row after being on it, and a warning stays")
+{
+    ResultMark result;
+    CHECK(result.mark() == Mark::None);
+
+    result.set(Mark::Info);
+    result.follow(false);
+    CHECK(result.mark() == Mark::Info);
+    result.follow(true);
+    CHECK(result.mark() == Mark::Info);
+    result.follow(false);
+    CHECK(result.mark() == Mark::None);
+
+    result.set(Mark::Warning);
+    result.follow(true);
+    result.follow(false);
+    CHECK(result.mark() == Mark::Warning);
+
+    result.clear();
+    CHECK(result.mark() == Mark::None);
 }

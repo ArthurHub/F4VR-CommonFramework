@@ -193,7 +193,7 @@ box->addElement(button);
 
 A panel needs no mesh, only a texture if it shows an image: `setImage("Data\\Textures\\MyMod\\icon.dds")`,
 or a path under the mod's `Textures\<ModName>\`. `mod-template` ships icons in
-`Textures\<ModName>\f4cf\vrui\` (save, reset, exit, config, wiki, debug spheres) and the binding
+`Textures\<ModName>\f4cf\vrui\` (save, reset, exit, restore, config, wiki, debug spheres) and the binding
 prompts' in `f4cf\bindings\`, drawn by [`tools/gen_binding_icons.py`](../../../tools/gen_binding_icons.py).
 Text uses the framework's font, or the mod's TTF at `Data\Interface\<ModName>\<ModName>.ttf`
 ([`core/render/`](../../core/render/README.md#text)).
@@ -256,10 +256,13 @@ are 140x100, the activation icons 256x256).
   offset is a transform applied from that base, as are the dev layout's `Pos` and `Rot`.
 - **HMD:** `attachPresetToHMDBottom`.
 - **The world:** `attachPresetToWorldAtHMD(root)` puts the UI where the HMD is and leaves it there, level
-  and facing where the head faced: `root->setPosition(0, 120, -20)` is 120 units ahead and 20 below.
+  and facing where the head faced: `root->setPosition(0, 120, -20)` is 120 units ahead and 20 below. It faces
+  as `UprightHmdNode` does, not as the HUD's `UprightHmdLagNode`, which trails the head by up to 45 degrees
+  while a HUD message shows.
   `recenterWorldElement(root)` brings it back in front of the player. With a distance,
   `attachPresetToWorldAtHMD(root, 350)` does that by itself once the player walks further than that from
-  it. A hidden root is left where it is. `getWorldPlace(root)` gives the transform it is placed from and
+  it, or, given a callback, `attachPresetToWorldAtHMD(root, 350, onWalkedAway)` leaves it and calls that once,
+  while the roots are iterated, until the player is within the distance again. A hidden root is left where it is. `getWorldPlace(root)` gives the transform it is placed from and
   whether a hand holds it, and `setWorldPlace(root, world)` puts it at another, from the next frame update:
   the framework's keyboard keeps itself beside a canvas with them.
 

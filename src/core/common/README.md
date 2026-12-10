@@ -15,6 +15,10 @@ utilities, and time helpers. Everything here is usable from any other subsystem.
 | [`MatrixUtils.h`](MatrixUtils.h) | `MatrixUtils` — vector math (`vec3Norm`/`vec3Dot`/`vec3Cross`), Euler↔matrix conversion, `NiTransform` builders, relocation/delta/target transforms. |
 | [`CommonUtils.h`](CommonUtils.h) | Free functions: float compare, string trim/lower, embedded-resource extraction, filesystem helpers, time (`nowMillis`/`nowNanosec`), and the `Documents\My Games` path resolver. |
 | [`TomlEditor.h`](TomlEditor.h) | `TomlEditor` — sets and removes values in the text of a TOML file and keeps every other byte: comments, blank lines, key order, how the other values are written. Plain std and toml++, unit tested. |
+| [`Translations.h`](Translations.h) | `Translations` — the texts of a language by their `$` tokens, as the game's translation files have them: `translate(text, fallback)` gives a token's text, else the fallback, and a text that is no token as it is. The game's own table is `game::loadGameTranslations()`. Plain std, unit tested. |
+| [`Strings.h`](Strings.h) | `Strings` — a mod's texts by key from its translation files, each file a layer looked up before the next, `.flat` keys on flat; `format(key, args...)`; `decodeTextFile`, a text file's bytes as UTF-8. Plain std, unit tested. |
+| [`LineBreaks.h`](LineBreaks.h) | `nextLineBreak(text, start)` — where a line of UTF-8 text may break: after its spaces, and between Chinese and Japanese characters, which write none, with kinsoku keeping a closing mark (`。`, `」`, small kana) off a line's start and an opening one off its end; Korean breaks at spaces. `isCjk`, the scripts the search matches inside a word. Plain std, unit tested. |
+| [`Texts.h`](Texts.h) | `Texts` — the texts the player sees of the mod and of the framework in the language loaded, which exist once: `common::text(key)`, `common::formatText(key, args...)`. See [A mod's texts](#a-mods-texts). |
 | [`CallSiteHook.h`](CallSiteHook.h) | `writeCallHook` — redirects a game call to a hook, chained onto another plugin's hook of the same call; `inspectCallSite` and `describeHookOwner`, what it checks with. |
 
 ## Quick reference
@@ -98,6 +102,60 @@ writeFile(path, editor.text());
   section set to a value that is not a table, or that goes through a value, an array of tables
   (`[[name]]`), a value TOML can't hold.
 
+## A mod's texts
+
+The texts a mod shows are keys, and their English is a file of the mod, so a translation is a file of its own that
+needs no change to the code. It is optional; the steps for a mod are in
+[making a mod translatable](../../../docs/translations.md).
+
+```cpp
+#include "core/common/Texts.h"
+#include "core/game/GameTranslations.h"
+
+common::Texts::get().load(Version::PROJECT, game::gameLanguage());   // once, as the mod loads
+
+controls::text(common::text("footer.save"));               // "Save", or the language's text
+common::formatText("changes.saved", path);                  // "Saved to {}": std::format placeholders, {0} {1} to reorder
+common::pluralText("changes.count", count, count);          // changes.count.one for 1, changes.count.other else
+```
+
+- **One set for both games**: `data/strings/<Name>_en.txt` and its translations `<Name>_<language>.txt` beside it.
+  The build writes them as `Interface\Translations\<target>_<language>.txt`: `f4cf_copy_to_game(... STRINGS
+  <the English file>)` ([copy-to-game.cmake](../../../cmake/copy-to-game.cmake)), and `f4cf_write_strings` of
+  [strings.cmake](../../../cmake/strings.cmake) in the packaging.
+- **The files** are the game's translation file format: a line is a `$` token, a tab and the text (`$footer.save`, a tab, `Save`),
+  and any other line, as a `;` comment, is skipped. A file is UTF-8, or UTF-16 with its byte order mark, as the game's
+  own files are. The mod's English is kept UTF-8, for a readable diff.
+- **A line break** in a text is `\n`, as a text is one line of the file: `$notify.noWeapon`, a tab, `No weapon in
+  hand,\nthe beam shows from your hand`. Any other backslash is kept as it is. Trap: a path written in a text with a
+  folder starting with `n`, as `Data\new`, breaks the line there.
+- **The lookup**, file by file: `Data\Interface\Translations\<name>_<language>.txt` (for a regional language with no
+  file of its own, as the game's `esmx`, the file of its first two letters, `es`), then `<name>_en.txt` there, then
+  the framework's English (`data/strings/f4cf_en.txt`, keys `f4cf.`, embedded in the library). The mod's English is
+  only on disk. A key no file has shows as its token (`$footer.none`), so it is seen. A mod rewords a framework text by giving its key in its own file. The framework's
+  texts are the words its controls say where a mod gives none, a switcher's `f4cf.switcher.off` and `on`, and the VR
+  keyboard's Space, Clear and Done, `f4cf.keyboard.*`, and the words under the VR wrist buttons of a minimized panel,
+  `f4cf.wrist.restore` and `f4cf.wrist.exit`; a test checks that the code's
+  keys and the file's are the same.
+- **A game plugin of the same name**: F4SE loads `<plugin>_<language>.txt` of each enabled plugin into the game's
+  translations, one table for every mod, MCM menus and the game's own texts. A mod whose plugin has its texts' name
+  prefixes its keys with its name (`mymod.footer.save`), or names its texts otherwise, so no key of it takes the place
+  of another's there. The mod's own lookup reads its files and is not touched by it.
+- **Flat wording**: a text worded otherwise on flat is a second key, `<key>.flat`, in the same file. The flat build
+  asks each file for `<key>.flat` before `<key>`, so a translation without the flat wording still shows its language.
+- **A plural** is two keys, `<key>.one` and `<key>.other`, which `pluralText(key, count, args...)` picks by the count.
+- **The language** is `game::gameLanguage()`, the game's `sLanguage` in lower case, or one the mod's config sets, as
+  one the game has no translation of (`uk`). A load replaces the texts loaded, so a change of language is a new load.
+  Where Mods Config FO4 VR is installed, the language of its menu beats the one a load gives, and the framework's
+  client of it loads the texts again (`reload`) as the player picks another
+  ([modsconfig README](../modsconfig/README.md#one-client-per-mod)).
+- **A translator** gets every key, the mod's and the framework's, in `<name>_en.txt`. The log names the keys a file
+  misses (at debug). Mods Config FO4 VR reads a config spec's tokens from the same files.
+- **A mod checks its texts in its unit tests** with `F4CF::test_texts`: its translations against its English, and the
+  keys its code shows against its English ([mod tests](../../../docs/mod-tests.md#a-mods-texts)).
+- **Threads**: loaded and read on the game thread. Before a load, `Texts` has the framework's English.
+- Trap: an older release's `<name>_en.txt` left in Data shows a newer DLL's new keys as tokens.
+
 ## Hooking a game call
 
 `writeCallHook` redirects a 5-byte `call` to the hook through the mod's trampoline and returns what the hook calls on
@@ -118,7 +176,7 @@ void hookedUpdate(void* self)
     s_original(self);
 }
 
-// in onModLoaded; the site's function and call from CommonLibF4VR's VRHookSites or FlatHookSites
+// in onModLoaded; the site's function and call from FO4-CommonLib's VRHookSites or FlatHookSites
 const auto& site = RE::VRHookSites::MainUpdateSwap;
 s_original = reinterpret_cast<UpdateFn>(common::writeCallHook(site.address(), site.callee(),
     reinterpret_cast<std::uintptr_t>(&hookedUpdate), "Swap hook", UPDATE_PROLOGUE));
@@ -137,7 +195,7 @@ if (!s_original) {
 
 ## Notes
 
-- `Quaternion` and `MatrixUtils` operate on CommonLibF4VR's `RE::NiPoint3` / `RE::NiMatrix3` /
+- `Quaternion` and `MatrixUtils` operate on FO4-CommonLib's `RE::NiPoint3` / `RE::NiMatrix3` /
   `RE::NiTransform`, so include `RE/Fallout.h` (already in the [PCH](../../PCH.h)) before use.
 - Angle helpers come in radians and `...Degrees` variants — pick the matching pair to avoid
   unit bugs. Config transforms (`ConfigBase`) store rotations in **degrees**.

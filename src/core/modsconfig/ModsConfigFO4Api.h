@@ -64,9 +64,10 @@ namespace mods_config::api
 {
 #define MODS_CONFIG_FO4_CALL __cdecl
 
-    // The version of this header: 2 adds closeMenu, giveOverrides and giveContent to what 1 has. A method is only added at the end of an interface,
-    // and a struct only grows at its end, so a host of a later version takes a client of this one.
-    inline constexpr std::uint32_t MODS_CONFIG_FO4_API_VERSION = 2;
+    // The version of this header: 2 adds closeMenu, giveOverrides and giveContent to what 1 has, and 3 the menu's language,
+    // getLanguage and the LanguageChanged event. A method is only added at the end of an interface, and a struct only grows
+    // at its end, so a host of a later version takes a client of this one.
+    inline constexpr std::uint32_t MODS_CONFIG_FO4_API_VERSION = 3;
 
     // the function the host's DLL exports that gives the API
     inline constexpr auto MODS_CONFIG_FO4_GET_API = "ModsConfigFO4API_GetApiV1";
@@ -249,8 +250,9 @@ namespace mods_config::api
     /**
      * What happened in the menu: it opened or closed, which every client is told, the client's mod or a page of its
      * config spec that has an `id` was shown or left, and the ray came on an item of its config spec or left it
-     * (PointedAt). A minimized menu is still open. A client of an older header can be told a type it does not know,
-     * which it leaves alone.
+     * (PointedAt). A minimized menu is still open. Since version 3, the menu's texts were loaded in a language, at first
+     * and as the player picks another (LanguageChanged), which a client of version 3 or later is told: getLanguage gives
+     * it. A client of an older header can be told a type it does not know, which it leaves alone.
      */
     enum class MenuEventType : std::uint32_t
     {
@@ -260,7 +262,8 @@ namespace mods_config::api
         ModLeft,
         PageShown,
         PageLeft,
-        PointedAt
+        PointedAt,
+        LanguageChanged
     };
 
     struct MenuEvent
@@ -405,7 +408,8 @@ namespace mods_config::api
         /**
          * Adds an entry of the client to the quick launch section of the menu's front page: its text, its help, which
          * the help line shows, the text of its button, null for Open, and the function of the client a press runs, which
-         * opens the mod's own UI. A client can add an entry for each of its functions. A text can be a `$` token of the
+         * opens the mod's own UI. A client can add an entry for each of its functions. A text can be a `$` token, of the
+         * mod's translation files, `<name>_<language>.txt`, in the menu's language as the menu shows it, and else of the
          * game's language. False for a client that is not registered, and for a function that has an entry already,
          * which keeps the first.
          */
@@ -464,6 +468,13 @@ namespace mods_config::api
          * Nothing while it is closed. Since version 2: check getVersion before you call it.
          */
         virtual void closeMenu(bool discardChanges) const = 0;
+
+        /**
+         * The language the menu's texts are in, as the game's translation files name it, lower case ("en", "de"): the
+         * game's `sLanguage`, or the one the player picked in the menu. Empty until the menu loaded its texts, which it
+         * tells its clients with a LanguageChanged event. Since version 3: check getVersion before you call it.
+         */
+        virtual const char* getLanguage() const = 0;
 
         /**
          * Finds the running game's Mods Config FO4 DLL, modsConfigDll(), and gets its API. Returns 0 when the API is
@@ -881,6 +892,17 @@ namespace mods_config::api
         }
 
         /**
+         * The language the menu's texts are in, lower case ("de"), which a mod's own texts can follow: empty while it is
+         * not connected, the menu has not loaded its texts yet, or its API is older than version 3. A LanguageChanged
+         * menu event tells each change.
+         */
+        std::string language() const
+        {
+            const char* language = _api && _api->getVersion() >= 3 ? _api->getLanguage() : nullptr;
+            return language ? language : "";
+        }
+
+        /**
          * Reads the mod's values again while it is shown in the menu, after the mod changed them.
          */
         void reloadValues()
@@ -927,8 +949,8 @@ namespace mods_config::api
         }
 
         /**
-         * Calls a handler with each event of the menu: it opened and closed, and the mod and a page of its config spec
-         * that has an `id` were shown and left.
+         * Calls a handler with each event of the menu: it opened and closed, the mod and a page of its config spec that has
+         * an `id` were shown and left, and its language changed.
          */
         void subscribeToMenuEvents(MenuEventHandler handler)
         {
@@ -1123,6 +1145,7 @@ namespace mods_config::api
                 break;
             case MenuEventType::ModShown:
             case MenuEventType::PointedAt:
+            case MenuEventType::LanguageChanged:
                 break;
             }
             const std::string_view page = event->pageId ? event->pageId : "";

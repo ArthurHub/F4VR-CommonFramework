@@ -24,6 +24,8 @@ namespace f4cf::imgui::controls
         Quiet,
         // the confirming button of a dangerous confirmation: a solid error fill
         Danger,
+        // an action that cannot be undone, which asks first: an error outline, a solid error fill while pressed
+        Destructive,
     };
 
     // a cell of a switcher, which has two
@@ -31,5 +33,5 @@ namespace f4cf::imgui::controls
 
     bool button(const char* label, const ImRect& box, ButtonLook look);
     bool iconButton(const char* id, const ImRect& box, bool& pointed);
-    float drawSwitcher(float right, float top, std::optional<bool> on, Tone tone, const char* offLabel = "Off", const char* onLabel = "On");
+    float drawSwitcher(float right, float top, std::optional<bool> on, Tone tone, const char* offLabel = nullptr, const char* onLabel = nullptr);
 }

@@ -18,19 +18,20 @@ current ImGui window, inside a canvas's content.
 | [`Text.h`](Text.h) | One line of text cut with an ellipsis, a text with a suffix, underlined ranges, and `TextPiece`s wrapped as one text. |
 | [`TextRange.h`](TextRange.h) | `TextRange` and `TextAlign`, plain std, so game-free code that finds or lays out text has them without ImGui. |
 | [`Marks.h`](Marks.h) | The warning, error and info marks, the dot, the check, the Reset and Undo icons, and the arrows. |
-| [`Buttons.h`](Buttons.h) | `button` in its `ButtonLook` (primary, secondary, quiet, danger), `iconButton`, and the switcher, which only draws. |
+| [`Buttons.h`](Buttons.h) | `button` in its `ButtonLook` (primary, secondary, quiet, danger, destructive), `iconButton`, and the switcher, which only draws. |
 | [`Dialogs.h`](Dialogs.h) | `beginDialog`, a modal dialog in the middle of the display, its `dialogTitle` with its tone's mark, `dialogText` and `dialogHighlight`, `dialogButtons` along its bottom, and `beginRowPopup`, the popup that opens on a row. |
 | [`Icons.h`](Icons.h) | `drawIcon`: the drawn icons as one set, a button's and the panel's, each scaled from its design box. |
 | [`Choices.h`](Choices.h) | The stepper, the dropdown's box, and the list of options a dropdown opens, with its suffixes, header line and action entry. |
 | [`Sliders.h`](Sliders.h) | The slider: a track between step arrows and the box of its value, dragged by the trigger and stepped by the arrows and the thumbstick. |
 | [`TextInputs.h`](TextInputs.h) | The text input: ImGui's field in a control's box, typed on the framework's keyboard, written as it is left or as it is typed. |
 | [`SearchFields.h`](SearchFields.h) | The search field: the magnifier, a placeholder or the query typed live, how many match, and Clear. |
+| [`TextSearch.h`](TextSearch.h) | What a search field's query matches: `SearchQuery`, `FoldedName`, `matches` and the `matchRanges` to underline, plain std, with case, accents and CJK folded. |
 | [`Frames.h`](Frames.h) | A control's box and frame, outlines, a button's frame and ring, the step button, the selected bar, a row's look under the ray, a section's line, a tag, and where a popup opens. |
 | [`Rows.h`](Rows.h) | A row as wide as the rows of its list, the row of a heading that folds, the folding heading with its counts, a section's heading with a rule, and a long list's rows clipped to those shown. |
 | [`Labelled.h`](Labelled.h) | A control with its label in a row, in one call: the switcher, slider, stepper, dropdown, text input, button and a shown value, and the label alone. |
 | [`Tree.h`](Tree.h) | A tree's row, set in by its level, with its arrow, name, tag, dot and count, selected or disabled, and the row of a group of its nodes. |
 | [`TitleBars.h`](TitleBars.h) | A panel's title bar: breadcrumbs that shorten to fit, and buttons at the right. |
-| [`Footers.h`](Footers.h) | A panel's footer: a rule, its buttons at the right, and the room of a help line at their left. |
+| [`Footers.h`](Footers.h) | A panel's footer: a rule, its buttons at the right, and the room of a help line at their left; `drawHelpText`, the help line's text fitted in that room. |
 | [`Panes.h`](Panes.h) | A panel body's panes: the navigation pane, a plate with a header that stays and rows that scroll, the gap or splitter between, and the content's pane beside it. |
 | [`Targets.h`](Targets.h) | `controls::targets()`: where the last frame's buttons, options and a mod's rows were, and how far its lists were scrolled, for devbench. |
 
@@ -40,7 +41,7 @@ The controls draw in the [`imgui::Theme`](../README.md#theme): its colors by rol
 pressed, glow, rule, frame border, the warning and error tones with the text on each, the popup and the scrim behind
 a dialog, the glass, the plate of a navigation pane, an important button), the control's height, the frame's rounding
 and border, the popup's rounding, the detail font size, a slider's grab, and the spacing scale. Its defaults are the
-framework's green, the look of `vrui::F4CF_PANEL_STYLE`. Sizes are in the canvas's pixels.
+look of the framework's UI mods' panels, in the green of `vrui::F4CF_PANEL_STYLE`. Sizes are in the canvas's pixels.
 
 ```cpp
 #include "core/imgui/controls/Controls.h"
@@ -84,10 +85,18 @@ controls::drawTextIn(box, "Medium", controls::get().colors().accent, 0.5f);
 - **Current font:** text is drawn in ImGui's current font and size; a `TextPiece` may name its own face and size.
 - **Wrapped text:** `drawWrappedText` sets a paragraph of pieces in a width by its align; `countTextLines` and
   `drawTextPieces` lay out pieces a line of the current size apart, the last line cut with an ellipsis. A
-  `TextPiece` with a `mark` is that mark, with the room of a space after it.
+  `TextPiece` with a `mark` is that mark, with the room of a space after it. `paragraph(text)` is a wrapped text as an
+  item at the cursor, ImGui's `TextWrapped` by these rules. Lines break after spaces and between Chinese and Japanese
+  characters, with kinsoku keeping `。` or `」` off a line's start (`common::nextLineBreak`); a CJK word too long for a
+  line, as Korean's, is cut between its letters, and a longer word of other scripts is a line by itself. ImGui's own
+  `PushTextWrapPos` wrap knows none of this, so wrapped text goes through these.
 - **Disabled:** inside `ImGui::BeginDisabled`, the frames, marks and `drawText` are faded. A `TextPiece` is drawn in
   its color as given, so a caller passes `ImGui::GetColorU32(color)` for a faded piece.
 - **Popups:** `popupTop` places a popup under its box, over it, or at the bottom of its window, never above its top.
+- **A result's mark:** `ResultMark` keeps a row's last result as the mark after its label, from `Marks.h`: `set` it
+  as a run returns (Info done, Warning refused, Error failed), `follow` the ray over the row each frame, and give
+  `mark()` to the row. The info mark goes once the ray leaves the row after being on it; a warning or an error stays
+  until the next result.
 
 ## Icons
 
@@ -100,7 +109,7 @@ controls::drawIcon(controls::Icon::Gear, ImVec2(left + 10.0f, middle), color, 20
 
 - **One set:** Search, Cross (Close, Clear), Minimize and Vibrate (a haptic's Play: a dot with arcs going out), and the
   icons of a button: Play, Stop, Bolt, Target, Check, Window, External, Link, Gear, Import, Export, Copy, Eye, Hand,
-  Sound, Pin, Refresh, Trash. `Marks.h` keeps the marks, the arrows, Reset and Undo.
+  Sound, Pin, Refresh, Trash, Star and StarFilled (a favorite's, off and on). `Marks.h` keeps the marks, the arrows, Reset and Undo.
 - **`size`** is the box it is drawn in, `ICON_SIZE` (24) unless given. Each icon is drawn from the box it is designed
   in (`iconDesignBox`), strokes too: Search, Cross, Minimize and Vibrate in 24 with `ICON_THICKNESS` strokes, a
   button's icons in 20 with strokes of 2 and round ends, so a button's icon is as designed at 20 and a fifth larger at
@@ -129,6 +138,10 @@ if (controls::beginDialog("##delete", asked, controls::Tone::Error)) {
 
 - **A press** is ImGui's: a button returns `true` as the trigger is released on it, and never inside `BeginDisabled`.
   The caller gives the press its pulse.
+- **The looks:** `Danger` is a solid error fill, only for the verb of a dangerous confirmation. `Destructive` is an
+  action that cannot be undone and asks first: outlined in the error color, with the look under the ray while the ray
+  is on it, and a solid error fill with the text on it while pressed, as the error's text on the pressed fill is too
+  faint. A row's button (`labelledAction`, `labelledButton`) looks the same in the `Error` tone.
 - **A dialog** is open while `asked` is true and closes as it turns false, as after Back. Its border is in its tone's
   color, and it draws its own popup background, rounding and scrim, so it looks the same in a panel of any ImGui style.
 - **A warning dialog** has the `Error` tone (or `Warning`): `dialogTitle` puts the tone's mark before the title, and
@@ -151,8 +164,9 @@ if (controls::beginDialog("##delete", asked, controls::Tone::Error)) {
 
 const controls::SliderRange range{ .min = 0.0f, .max = 100.0f, .step = 1.0f };
 const auto id = ImGui::GetID("Volume");
-const controls::SliderRow row{ .pointed = ImGui::IsItemHovered(), .started = ImGui::IsItemActivated(), .held = ImGui::IsItemActive() };
-const auto edit = controls::sliderEdit(id, right, top, row, _volume, range);
+const controls::SliderRow row{ .pointed = ImGui::IsItemHovered(), .started = ImGui::IsItemActivated(), .held = ImGui::IsItemActive(),
+    .pressed = ImGui::IsItemDeactivated() && ImGui::IsItemHovered() };
+const auto edit = controls::sliderEdit(id, right, top, row, _volume, range, {}, { .number = { .decimals = false } });
 if (edit.write) { _volume = edit.value; }
 const auto text = controls::fitValueText(std::format("{:.0f} %", edit.value), std::format("{:.0f}", edit.value));
 controls::drawSlider(id, right, top, row, edit.value, range, controls::Tone::Normal, text);
@@ -163,15 +177,25 @@ controls::drawSlider(id, right, top, row, edit.value, range, controls::Tone::Nor
   and draws it in the look that gives.
 - **A drag** follows the ray until the trigger is let go, also beside the track, and `edit.write` is true only then,
   so a store writes once. A pull on the grab itself does not move it.
-- **A step arrow** steps as it is pulled, again after 0.4 s and then faster while it is held on the arrow.
+- **A step arrow** steps as it is pulled, again after 0.4 s and then faster while it is held on the arrow. From a value
+  between two steps, as a typed one, the first step goes to the step on its side.
+- **Typing a value:** a press that starts and ends on the value's box (`row.pressed`) edits the number on a
+  [text input](#the-text-input) in the box, all of it selected, and Enter, Done or a press beside it writes it, put in
+  the range; Back or Escape writes nothing. `SliderTyping` is on by default: `enabled` off turns it off, `snap` puts a
+  typed value on its nearest step (else it stays between two), and `number` is what the box takes, an
+  `imgui::NumberField`: with decimals or not, and with no range of its own the slider's. A caller that shows
+  the value in other units than it keeps, as a percentage, gives `text`, the number the edit starts with, and
+  `value`, the value a typed text is, or none to refuse it, and the range typed in as `number`'s; by default they are
+  the plain number. While the ray is on
+  the box, it has a button's look under the ray and `edit.valuePointed` is true, for a help line.
 - **The thumbstick** of the pointing hand steps the slider whose row the ray is on, once the ray is there 0.3 s. A
   push that began with the ray elsewhere steps nothing until it is let go. On flat the gamepad's left stick does the
   same for the cursor. The framework's layer reads it each frame:
   the mod passes nothing.
-- **`edit.pulse`** says the hand gets its feedback: a pull took hold of the slider, or a step changed it. The caller
-  plays it, with its own other press feedback.
-- **Back:** `controls::get().back()` ends a drag with nothing written and returns whether it did, so the caller's Back
-  does nothing else. `controls::get().reset()` forgets what the controls hold as a panel shows another page.
+- **`edit.pulse`** says the hand gets its feedback: a pull took hold of the slider, a step changed it, or a press
+  started typing. The caller plays it, with its own other press feedback.
+- **Back:** `controls::get().back()` ends a drag or a typed value with nothing written and returns whether it did, so
+  the caller's Back does nothing else. `controls::get().reset()` forgets what the controls hold as a panel shows another page.
 - **State** is kept by the `ImGuiID` given, in `controls::get()`, from one frame to the next: the framework's layer
   begins and ends the controls' frame around every canvas's content.
 - **The value's text:** `fitValueText` gives the text with its unit in the current size, else in the detail size, else
@@ -224,14 +248,17 @@ if (edit.write) { _name = *edit.write; }
 if (!controls::get().isTextEdited(id)) { controls::drawTextInput(box, _name, controls::Tone::Normal); }
 ```
 
-- **A press starts the edit:** ImGui's field takes it from the next frame, with the caret at the end, and the
+- **A press starts the edit:** ImGui's field takes it from the next frame, with the caret at the end, or all its
+  text selected with `selectAll`, so the first key replaces it, and the
   framework's [keyboard](../README.md#text-fields-and-the-keyboard) is shown for it. `textEdit` is called in every
   frame, also while its box is scrolled out of sight: a frame that does not draw it ends the edit with nothing written.
 - **When it writes:** as the field is left by the keyboard's Done, Enter or a press beside it, with a text other than
   the one it started with. A `live` one writes each change as it is typed, as a search's query. A physical keyboard's
   Escape writes nothing; ImGui gives its field back the text it started with, which a live one does not write, so the
   typed text stays.
-- **What it takes:** `TextChars` keeps only the characters of a whole number or of any number, and `maxLength` cuts
+- **What it takes:** `number`, an `imgui::NumberField`, keeps only the characters of a number: the digits, a point
+  where it takes decimals, and a minus where its range takes a negative. It tells the VR keyboard so, which shows its
+  numeric page ([Text fields and the keyboard](../README.md#text-fields-and-the-keyboard)). `maxLength` cuts
   the text at that many UTF-8 characters as it is typed or pasted, with the count at the right of the box (`12 / 32`).
 - **The look:** a framed one is a control's frame with an accent outline while edited, and `drawTextInput` draws it
   idle in a tone. A bare one (`TextLook{ .framed = false, .padding = 0.0f }`) is only the field, in a box whose look
@@ -259,8 +286,38 @@ if (drawn.cleared) { _query.clear(); }
   `ImGui::GetID(id)`, so `get().isTextEdited(ImGui::GetID(id))` says it is edited. `write` is the query as it is typed;
   `cleared` is Clear, after which the caller empties it, and which ends an edit. Back ends the edit and keeps the
   query, as does a physical keyboard's Escape.
+- **`shortcut`** makes Ctrl+F, or the gamepad's Y (ImGui's `ImGuiKey_GamepadFaceUp`), start the edit as a press does,
+  for flat, where a physical keyboard types. It is passed over while a text input takes the typing, a popup or a list is
+  open, or a slider is dragged, and gives no `pulse`. The caller turns it off while its own state takes the keys, as a
+  row that waits for a key.
 - **`pointed`** and **`clearPointed`** say where the ray is, for a help line; **`pulse`** is for a press that started
   the edit or cleared.
+
+### Matching the query
+
+```cpp
+#include "core/imgui/controls/TextSearch.h"
+
+const controls::SearchQuery query(_query);
+const std::vector context{ controls::FoldedName(mod.name), controls::FoldedName(page.name) };
+if (controls::matches(query, controls::FoldedName(row.name), context)) {
+    found = controls::matchRanges(query, row.name);   // the row's label underlines them
+}
+```
+
+Plain std, so game-free code that searches has it without ImGui.
+
+- **A query** is its words, folded to lower case without accents, for Latin, Greek and Cyrillic, and split at spaces
+  and punctuation. A query with no word matches nothing. `text()` is the text as typed, for a page that hands the
+  search on to an action.
+- **A word matches** the start of a word of a name, or, for a word of Chinese, Japanese or Korean, which write no space
+  between words, anywhere in it. `matches` is true when every word of the query matches the name or a name of its
+  `context`, the names it is under, and at least one matches the name itself.
+- **`FoldedName`** is a name folded once, for a long list that is matched again as the query changes; `match` gives
+  where a word of the query is in it. Two compare by their folded text alone (`==`, `<=>`), so a list finds the names a
+  search can't tell apart ("Café" and "cafe") and sorts as it folds, by code point.
+- **`matchRanges`** gives the name's own bytes each word matched, in their order, for the `found` ranges a row's
+  label, a heading or a tree's row underlines. A word that matches only the context has none.
 
 ## Rows and headings
 
@@ -309,11 +366,14 @@ controls::clippedRows(items.size(), [&](const std::size_t index) {
 ```cpp
 #include "core/imgui/controls/Labelled.h"
 
-controls::labelledSwitcher("Enabled", _enabled);
+controls::labelledSwitcher("Enabled", _enabled);  // Off and On are the framework's texts; a mod's own: labelledSwitcher(label, on, row, "No", "Yes")
 if (controls::labelledSlider("Distance", _distance, { .min = 0.0f, .max = 10.0f, .step = 0.5f }, { .decimals = 1, .unit = " m" })) { save(); }
 controls::labelledDropdown("Quality", _quality, qualityNames, { .mark = controls::Mark::Warning, .tone = controls::Tone::Warning });
 if (ImGui::IsItemHovered()) { helpLine = "How fine the shadows are."; }
 if (controls::labelledButton("Cache", "Clear", {}, controls::Icon::Trash)) { clearCache(); }
+// an amount over round stops, its button in the value's place saying it ("Add 25"); a long press types an exact one
+const auto add = controls::labelledAction("Stimpak", _stop, { .stops = STOPS, .buttonText = addText, .exact = true });
+if (add.amount) { addItem(*add.amount); }
 controls::labelledValue("Version", version);
 ```
 
@@ -323,17 +383,43 @@ their own between the edit and the draw, as a pending value, builds them from th
 - **A row** is `addRow(true)`: the label `headingTextInset()` in, cut with an ellipsis before its `mark`, and the
   control at the row's right in `CONTROL_COLUMN_WIDTH`, which a slider with its value's box, a stepper, a dropdown and
   a text input each fill; a switcher, a button and a value are as wide as they are. `Labelled` gives the row its
-  mark, the `tone` of its value, `disabled`, and the ranges of its label a search `found`, which are underlined.
+  mark, the `tone` of its value, `disabled`, the ranges of its label a search `found`, which are underlined, and `dot`,
+  the amber dot after its label while its value is changed, and a `tag` after them, a short word as "Not discovered"
+  for which the label is cut so it shows. Its `slot` keeps room at the row's right for a mod's own
+  control there, as a reset or a favorite's star: the row's control stands before it, a press that starts in it is not
+  the row's, and the ray on it does not point the control, so the mod presses and draws what is in it. Its `key`
+  is its ID and its target's key, as a setting's id, where the label alone would not do.
 - **It returns whether the value changed** in this frame, and has written it: a switcher and a stepper as they are
   pressed, a slider as its drag is let go or a step moves it, a dropdown as an option is picked, a text as its edit
   ends (or as it is typed, `live`). `labelledButton` returns its press: the whole row presses it.
-- **The ID** is the label's, in ImGui's ID stack, so two rows of one label need `ImGui::PushID`. The row is the last
+- **The ID** is the label's, or the `key`'s, in ImGui's ID stack, so two rows of one label need a key or `ImGui::PushID`. The row is the last
   item: `ImGui::IsItemHovered()` says the ray is on it, as for a help line.
+- **`labelledSlider`'s text** is the value with `SliderText`'s `decimals` and its `unit`, or the whole text its
+  `format` writes, as a time "21:14" or a stop's value for a slider over a list's places. It is written each frame
+  from the value shown, so a drag shows it before it is let go, and goes to the detail size where it is too wide. A
+  press on its box types a value, rounded to its `decimals` (whole for none); `typed` off, or a `format`, turns that off.
+- **`labelledDropdown`** takes the list's `ListExtras` (each option's count in `details`, `leads`, a rule), shows the
+  chosen option's detail in its closed box and its text without the leading spaces that indent it in the list, and
+  writes the option the ray is on in the open list to `pointed`, where given, for a help line.
+- **`labelledAction`** is an action's row: with `stops`, a slider over them fills the column with the action's button
+  in its value's place, the button's text saying the amount (`buttonText`), its frame and text in the row's tone (the
+  `Error` tone for a destructive action, as the `Destructive` look) and its text in the detail size
+  where the body size does not fit; with none, the button stands alone in the value's place and a press anywhere on the
+  row is its, or with `wholeRow` off only a press on the button. Such a plain row may have a second button (`secondText`), as wide, before it, as Discover before Go: a
+  press that starts and ends on it is its own (`second`), not the row's, and `onSecond` says the ray is on it, for a
+  help line; it is a `button` target, `<the row's key>/<its text>`. With `secondWhileDisabled`, the second button stays
+  enabled and undimmed on a disabled row, as Remove on a bookmark whose Go cannot run. With `mainDisabled`, only the
+  main button is dimmed and pressed by nothing, a press on the row included, while the label, the second button and the
+  slot stay enabled, as Attach on the mod attached now beside its Add loose. A `detail` is a short text drawn muted in the
+  detail size before the buttons, or the slider, the label cut before it so it always shows, as when a save was made
+  ("6 Dec 09:41") beside its Load. A press on the button returns the amount; with `exact`, one held `LONG_PRESS_SECONDS` types an exact
+  amount instead, the button a whole-number field until Done returns it. While it is typed, `typing` is true and the
+  caller draws the row also scrolled out, as for `labelledText`. The slider's place among the stops is the caller's.
 - **`labelledText`** is called for a row scrolled out too, as `textEdit` needs; a dropdown's list is drawn while it is
   open, also with its row scrolled out.
 - **`drawRowLabel`** is the label alone, for a mod's own row. It returns the width it drew.
 - **The pulse:** each asks for the press pulse where the control under it reports one (see below), and a disabled row
-  is not pressed. Each row that is shown is a `target::ROW` by its label.
+  is not pressed. Each row that is shown is a `target::ROW` by its label, or its `key`.
 
 ### The press pulse
 
@@ -405,7 +491,9 @@ const std::array buttons{ controls::FooterButton{ .label = "Discard", .disabled 
     controls::FooterButton{ .label = "Save", .look = controls::ButtonLook::Primary, .disabled = !dirty || invalid } };
 const auto drawn = controls::footer(pos, buttons);
 if (drawn.pressed == 1) { save(); }
-helpLine.draw(drawn.left);
+const std::array help{ controls::TextPiece{ .text = "Beam width: ", .color = colors.accent },
+    controls::TextPiece{ .text = row.help, .color = colors.muted } };
+controls::drawHelpText(help, drawn.left);
 ```
 
 - **The buttons** are `button`s at the footer's right in their order, the last `space2` inside the right edge, `space3`
@@ -413,6 +501,10 @@ helpLine.draw(drawn.left);
 - A rule in the theme's `rule` is over the footer, which is as wide as the room left and takes its `height` from `pos`.
   It returns the place of the pressed button, -1 for none, and `left`, the room from `space4` in to `space3` before the
   first button, as high as the footer, for the caller's help line.
+- **`drawHelpText`** draws a help line's [pieces](#drawing) in a room, as `left`: wrapped to its width in up to two
+  lines of the current size, the body's, or, for a text that needs more, up to three in the theme's `detailFontSize`,
+  the last cut with an ellipsis, in the middle of the room's height. What the line says, its marks and colors, is the
+  caller's. It returns the box the text takes, empty for no words.
 
 ## Panes
 

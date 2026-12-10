@@ -16,15 +16,17 @@ namespace
 
     /**
      * What ImGui's field asks of a text input as it is typed. One that takes a number keeps only the characters of
-     * one, and returns 1 for one it drops. A text with a most of characters is cut after its last character that
-     * fits, as it is edited, so neither a key nor a paste takes it past its most.
+     * one: the digits, a point where it takes decimals and a minus where it takes a negative; it returns 1 for one it
+     * drops. A text with a most of characters is cut after its last character that fits, as it is edited, so neither
+     * a key nor a paste takes it past its most.
      */
     int fieldCallback(ImGuiInputTextCallbackData* data)
     {
         const auto* options = static_cast<const TextOptions*>(data->UserData);
         if (data->EventFlag == ImGuiInputTextFlags_CallbackCharFilter) {
             const auto c = data->EventChar;
-            const bool kept = (c >= '0' && c <= '9') || c == '-' || (c == '.' && options->chars == TextChars::Decimal);
+            const auto& number = *options->number;
+            const bool kept = (c >= '0' && c <= '9') || (c == '-' && number.takesNegative()) || (c == '.' && number.decimals);
             return kept ? 0 : 1;
         }
         int length = 0;
@@ -59,7 +61,7 @@ namespace f4cf::imgui::controls
 
     /**
      * Edits a text input in a box: a press starts the edit, and ImGui's field takes it from the next frame, with the
-     * caret at the end of the text, which the framework shows its keyboard for. Called in every frame while it is
+     * caret at the end of the text or all of it selected, which the framework shows its keyboard for. Called in every frame while it is
      * edited, also while its box is scrolled out of sight, else the edit ends as the frame does, with nothing written.
      * A framed one draws a control's frame with an accent outline under the field, and the count of a most of
      * characters at the right of its box.
@@ -110,7 +112,7 @@ namespace f4cf::imgui::controls
         ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(look.padding, (box.GetHeight() - ImGui::GetFontSize()) * 0.5f));
         ImGui::SetNextItemWidth(box.GetWidth() - countWidth);
         ImGuiInputTextFlags flags = ImGuiInputTextFlags_None;
-        if (options.chars != TextChars::Any) {
+        if (options.number) {
             flags |= ImGuiInputTextFlags_CallbackCharFilter;
         }
         if (options.maxLength > 0) {
@@ -118,6 +120,9 @@ namespace f4cf::imgui::controls
         }
         ImGui::PushOverrideID(id);
         const bool changed = ImGui::InputText(FIELD_ID, &state.text, flags, flags != ImGuiInputTextFlags_None ? fieldCallback : nullptr, const_cast<TextOptions*>(&options));
+        if (options.number) {
+            setItemNumberField(*options.number);
+        }
         ImGui::PopID();
         const bool activated = ImGui::IsItemActivated();
         const bool active = ImGui::IsItemActive();
@@ -134,7 +139,7 @@ namespace f4cf::imgui::controls
 
         if (activated) {
             if (auto* fieldState = ImGui::GetInputTextState(field)) {
-                fieldState->SetSelection(fieldState->TextLen, fieldState->TextLen);
+                fieldState->SetSelection(options.selectAll ? 0 : fieldState->TextLen, fieldState->TextLen);
             }
         }
         if (active) {

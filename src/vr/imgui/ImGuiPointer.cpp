@@ -237,7 +237,8 @@ namespace f4cf::imgui
 
     /**
      * A hand in this frame: its pointer, the target it is on, and whether it presses it.
-     * The hand is on the nearest of the targets its ray is on. While it holds a press it stays on the canvas
+     * The hand is on the nearest of the targets its ray is on, the own context's canvas (the keyboard) before any
+     * other, as it is drawn over them. While it holds a press it stays on the canvas
      * the press began on, wherever its ray meets that canvas's surface: its plane, or the cylinder of a curved
      * canvas. When that canvas is no longer a target, or the ray no longer meets its surface, the press has no
      * canvas to come back to: the hand is on no target, so the UI gets the release, and it still operates the
@@ -269,7 +270,12 @@ namespace f4cf::imgui
         } else if (hand.sample.valid) {
             for (const auto& target : targets) {
                 const auto hit = internal::intersectQuadFront(hand.sample.origin, hand.sample.direction, target.topLeft, target.topRight, target.bottomLeft, target.curveRadius);
-                if (hit && (!hand.target || hit->distance < hand.hit.distance)) {
+                if (!hit) {
+                    continue;
+                }
+                // the own context's canvas is drawn over the others, so the ray meets it first wherever both are hit
+                const bool better = !hand.target || (target.ownContext != hand.target->ownContext ? target.ownContext : hit->distance < hand.hit.distance);
+                if (better) {
                     hand.target = &target;
                     hand.hit = *hit;
                 }

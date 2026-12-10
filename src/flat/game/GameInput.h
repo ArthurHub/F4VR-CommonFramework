@@ -8,6 +8,8 @@
 #include <utility>
 #include <vector>
 
+#include "core/input/KeyCombo.h"
+
 namespace f4cf::game
 {
     /**
@@ -22,6 +24,7 @@ namespace f4cf::game
      *     const auto& input = game::GameInput::get();
      *     if (input.wasPressed(GameInput::GAMEPAD_A) && input.isHeld(GameInput::GAMEPAD_LB)) { openWheel(); }
      *     for (const auto& press : game::GameInput::get().pressedKeys()) { bindKey(press.keyCode, press.modifiers); }
+     *     if (game::GameInput::get().wasPressed(g_config.openKey)) { togglePanel(); }   // an input::KeyCombo, "Ctrl+45"
      */
     class GameInput
     {
@@ -43,12 +46,14 @@ namespace f4cf::game
         static constexpr std::uint32_t GAMEPAD_LB = 274;
         static constexpr std::uint32_t GAMEPAD_A = 276;
         static constexpr std::uint32_t GAMEPAD_B = 277;
+        static constexpr std::uint32_t GAMEPAD_X = 278;
+        static constexpr std::uint32_t GAMEPAD_Y = 279;
         static constexpr std::uint32_t GAMEPAD_RT = 281;
 
-        // the keys held with a press, as bits of `KeyPress::modifiers`: MCM's bits of a hotkey's modifiers
-        static constexpr std::uint32_t MODIFIER_SHIFT = 1 << 0;
-        static constexpr std::uint32_t MODIFIER_CONTROL = 1 << 1;
-        static constexpr std::uint32_t MODIFIER_ALT = 1 << 2;
+        // the keys held with a press, as bits of `KeyPress::modifiers`: MCM's bits of a hotkey's modifiers, input::KeyCombo's
+        static constexpr std::uint32_t MODIFIER_SHIFT = input::MODIFIER_SHIFT;
+        static constexpr std::uint32_t MODIFIER_CONTROL = input::MODIFIER_CONTROL;
+        static constexpr std::uint32_t MODIFIER_ALT = input::MODIFIER_ALT;
 
         /**
          * A key or mouse button that went down: its F4SE code, and the Shift, Ctrl and Alt held as it did.
@@ -69,6 +74,7 @@ namespace f4cf::game
         };
 
         bool wasPressed(std::uint32_t keyCode) const;
+        bool wasPressed(const input::KeyCombo& combo) const;
         bool isHeld(std::uint32_t keyCode) const;
         std::vector<KeyPress> pressedKeys() const;
         StickPush thumbstick(bool left) const;

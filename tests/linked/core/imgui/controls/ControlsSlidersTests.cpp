@@ -1,11 +1,15 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <functional>
+#include <optional>
+#include <string_view>
+#include <utility>
 
 #include <imgui.h>
 
 #include "core/common/CommonUtils.h"
 #include "core/imgui/ImGuiFonts.h"
+#include "core/imgui/NumberField.h"
 #include "core/imgui/controls/Sliders.h"
 #include "core/imgui/controls/Text.h"
 
@@ -72,6 +76,94 @@ namespace
     constexpr SliderRow HELD{ .pointed = true, .started = false, .held = true };
     constexpr SliderRow POINTED{ .pointed = true };
     constexpr SliderRow AWAY{};
+
+    // the previous arrow is from 108 to 132, and the box of the value from 396 to 500
+    constexpr float PREVIOUS_ARROW = 120.0f;
+    constexpr float VALUE_BOX = 448.0f;
+
+    /**
+     * An ImGui context whose frames edit one slider in a window over the display, with the controls' frame around
+     * them, as `TestSliders` but with ImGui's frame, which its text field needs, and the mouse's presses as ImGui reads
+     * them. It keeps the value it writes.
+     */
+    struct TypingSliders
+    {
+        explicit TypingSliders(SliderTyping typing = {})
+            : typing(std::move(typing))
+        {
+            ImGui::CreateContext();
+            auto& io = ImGui::GetIO();
+            io.IniFilename = nullptr;
+            io.ConfigInputTrickleEventQueue = false;
+            io.DisplaySize = ImVec2(800.0f, 600.0f);
+            io.DeltaTime = 1.0f / 90.0f;
+            io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+            imgui::internal::loadCanvasFont(FONT_SIZE);
+            get().applyImGuiStyle();
+            get().reset();
+            get().text() = {};
+            get().setThumbstickSide(0.0f);
+        }
+
+        ~TypingSliders()
+        {
+            get().reset();
+            get().text() = {};
+            ImGui::DestroyContext();
+        }
+
+        /**
+         * A frame in which a row edits the slider, with the mouse at a place of its middle line.
+         */
+        void frame(const SliderRow& row = {}, const float mouseX = 0.0f)
+        {
+            ImGui::GetIO().AddMousePosEvent(mouseX, MIDDLE);
+            ImGui::NewFrame();
+            get().beginFrame(ImGui::GetIO().DeltaTime);
+            ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f));
+            ImGui::SetNextWindowSize(ImGui::GetIO().DisplaySize);
+            ImGui::Begin("Test", nullptr, ImGuiWindowFlags_NoDecoration);
+            edit = sliderEdit(ID, RIGHT, TOP, row, value, RANGE, {}, typing);
+            if (edit.write) {
+                value = edit.value;
+                ++writes;
+            }
+            ImGui::End();
+            get().endFrame();
+            ImGui::EndFrame();
+        }
+
+        /**
+         * A pull and its let go at a place, as the row tells them, and the frame ImGui's field takes an edit in.
+         */
+        void press(const float mouseX)
+        {
+            ImGui::GetIO().AddMouseButtonEvent(ImGuiMouseButton_Left, true);
+            frame(PULLED, mouseX);
+            ImGui::GetIO().AddMouseButtonEvent(ImGuiMouseButton_Left, false);
+            frame({ .pointed = true, .pressed = true }, mouseX);
+            frame(POINTED, mouseX);
+        }
+
+        void type(const char* characters)
+        {
+            ImGui::GetIO().AddInputCharactersUTF8(characters);
+            frame(POINTED, VALUE_BOX);
+        }
+
+        void pressKey(const ImGuiKey key)
+        {
+            for (const bool down : { true, false }) {
+                ImGui::GetIO().AddKeyEvent(key, down);
+                frame(POINTED, VALUE_BOX);
+            }
+        }
+
+        SliderTyping typing;
+        SliderEdit edit;
+        float value = 50.0f;
+        int writes = 0;
+    };
 }
 
 TEST_CASE("Controls sliders: a held press steps at once, again after a delay, and faster once held long")
@@ -166,6 +258,101 @@ TEST_CASE("Controls sliders: a step arrow steps as it is pulled, and again while
     // off the arrow, it stops
     edit = sliders.frame(0.25f, 300.0f, HELD, 52.0f);
     CHECK_FALSE(edit.write);
+}
+
+TEST_CASE("Controls sliders: a step from a value between two steps goes to the step on its side")
+{
+    TestSliders sliders;
+    auto edit = sliders.frame(0.01f, NEXT_ARROW, PULLED, 50.4f);
+    CHECK(common::fEqual(edit.value, 51.0f));
+    sliders.frame(0.01f, 300.0f, AWAY, 50.4f);
+    edit = sliders.frame(0.01f, PREVIOUS_ARROW, PULLED, 50.4f);
+    CHECK(common::fEqual(edit.value, 50.0f));
+}
+
+TEST_CASE("Controls sliders: a press on the box of the value types one, which is put in the range as Enter ends it")
+{
+    TypingSliders sliders;
+    sliders.press(VALUE_BOX);
+    CHECK(get().text().edited != 0);
+    CHECK(ImGui::GetActiveID() != 0);
+    // the number is selected, so what is typed replaces it
+    sliders.type("250");
+    CHECK(sliders.writes == 0);
+    sliders.pressKey(ImGuiKey_Enter);
+    CHECK(sliders.writes == 1);
+    CHECK(common::fEqual(sliders.value, 100.0f));
+    CHECK(get().text().edited == 0);
+}
+
+TEST_CASE("Controls sliders: the box of the value tells the keyboard the slider's range, or the range its typing gives")
+{
+    const auto told = [](SliderTyping typing) {
+        TypingSliders sliders(std::move(typing));
+        sliders.press(VALUE_BOX);
+        return imgui::internal::numberFieldOf(ImGui::GetActiveID());
+    };
+    const auto own = told({});
+    REQUIRE(own.has_value());
+    CHECK(own->decimals);
+    CHECK(common::fEqual(static_cast<float>(own->min), RANGE.min));
+    CHECK(common::fEqual(static_cast<float>(own->max), RANGE.max));
+    CHECK_FALSE(own->takesNegative());
+
+    const auto given = told({ .number = { .decimals = false, .min = -5.0, .max = 5.0 } });
+    REQUIRE(given.has_value());
+    CHECK_FALSE(given->decimals);
+    CHECK(given->takesNegative());
+}
+
+TEST_CASE("Controls sliders: a typed value stays between two steps, and is put on one with snap")
+{
+    const auto typed = [](const bool snap) {
+        TypingSliders sliders({ .snap = snap });
+        sliders.press(VALUE_BOX);
+        sliders.type("12.4");
+        sliders.pressKey(ImGuiKey_Enter);
+        return sliders.value;
+    };
+    CHECK(common::fEqual(typed(false), 12.4f));
+    CHECK(common::fEqual(typed(true), 12.0f));
+}
+
+TEST_CASE("Controls sliders: a typed text the caller refuses, or Back, writes nothing")
+{
+    // one context at a time: each ends the one that is current
+    {
+        TypingSliders refused({ .value = [](std::string_view) {
+            return std::optional<float>();
+        } });
+        refused.press(VALUE_BOX);
+        refused.type("20");
+        refused.pressKey(ImGuiKey_Enter);
+        CHECK(refused.writes == 0);
+    }
+    TypingSliders backed;
+    backed.press(VALUE_BOX);
+    backed.type("20");
+    CHECK(get().back());
+    backed.frame(POINTED, VALUE_BOX);
+    CHECK(backed.writes == 0);
+    CHECK(common::fEqual(backed.value, 50.0f));
+}
+
+TEST_CASE("Controls sliders: the box of the value is pointed, and pressed, only while typing is on")
+{
+    {
+        TypingSliders sliders;
+        sliders.frame(POINTED, VALUE_BOX);
+        CHECK(sliders.edit.valuePointed);
+        sliders.frame(POINTED, 300.0f);
+        CHECK_FALSE(sliders.edit.valuePointed);
+    }
+    TypingSliders off({ .enabled = false });
+    off.frame(POINTED, VALUE_BOX);
+    CHECK_FALSE(off.edit.valuePointed);
+    off.press(VALUE_BOX);
+    CHECK(get().text().edited == 0);
 }
 
 TEST_CASE("Controls sliders: the thumbstick steps the slider under the ray once the ray is there a short time")

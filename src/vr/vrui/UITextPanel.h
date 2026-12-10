@@ -349,6 +349,8 @@ namespace f4cf::vrui
         float _linesTextHeight = 0.0f;
         float _linesTabWidth = 0.0f;
         float _linesImageScale = 1.0f;
+        // the text font's version the lines were laid out with: the CJK fonts loading turns blanks into glyphs
+        std::uint32_t _linesFontVersion = 0;
         float _linesWidestUnits = 0.0f;
 
         // the textures the laid-out rows show, by path, held so they stay loaded while shown

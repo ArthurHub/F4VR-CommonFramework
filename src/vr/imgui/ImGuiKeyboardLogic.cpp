@@ -229,6 +229,23 @@ namespace f4cf::imgui::internal
         constexpr std::array<std::span<const KeyboardKey>, 6> SYMBOLS = { LINE_ROW, SYMBOLS_0, SYMBOLS_1, SYMBOLS_2, SYMBOLS_3, SYMBOLS_4 };
         constexpr std::array<std::span<const KeyboardKey>, 6> ACCENTS = { LINE_ROW, ACCENTS_0, ACCENTS_1, ACCENTS_2, ACCENTS_3, ACCENTS_4 };
 
+        constexpr KeyboardKey digit(const std::string_view label, const float units = 2.0f)
+        {
+            return { .label = label, .shifted = label, .units = units };
+        }
+
+        // The numeric page, a PC numpad's digits, 7 8 9 on top: rows 8 units wide, a digit 2 units, the editing keys at
+        // the right, and the minus and the point where the field takes them.
+        constexpr std::array NUMERIC_LINE_ROW = { action("", 6.0f, KeyAction::Line), LEFT, RIGHT };
+        constexpr std::array NUMERIC_0 = { digit("7"), digit("8"), digit("9"), BACKSPACE };
+        constexpr std::array NUMERIC_1 = { digit("4"), digit("5"), digit("6"), action("Clear", 2.0f, KeyAction::Clear) };
+        constexpr std::array NUMERIC_2 = { digit("1"), digit("2"), digit("3"), KeyboardKey{ .label = "-", .shifted = "-", .units = 2.0f, .need = KeyNeed::Negatives } };
+        constexpr std::array NUMERIC_3 = { digit("0", 4.0f),
+            KeyboardKey{ .label = ".", .shifted = ".", .units = 2.0f, .need = KeyNeed::Decimals },
+            action("Done", 2.0f, KeyAction::Done) };
+
+        constexpr std::array<std::span<const KeyboardKey>, 5> NUMERIC = { NUMERIC_LINE_ROW, NUMERIC_0, NUMERIC_1, NUMERIC_2, NUMERIC_3 };
+
         float rowUnits(const std::span<const KeyboardKey> row)
         {
             return std::accumulate(row.begin(), row.end(), 0.0f, [](const float sum, const KeyboardKey& key) {
@@ -247,6 +264,8 @@ namespace f4cf::imgui::internal
             return SYMBOLS;
         case KeyboardPage::Accents:
             return ACCENTS;
+        case KeyboardPage::Numeric:
+            return NUMERIC;
         case KeyboardPage::Letters:
             break;
         }
@@ -367,10 +386,19 @@ namespace f4cf::imgui::internal
     }
 
     /**
-     * Whether a press of the key does something: Enter only on a multiline field, which takes new lines.
+     * Whether a press of the key does something: Enter only on a multiline field, which takes new lines, and the point
+     * and the minus of the numeric page only on a field that takes decimals and negative numbers.
      */
     bool KeyboardTyping::isEnabled(const KeyboardKey& key) const
     {
+        switch (key.need) {
+        case KeyNeed::Decimals:
+            return _field.decimals;
+        case KeyNeed::Negatives:
+            return _field.negatives;
+        case KeyNeed::None:
+            break;
+        }
         return key.action != KeyAction::NewLine || _field.multiline;
     }
 
@@ -384,13 +412,26 @@ namespace f4cf::imgui::internal
     }
 
     /**
-     * Back to the letters, with Shift and Caps off, for the next field. The field's kind is set apart.
+     * Back to the first page of the field, the letters or the numeric page, with Shift and Caps off, for the next field.
+     * The field's kind is set apart.
      */
     void KeyboardTyping::reset()
     {
-        _page = KeyboardPage::Letters;
+        _page = _field.number ? KeyboardPage::Numeric : KeyboardPage::Letters;
         _shift = false;
         _caps = false;
+    }
+
+    /**
+     * The field the keys type into. A field that takes a number has the numeric page alone, and one that does not never
+     * has it: a change of kind shows the first page of the new one.
+     */
+    void KeyboardTyping::setField(const KeyboardField& field)
+    {
+        _field = field;
+        if ((_page == KeyboardPage::Numeric) != _field.number) {
+            _page = _field.number ? KeyboardPage::Numeric : KeyboardPage::Letters;
+        }
     }
 
     /**

@@ -1,5 +1,6 @@
 // Template for custom CMake user presets.
-// Set "COPY_PLUGIN_BASE_PATH" to your mod folder in MO2 or your Fallout 4 VR Data folder.
+// Set "COPY_PLUGIN_BASE_PATH" to your mod folder in MO2 or your Fallout 4 VR Data folder: each build copies the DLL to
+// <path>/F4SE/Plugins/ and data/mod/'s changed files to <path>/.
 // Support multiple paths separated by semicolons (i.e. "<path1>;<path2>").
 // Set "COPY_PLUGIN_CONFIGURATIONS" to the build configurations to copy on: "all" (default) or a list (i.e. "Release;Tracy" or "Debug;RelWithDebInfo").
 // Use "F4VR_COMMON_FRAMEWORK_PATH" to use an existing FO4 Common Framework checkout instead of submodule.

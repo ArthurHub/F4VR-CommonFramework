@@ -1,6 +1,6 @@
 # `core/modsconfig/` — Mods Config FO4 VR client
 
-[Mods Config FO4 VR](https://github.com/ArthurHub/F4VR-Mods-Config) is an in-game settings menu for
+[Mods Config FO4 VR](https://github.com/ArthurHub/FO4-Mods-Config) is an in-game settings menu for
 Fallout 4 VR mods. A mod ships a config spec (`spec.json`) describing its settings, and its DLL can be a
 native client of the menu, adding what only its code knows. This folder is the framework's side of that
 API.
@@ -40,6 +40,9 @@ nothing for it (`Settings::modsConfigClient = false` opts out). Without the menu
   }
   ```
 
+- **The menu's language:** the mod's `common::Texts` load in the language of the menu's texts, the game's or the one the
+  player picked in it, over the one the mod's load gives, and load again as the player picks another, told by the menu's
+  `LanguageChanged` event. It needs a menu of API version 3; with an older one, or none, a load's language stays.
 - **`Settings::modsConfigMinVersion`** is the oldest menu API the mod works with, 1 by default. A mod
   that uses something newer checks first, `ModsConfigFO4Client::get().apiVersion() >= 2`; one that
   can't work at all with an older menu sets the setting, and isn't connected to one, with a warning.
@@ -93,7 +96,7 @@ modsConfig.addQuickLaunch("openPipboyConfig", { .text = "FRIK: Pip-Boy", .help =
 modsConfig.addQuickLaunch("recalibrate", { .text = "Recalibrate", .help = "Measures your height again.", .buttonText = "Run" },
     [](const Params&) { return FunctionResult{ .done = true, .message = "Calibrated." }; });
 
-// the menu's events, and the page of the config spec that is shown
+// the menu's events, and the page of the config spec that is shown; LanguageChanged tells the menu's language(), "de"
 modsConfig.subscribeToMenuEvents([](const MenuEventType event, std::string_view pageId) { /* ... */ });
 const bool spheresShown = modsConfig.shownPage() == "spheres";
 
@@ -132,7 +135,7 @@ modsConfig.setPendingValue("fScale:Main", 1.5f);
   until the game restarts.
 
 The calls, what may pass between the DLLs and the versions are in the client header and the menu's
-[Native API](https://github.com/ArthurHub/F4VR-Mods-Config/blob/main/docs/design/architecture.md#native-api).
+[Native API](https://github.com/ArthurHub/FO4-Mods-Config/blob/main/docs/design/architecture.md#native-api).
 
 ## Live preview of the config
 

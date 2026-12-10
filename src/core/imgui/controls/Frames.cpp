@@ -116,6 +116,32 @@ namespace f4cf::imgui::controls
     }
 
     /**
+     * The frame of a row's button in a tone, and the color of its label on it. The normal tone is the frame above, its
+     * label in the accent. Another tone, as a destructive action's error, outlines in its color with the look under the
+     * ray while the ray is on it, and is a solid fill of it while held, its label then in the color on that fill: the
+     * tone's text on the pressed fill is too faint to read.
+     */
+    ImU32 drawButtonFrame(const ImRect& box, const bool pointed, const bool held, const Tone tone)
+    {
+        const auto colors = get().tone(tone);
+        if (tone == Tone::Normal) {
+            drawButtonFrame(box, pointed, held);
+            return colors.color;
+        }
+        auto* drawList = ImGui::GetWindowDrawList();
+        const float rounding = get().theme().frameRounding;
+        if (held) {
+            drawList->AddRectFilled(box.Min, box.Max, ImGui::GetColorU32(colors.color), rounding);
+            return colors.onColor;
+        }
+        if (pointed) {
+            drawList->AddRectFilled(box.Min, box.Max, ImGui::GetColorU32(get().colors().hover), rounding);
+        }
+        drawOutline(box.Min, box.Max, colors.color);
+        return colors.color;
+    }
+
+    /**
      * The ring around a button, outside its box, as a dangerous one has it under the ray.
      */
     void drawButtonRing(const ImRect& box, const ImU32 color)

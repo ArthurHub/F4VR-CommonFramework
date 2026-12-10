@@ -107,3 +107,47 @@ TEST_CASE("Controls text: wrapped text is a line of the font size for each line,
     CHECK(common::fEqual(drawWrappedText(pieces, TextAlign::Center, ImVec2(0.0f, 0.0f), 700.0f), FONT_SIZE));
     CHECK(common::fEqual(drawWrappedText({}, TextAlign::Left, ImVec2(0.0f, 0.0f), 700.0f), FONT_SIZE));
 }
+
+TEST_CASE("Controls text: Chinese and Japanese wrap between their characters, and a closing mark never starts a line")
+{
+    const TestFrame frame;
+    // 设置已保存。 "settings saved."
+    const std::array pieces{ TextPiece{ .text = "\xE8\xAE\xBE\xE7\xBD\xAE\xE5\xB7\xB2\xE4\xBF\x9D\xE5\xAD\x98\xE3\x80\x82", .color = IM_COL32_WHITE } };
+    const float character = textWidth("\xE8\xAE\xBE");
+    REQUIRE(character > 0.0f);
+
+    // two characters a line: the last line keeps 存 with its 。
+    CHECK(countTextLines(pieces, character * 2.0f + 0.5f) == 3);
+    // five characters fit the first line, but 。 may not start the second, so 存 goes down with it
+    CHECK(countTextLines(pieces, character * 5.0f + 0.5f) == 2);
+}
+
+TEST_CASE("Controls text: a Korean word wider than the width is cut between its letters")
+{
+    const TestFrame frame;
+    // 저장되었습니다 "has been saved", one word as Korean spaces its words
+    const std::array pieces{ TextPiece{ .text = "\xEC\xA0\x80\xEC\x9E\xA5\xEB\x90\x98\xEC\x97\x88\xEC\x8A\xB5\xEB\x8B\x88\xEB\x8B\xA4", .color = IM_COL32_WHITE } };
+    const float letter = textWidth("\xEC\xA0\x80");
+    REQUIRE(letter > 0.0f);
+    CHECK(countTextLines(pieces, letter * 3.0f + 0.5f) == 3);
+}
+
+TEST_CASE("Controls text: a line break of the text starts a line, and an empty line keeps its height")
+{
+    const TestFrame frame;
+    const float wide = textWidth("alpha beta gamma") * 2.0f;
+    const std::array twoLines{ TextPiece{ .text = "alpha\nbeta", .color = IM_COL32_WHITE } };
+    CHECK(countTextLines(twoLines, wide) == 2);
+    const std::array windowsEnding{ TextPiece{ .text = "alpha\r\nbeta", .color = IM_COL32_WHITE } };
+    CHECK(countTextLines(windowsEnding, wide) == 2);
+    const std::array blankLine{ TextPiece{ .text = "alpha\n\nbeta", .color = IM_COL32_WHITE } };
+    CHECK(countTextLines(blankLine, wide) == 3);
+    const std::array leading{ TextPiece{ .text = "\nalpha", .color = IM_COL32_WHITE } };
+    CHECK(countTextLines(leading, wide) == 2);
+    // a piece after another goes on with its line
+    const std::array pieces{ TextPiece{ .text = "alpha ", .color = IM_COL32_WHITE }, TextPiece{ .text = "beta\ngamma", .color = IM_COL32_WHITE } };
+    CHECK(countTextLines(pieces, wide) == 2);
+
+    const float height = drawWrappedText(blankLine, TextAlign::Left, ImVec2(0.0f, 0.0f), wide);
+    CHECK_THAT(height, WithinAbs(FONT_SIZE * 3.0f, 0.5));
+}

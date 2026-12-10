@@ -19,7 +19,10 @@ if(NOT PROJECT_IS_TOP_LEVEL)
 endif()
 
 add_executable(${PROJECT_NAME}_tests
+  core/common/LineBreaksTests.cpp
   core/common/TomlEditorTests.cpp
+  core/common/StringsTests.cpp
+  core/common/TranslationsTests.cpp
   core/config/ConfigFileTests.cpp
   core/config/ConfigMigrationTests.cpp
   core/config/ConfigOffsetsJsonTests.cpp
@@ -31,20 +34,30 @@ add_executable(${PROJECT_NAME}_tests
   flat/imgui/ImGuiCursorLogicTests.cpp
   core/game/ConsoleLinesTests.cpp
   core/game/GameThreadTests.cpp
+  core/imgui/CanvasGripLogicTests.cpp
+  core/imgui/FlatPlacementTests.cpp
+  core/imgui/controls/TextSearchTests.cpp
   vr/imgui/ImGuiKeyboardLogicTests.cpp
   vr/imgui/ImGuiPointerLogicTests.cpp
+  vr/imgui/PanelResizeLogicTests.cpp
   core/perf/FrameContextTests.cpp
   core/perf/HistogramTests.cpp
   core/perf/PerfReportTests.cpp
   core/perf/PerfSiteTests.cpp
+  core/render/CjkFontChainTests.cpp
   core/render/DdsHeaderTests.cpp
+  core/render/FontTablesTests.cpp
   vr/render/SceneDepthLayoutTests.cpp
   vr/render/SceneDepthSharedTests.cpp
   vr/input/AxisRepeatTests.cpp
   core/input/InputBindingParserTests.cpp
+  core/input/KeyComboTests.cpp
   vr/vrui/UIDevLayoutFileTests.cpp
   # the plain-std sources under test
+  ${SOURCE_DIR}/core/common/LineBreaks.cpp
   ${SOURCE_DIR}/core/common/TomlEditor.cpp
+  ${SOURCE_DIR}/core/common/Strings.cpp
+  ${SOURCE_DIR}/core/common/Translations.cpp
   ${SOURCE_DIR}/core/config/ConfigFile.cpp
   ${SOURCE_DIR}/core/config/ConfigMigration.cpp
   ${SOURCE_DIR}/core/config/ConfigValue.cpp
@@ -55,14 +68,21 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/flat/imgui/ImGuiCursorLogic.cpp
   ${SOURCE_DIR}/core/game/ConsoleLines.cpp
   ${SOURCE_DIR}/core/game/GameThread.cpp
+  ${SOURCE_DIR}/core/imgui/CanvasGripLogic.cpp
+  ${SOURCE_DIR}/core/imgui/FlatPlacement.cpp
+  ${SOURCE_DIR}/core/imgui/controls/TextSearch.cpp
   ${SOURCE_DIR}/vr/imgui/ImGuiKeyboardLogic.cpp
+  ${SOURCE_DIR}/vr/imgui/PanelResizeLogic.cpp
   ${SOURCE_DIR}/core/perf/FrameContext.cpp
   ${SOURCE_DIR}/core/perf/Perf.cpp
   ${SOURCE_DIR}/core/perf/Report.cpp
+  ${SOURCE_DIR}/core/render/CjkFontChain.cpp
   ${SOURCE_DIR}/core/render/DdsHeader.cpp
+  ${SOURCE_DIR}/core/render/FontTables.cpp
   ${SOURCE_DIR}/vr/render/SceneDepthShared.cpp
   ${SOURCE_DIR}/vr/input/AxisRepeat.cpp
   ${SOURCE_DIR}/core/input/InputBindingParser.cpp
+  ${SOURCE_DIR}/core/input/KeyCombo.cpp
   ${SOURCE_DIR}/vr/vrui/UIDevLayoutFile.cpp
 )
 
@@ -98,6 +118,7 @@ add_executable(${PROJECT_NAME}_linked_tests
   linked/core/common/CommonUtilsTests.cpp
   linked/core/common/MatrixUtilsTests.cpp
   linked/core/common/QuaternionTests.cpp
+  linked/core/common/TextsTests.cpp
   linked/core/LoggerTests.cpp
   linked/core/config/ConfigBaseTests.cpp
   linked/core/config/ConfigReadersTests.cpp
@@ -106,9 +127,12 @@ add_executable(${PROJECT_NAME}_linked_tests
   linked/core/game/CoSaveTests.cpp
   linked/core/game/DebugInventoryTests.cpp
   linked/core/modsconfig/ConfigPreviewsTests.cpp
+  linked/core/render/CjkFontsTests.cpp
   linked/core/render/DrawCallbacksTests.cpp
+  linked/core/render/TextFontTests.cpp
   linked/core/render/TextureTests.cpp
   linked/core/input/HapticPatternsTests.cpp
+  linked/support/TextsChecksTests.cpp
   # the files the tests read from the executable, embedded as a mod's are in its DLL
   linked/Resources.rc
 )
@@ -120,7 +144,9 @@ target_precompile_headers(${PROJECT_NAME}_linked_tests PRIVATE ${SOURCE_DIR}/PCH
 # linked/ for the helpers its tests share ("TestMath.h"), which sit beside the area folders
 target_include_directories(${PROJECT_NAME}_linked_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/linked)
 target_compile_options(${PROJECT_NAME}_linked_tests PRIVATE /utf-8 /permissive- /W4 /external:anglebrackets /external:W0)
-target_link_libraries(${PROJECT_NAME}_linked_tests PRIVATE ${PROJECT_NAME} F4CF::test_main F4CF::test_no_game delayimp)
+target_link_libraries(${PROJECT_NAME}_linked_tests PRIVATE ${PROJECT_NAME} F4CF::test_main F4CF::test_no_game F4CF::test_texts delayimp)
+# the framework's code and its English, which a test checks the keys of against each other
+target_compile_definitions(${PROJECT_NAME}_linked_tests PRIVATE F4CF_SOURCE_DIR="${SOURCE_DIR}" F4CF_STRINGS_EN="${ROOT_DIR}/data/strings/f4cf_en.txt")
 
 # the tests of the VR-only files, which the flat build does not have
 if(F4CF_RUNTIME STREQUAL "VR")
@@ -134,6 +160,7 @@ endif()
 # the tests of the Dear ImGui UI layer, which a build without it does not have
 if(F4CF_WITH_IMGUI_UI)
   target_sources(${PROJECT_NAME}_linked_tests PRIVATE linked/core/imgui/ImGuiFontsTests.cpp linked/core/imgui/ImGuiImageTests.cpp linked/core/imgui/ImGuiTexturesTests.cpp linked/core/imgui/ImGuiThemeTests.cpp
+    linked/core/imgui/PanelSettingsTests.cpp
     linked/core/imgui/controls/ControlsTests.cpp linked/core/imgui/controls/ControlsTextTests.cpp
     linked/core/imgui/controls/ControlsButtonsTests.cpp linked/core/imgui/controls/ControlsSlidersTests.cpp
     linked/core/imgui/controls/ControlsChoicesTests.cpp
@@ -148,7 +175,9 @@ if(F4CF_WITH_IMGUI_UI)
     linked/core/imgui/controls/ControlsPanesTests.cpp
     linked/core/imgui/controls/ControlsTitleBarsTests.cpp
     linked/core/imgui/controls/ControlsFootersTests.cpp
-    linked/core/imgui/controls/ControlsLabelledTests.cpp)
+    linked/core/imgui/controls/ControlsLabelledTests.cpp
+    linked/support/ImGuiTestSupportTests.cpp)
+  target_link_libraries(${PROJECT_NAME}_linked_tests PRIVATE F4CF::test_imgui)
   # the theme's look of VR's own parts
   if(F4CF_RUNTIME STREQUAL "VR")
     target_sources(${PROJECT_NAME}_linked_tests PRIVATE linked/vr/imgui/ImGuiThemeVRTests.cpp)

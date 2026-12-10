@@ -1,27 +1,27 @@
-# Migrating to 0.6: the game RE moved to CommonLibF4VR
+# Migrating to 0.6: the game RE moved to FO4-CommonLib
 
 Framework 0.6 has no game addresses of its own. Everything that was a fact about `Fallout4VR.exe` (its
-functions, globals, settings, structs, hook sites and the scene-graph helpers) is now in CommonLibF4VR, as
+functions, globals, settings, structs, hook sites and the scene-graph helpers) is now in FO4-CommonLib, as
 members of the classes they belong to or in a few new headers. What stays in `f4cf::f4vr` is the framework's
 own convenience and policy: player and weapon state, menus, Scaleform, activation spheres, player turning.
 
-CommonLibF4VR tags each address with how it is known to work on VR (`// VR: tested`, `// VR: checked`,
+FO4-CommonLib tags each address with how it is known to work on VR (`// VR: tested`, `// VR: checked`,
 `// VR: broken (why)`), and its `VRAddressCheck` checks them against the game; see its
-[README](../../external/CommonLibF4VR/README.md#what-works-on-vr).
+[README](../../external/FO4-CommonLib/README.md#what-works-on-vr).
 
 Everything below is in `RE/Fallout.h`, which a mod's PCH already includes, so the only include to change is
 dropping the removed headers:
 
 | Removed header | Its replacement |
 |---|---|
-| `f4vr/F4VROffsets.h` | the CommonLibF4VR members in the tables below |
+| `f4vr/F4VROffsets.h` | the FO4-CommonLib members in the tables below |
 | `f4vr/MiscStructs.h` | `RE::BGSObjectInstance`, `RE::NiCloningProcess`, `RE::NEW_REFR_DATA`, `RE::MuzzleFlash` |
 | `f4vr/BSFlattenedBoneTree.h` | `RE/Bethesda/BSFlattenedBoneTree.h` |
 | `f4vr/CollisionLayers.h` | `RE/Bethesda/CollisionLayers.h` |
 
 ## Helpers
 
-| `f4vr::` (0.5) | CommonLibF4VR (0.6) | Notes |
+| `f4vr::` (0.5) | FO4-CommonLib (0.6) | Notes |
 |---|---|---|
 | `isLeftHandedMode()` | `RE::VRSettings::IsLeftHandedMode()` | |
 | `isComfortSneakMode()` | `RE::VRSettings::IsComfortSneak()` | |
@@ -53,14 +53,14 @@ dropping the removed headers:
 | `f4vr::BSFlattenedBoneTree` | `RE::BSFlattenedBoneTree` | `GetBoneIndex` and `GetBoneNode` take a `BSFixedString`; a bone's `unk8c` is `unk84` |
 
 The helpers that stay, such as `isInPowerArmor`, `getEquippedWeapon`, `isJumpingOrInAir`, `startCombat` and
-`getClonedNiNodeForNifFile`, keep their names and now call CommonLibF4VR underneath.
+`getClonedNiNodeForNifFile`, keep their names and now call FO4-CommonLib underneath.
 
 ## `F4VROffsets.h` entries
 
 Each entry was a `REL::Relocation` to call as a function or read as a global. Its replacement is a member or
 function with the game's own signature, called as such.
 
-| `F4VROffsets.h` (0.5) | CommonLibF4VR (0.6) |
+| `F4VROffsets.h` (0.5) | FO4-CommonLib (0.6) |
 |---|---|
 | `IsInAir`, `IsSneaking` | `Actor::IsJumping`, `Actor::IsSneaking` |
 | `GetEquippedWeapon` (Papyrus native) | `Actor::GetCurrentWeapon(BGSEquipIndex)`, whose `.object` the native returned |
@@ -145,7 +145,7 @@ calls, and `Verify()`, which checks the bytes are still that call before anythin
 - `GetSitState` and `AIProcess_Update3DModel`: both addresses were in the middle of another function.
 - `testin`, and `addNode` (it was `NiPointer<NiNode>::operator=`).
 - `worldRootCamera1`, `g_frameCounter` and `g_equipIndex`: globals nothing used and nobody identified.
-- `bhkNPCollisionObject_AddToWorld` (VR `0x141E07BE0`, ID 795695): CommonLibF4VR has no
+- `bhkNPCollisionObject_AddToWorld` (VR `0x141E07BE0`, ID 795695): FO4-CommonLib has no
   `bhkNPCollisionObject` class to put it on yet.
 - From `MiscStructs.h`: the form IDs `PipboyAA`, `PipboyArmor`, `MiningHelmet` and `PALightKW`, which are
   `Fallout4.esm` data rather than engine facts.

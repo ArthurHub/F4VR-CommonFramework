@@ -21,8 +21,8 @@ namespace f4cf::imgui
 
     /**
      * A keyboard style in the theme's colors: the glass behind it, the accent for its edge, a held key and the caret,
-     * the text on the accent, and the accent at alpha 90 for a selection. Its key grays, size and tilt stay as the given
-     * one has them.
+     * the text on the accent, the accent at alpha 90 for a selection, and a disabled row's opacity for a key that does
+     * nothing in the field. Its key grays, size and tilt stay as the given one has them.
      */
     KeyboardStyle keyboardStyle(const Theme& theme, const KeyboardStyle& base)
     {
@@ -32,6 +32,7 @@ namespace f4cf::imgui
         style.accent = theme.accent;
         style.accentText = theme.onAccent;
         style.selection = render::Color{ theme.accent.r, theme.accent.g, theme.accent.b, 90.0f / 255.0f };
+        style.disabledOpacity = theme.disabledOpacity;
         return style;
     }
 }

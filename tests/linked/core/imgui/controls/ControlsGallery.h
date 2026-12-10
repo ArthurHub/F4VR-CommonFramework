@@ -13,6 +13,7 @@
 #include <imgui.h>
 #include <imgui_internal.h>
 
+#include "ImGuiTestContext.h"
 #include "core/imgui/ImGuiFonts.h"
 #include "core/imgui/ImGuiTheme.h"
 #include "core/imgui/controls/Buttons.h"
@@ -379,41 +380,15 @@ namespace controls_gallery
     }
 
     /**
-     * An ImGui context with the canvas font and no renderer, whose frames draw the gallery in one window over the display
-     * as the framework's layer does, with the mouse where a test puts it, and keep each frame's draw data.
+     * The test context in the theme that is set, whose frames draw the gallery in one window over the display as the
+     * framework's layer does, with the mouse where a test puts it, and keep each frame's draw data. ImGui's errors are
+     * kept in `errors`, which a gallery that uses ImGui as it is meant to has none of.
      */
-    struct GalleryContext
+    struct GalleryContext : test::ImGuiTestContext
     {
         GalleryContext()
-        {
-            ImGui::CreateContext();
-            auto& io = ImGui::GetIO();
-            io.IniFilename = nullptr;
-            io.ConfigInputTrickleEventQueue = false;
-            io.DisplaySize = ImVec2(1400.0f, 1200.0f);
-            io.DeltaTime = 1.0f / 90.0f;
-            io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
-            imgui::internal::loadCanvasFont(get().theme().bodyFontSize);
-            // ImGui's errors fail the test rather than draw a tooltip in ImGui's own colors
-            ImGui::GetCurrentContext()->ErrorCallback = [](ImGuiContext*, void* errors, const char* message) {
-                static_cast<std::vector<std::string>*>(errors)->emplace_back(message);
-            };
-            ImGui::GetCurrentContext()->ErrorCallbackUserData = &errors;
-            get().reset();
-            get().closePopups();
-            get().setThumbstickSide(0.0f);
-        }
-
-        GalleryContext(const GalleryContext&) = delete;
-        GalleryContext& operator=(const GalleryContext&) = delete;
-
-        ~GalleryContext()
-        {
-            get().endTextEdit();
-            get().reset();
-            get().setTheme({});
-            ImGui::DestroyContext();
-        }
+            : ImGuiTestContext(ImVec2(1400.0f, 1200.0f))
+        {}
 
         /**
          * One frame of the gallery in a state, with the mouse at a point and its button down or up. The theme's ImGui
@@ -434,16 +409,9 @@ namespace controls_gallery
             ImGui::End();
             get().endFrame();
             ImGui::Render();
-            for (ImTextureData* tex : ImGui::GetPlatformIO().Textures) {
-                if (tex->Status == ImTextureStatus_WantCreate || tex->Status == ImTextureStatus_WantUpdates) {
-                    tex->SetStatus(ImTextureStatus_OK);
-                }
-            }
+            test::answerTextureRequests();
             return drawn;
         }
-
-        // the errors ImGui reported, which a gallery that uses ImGui as it is meant to has none of
-        std::vector<std::string> errors;
 
         /**
          * Calls a function on each vertex of the last frame's draw data, with its position and color.

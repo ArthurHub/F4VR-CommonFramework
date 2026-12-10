@@ -1,12 +1,15 @@
 #pragma once
 
+#include <functional>
 #include <optional>
 #include <string>
+#include <string_view>
 
 #include <imgui.h>
 #include <imgui_internal.h>
 
 #include "Controls.h"
+#include "TextInputs.h"
 
 // The slider of the controls: a track between two step arrows, and the box of its value.
 namespace f4cf::imgui::controls
@@ -34,6 +37,34 @@ namespace f4cf::imgui::controls
         // the trigger was pulled on the row in this frame, and is held since a pull on it
         bool started = false;
         bool held = false;
+
+        // the trigger was let go on the row in this frame, after a pull on it
+        bool pressed = false;
+    };
+
+    /**
+     * How a slider takes a value typed in the box of its value: a press on the box starts the edit, and the value
+     * typed is put in the range, and on a step with `snap`. The caller that shows its value in other units than it
+     * keeps, as a percentage, gives the text the edit starts with and the value a typed text is.
+     */
+    struct SliderTyping
+    {
+        // a press on the box of the value types one
+        bool enabled = true;
+
+        // a typed value is put on the step nearest to it; else it stays between two steps
+        bool snap = false;
+
+        // the number the box takes while a value is typed, as the VR keyboard is told it; with no range, the slider's
+        // range where the value is typed in the slider's own units, with no `value`
+        NumberField number;
+
+        // the text the edit starts with, as the box shows the number with no unit; empty for the value as `std::format`
+        // writes it
+        std::string text;
+
+        // the value a typed text is, none for a text it refuses; none for the number the whole text is
+        std::function<std::optional<float>(std::string_view)> value;
     };
 
     /**
@@ -54,6 +85,9 @@ namespace f4cf::imgui::controls
         float value = 0.0f;
         bool write = false;
         bool pulse = false;
+
+        // the ray is on the box of a value that a press types, for the caller's help line
+        bool valuePointed = false;
     };
 
     /**
@@ -83,7 +117,8 @@ namespace f4cf::imgui::controls
     constexpr float STEP_FAST_INTERVAL = 0.03f;
 
     ValueText fitValueText(std::string withUnit, std::string numberOnly, const SliderLayout& layout = {});
-    SliderEdit sliderEdit(ImGuiID id, float right, float top, const SliderRow& row, float value, const SliderRange& range, const SliderLayout& layout = {});
+    SliderEdit sliderEdit(ImGuiID id, float right, float top, const SliderRow& row, float value, const SliderRange& range, const SliderLayout& layout = {},
+        const SliderTyping& typing = {});
     float drawSlider(ImGuiID id, float right, float top, const SliderRow& row, std::optional<float> value, const SliderRange& range, Tone tone, const ValueText& text,
         const SliderLayout& layout = {});
 

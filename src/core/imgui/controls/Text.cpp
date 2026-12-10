@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "Controls.h"
+#include "core/common/LineBreaks.h"
 
 namespace
 {
@@ -50,6 +51,9 @@ namespace
 
         // the mark it is, with no text
         Mark mark = Mark::None;
+
+        // whether it starts a line of its own, after a line break of the text
+        bool lineBreak = false;
     };
 
     float widthOf(const std::string_view text, const Look& look)
@@ -58,19 +62,78 @@ namespace
     }
 
     /**
-     * Adds the words of a text in one look to those of its line.
+     * A word of a text in one look, with the spaces it ends with.
+     */
+    Word wordOf(const std::string_view text, const Look& look)
+    {
+        const auto ink = text.substr(0, text.find_last_not_of(' ') + 1);
+        return { .text = text, .width = widthOf(text, look), .inkWidth = widthOf(ink, look), .look = look };
+    }
+
+    /**
+     * Adds the words of a text in one look to those of its line: the pieces a line may break after
+     * (common::nextLineBreak), so a Chinese or Japanese character is a word of its own. A line break of the text, '\n'
+     * or "\r\n", starts the word after it on a line of its own, and an empty line is an empty word, which keeps its height.
      */
     void addWords(const std::string_view text, const Look& look, std::vector<Word>& words)
     {
-        for (std::size_t start = 0; start < text.size();) {
-            const auto inkEnd = (std::min)(text.find(' ', start), text.size());
-            const auto end = (std::min)(text.find_first_not_of(' ', inkEnd), text.size());
-            words.push_back({ .text = text.substr(start, end - start),
-                .width = widthOf(text.substr(start, end - start), look),
-                .inkWidth = widthOf(text.substr(start, inkEnd - start), look),
-                .look = look });
-            start = end;
+        for (std::size_t lineStart = 0;;) {
+            const auto lineEnd = (std::min)(text.find('\n', lineStart), text.size());
+            auto line = text.substr(lineStart, lineEnd - lineStart);
+            if (line.ends_with('\r')) {
+                line.remove_suffix(1);
+            }
+            const auto first = words.size();
+            for (std::size_t start = 0; start < line.size();) {
+                const auto end = f4cf::common::nextLineBreak(line, start);
+                words.push_back(wordOf(line.substr(start, end - start), look));
+                start = end;
+            }
+            if (words.size() == first && (lineStart > 0 || lineEnd < text.size())) {
+                words.push_back({ .text = line, .look = look });
+            }
+            if (lineStart > 0) {
+                words[first].lineBreak = true;
+            }
+            if (lineEnd == text.size()) {
+                return;
+            }
+            lineStart = lineEnd + 1;
         }
+    }
+
+    /**
+     * The words, each one of CJK wider than the width cut into as many as fit it, after whole characters, so a long
+     * Korean word, or a run of Chinese the break rule keeps together, breaks inside itself rather than run past the
+     * width. A word of other scripts that is wider stays a line by itself. A piece with no room for its first character
+     * keeps that one.
+     */
+    std::vector<Word> fitWords(const std::span<const Word> words, const float width)
+    {
+        std::vector<Word> fitted;
+        for (const auto& word : words) {
+            if (word.mark != Mark::None || word.inkWidth <= width || !f4cf::common::containsCjk(word.text)) {
+                fitted.push_back(word);
+                continue;
+            }
+            for (std::size_t start = 0; start < word.text.size();) {
+                std::size_t end = start;
+                while (end < word.text.size()) {
+                    std::size_t next = end + 1;
+                    while (next < word.text.size() && (static_cast<unsigned char>(word.text[next]) & 0xC0) == 0x80) {
+                        ++next;
+                    }
+                    if (end > start && widthOf(word.text.substr(start, next - start), word.look) > width) {
+                        break;
+                    }
+                    end = next;
+                }
+                fitted.push_back(wordOf(word.text.substr(start, end - start), word.look));
+                fitted.back().lineBreak = word.lineBreak && start == 0;
+                start = end;
+            }
+        }
+        return fitted;
     }
 
     /**
@@ -95,15 +158,15 @@ namespace
     }
 
     /**
-     * Where the lines of words start when they are wrapped in a width: the place of the first word of each. A word that
-     * is wider than the width is a line by itself.
+     * Where the lines of words start when they are wrapped in a width: the place of the first word of each. A word after
+     * a line break of the text starts a line, and a word that is wider than the width is a line by itself.
      */
     std::vector<std::size_t> wrapWords(const std::span<const Word> words, const float width)
     {
         std::vector<std::size_t> starts;
         float lineWidth = 0.0f;
         for (std::size_t i = 0; i < words.size(); ++i) {
-            if (i == 0 || lineWidth + words[i].inkWidth > width) {
+            if (i == 0 || words[i].lineBreak || lineWidth + words[i].inkWidth > width) {
                 starts.push_back(i);
                 lineWidth = 0.0f;
             }
@@ -144,7 +207,9 @@ namespace
                 continue;
             }
             const ImVec2 at(std::floor(x), std::floor(pos.y + height - look.fontSize));
-            drawList->AddText(look.font, look.fontSize, at, look.color, word.text.data(), word.text.data() + word.text.size());
+            if (!word.text.empty()) {
+                drawList->AddText(look.font, look.fontSize, at, look.color, word.text.data(), word.text.data() + word.text.size());
+            }
             if (look.underline) {
                 // to where the next word starts before it is set on a whole pixel, so the lines of two words meet
                 const float end = x + (&word == &words.back() ? word.inkWidth : word.width);
@@ -294,12 +359,13 @@ namespace f4cf::imgui::controls
     }
 
     /**
-     * Pieces as one paragraph in a width, wrapped between its words where it is wider, each line set by the align. A
-     * paragraph with no words is as high as a line of the current font size. Returns its height.
+     * Pieces as one paragraph in a width, wrapped between its words where it is wider, each line set by the align: after
+     * its spaces, between Chinese and Japanese characters, and inside a word too long for a line. A paragraph with no
+     * words is as high as a line of the current font size. Returns its height.
      */
     float drawWrappedText(const std::span<const TextPiece> pieces, const TextAlign align, const ImVec2& pos, const float width)
     {
-        const auto words = wordsOf(pieces);
+        const auto words = fitWords(wordsOf(pieces), width);
         if (words.empty()) {
             return ImGui::GetFontSize();
         }
@@ -317,7 +383,7 @@ namespace f4cf::imgui::controls
      */
     int countTextLines(const std::span<const TextPiece> pieces, const float width)
     {
-        return static_cast<int>(wrapWords(wordsOf(pieces), width).size());
+        return static_cast<int>(wrapWords(fitWords(wordsOf(pieces), width), width).size());
     }
 
     /**
@@ -326,7 +392,7 @@ namespace f4cf::imgui::controls
      */
     void drawTextPieces(const std::span<const TextPiece> pieces, const ImVec2& pos, const float width, const int maxLines)
     {
-        const auto words = wordsOf(pieces);
+        const auto words = fitWords(wordsOf(pieces), width);
         const auto starts = wrapWords(words, width);
         const auto lineCount = (std::min)(starts.size(), static_cast<std::size_t>((std::max)(maxLines, 0)));
         for (std::size_t line = 0; line < lineCount; ++line) {
@@ -339,5 +405,20 @@ namespace f4cf::imgui::controls
                 drawCutLine(std::span<const Word>(words).subspan(first), at, width);
             }
         }
+    }
+
+    /**
+     * A paragraph of text at the cursor, in the current font and text color, wrapped as drawWrappedText wraps it, in a
+     * width, or else to the right of the content region: ImGui::TextWrapped's item, wrapped by the framework's rule, so
+     * Chinese and Japanese break between their characters and a closing mark never starts a line. Returns its height.
+     */
+    float paragraph(const std::string_view text, const float width)
+    {
+        const ImVec2 pos = ImGui::GetCursorScreenPos();
+        const float room = width > 0.0f ? width : ImGui::GetContentRegionAvail().x;
+        const TextPiece piece{ .text = text, .color = ImGui::GetColorU32(ImGuiCol_Text) };
+        const float height = drawWrappedText({ &piece, 1 }, TextAlign::Left, pos, room);
+        ImGui::Dummy(ImVec2(room, height));
+        return height;
     }
 }

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <memory>
 #include <string>
 
@@ -10,6 +11,28 @@
 
 namespace f4cf::imgui
 {
+    /**
+     * How an interactive panel's bottom right corner resizes it (UIImGuiPanel::setCornerResize), in vrui units.
+     */
+    struct PanelCornerResize
+    {
+        // the least and the most size a drag leaves it at; a most of 0 is the whole units its canvas may have
+        float minWidth = 0.0f;
+        float minHeight = 0.0f;
+        float maxWidth = 0.0f;
+        float maxHeight = 0.0f;
+
+        // each frame the drag changes the size, from the size the panel had to the one it has now, in the ImGui frame: a
+        // panel in the world is moved here so its top left corner stays where it was
+        std::function<void(float fromWidth, float fromHeight, float toWidth, float toHeight)> resizing;
+
+        // the trigger let go, with the size the drag left
+        std::function<void(float width, float height)> resized;
+
+        // whether a drag may start now, checked as the trigger is pulled; none is always
+        std::function<bool()> allowed;
+    };
+
     /**
      * A vrui element whose content is drawn by Dear ImGui instead of scene-graph geometry.
      *
@@ -125,6 +148,8 @@ namespace f4cf::imgui
         }
 
         void setInteractive(bool interactive);
+
+        void setCornerResize(PanelCornerResize resize);
 
         bool isPointedAt() const;
 

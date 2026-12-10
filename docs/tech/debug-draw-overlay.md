@@ -67,8 +67,8 @@ DebugDraw::onFrameEnd()                                        ├─ endFrame: 
 - `DebugDraw::onFrameStart/onFrameEnd` (driven by `ModBase` around the mod's `onFrameUpdate`)
   early-return on one relaxed atomic read until the **first draw/watch call of the session**
   (`s_everUsed`). A mod that never draws pays two atomic reads per frame and installs **no hook**.
-- On first actual content, `renderer::ensureInstalled()` lazily compiles the shaders, creates the
-  D3D pipeline objects off the game's device, and patches the compositor vtable. Each unavailable
+- On first actual content, `renderer::ensureInstalled()` lazily creates the shaders from their
+  build-time bytecode and the D3D pipeline objects off the game's device, and patches the compositor vtable. Each unavailable
   dependency (device, compositor) just logs once and retries next frame.
 - Once installed with nothing to draw, the Submit hook is one relaxed atomic read per call.
 - When the overlay is disabled (core/config/hotkey/`setEnabled(false)`) appends are skipped at the call
@@ -130,7 +130,7 @@ store (`sec > 0`), channels + config toggles + in-headset hotkey, the `watch()` 
 
 | Address | What | Where kept | Source |
 |---|---|---|---|
-| `0x6235AC8` | VR render camera globals block | CommonLibF4VR's `RE::VRRenderCamera` (`VRRenderCamera.h`) | ROCK `DebugBodyOverlay.cpp:983`, `knowledge-base/debug_draw_overlay.md` §5.3 |
+| `0x6235AC8` | VR render camera globals block | FO4-CommonLib's `RE::VRRenderCamera` (`VRRenderCamera.h`) | ROCK `DebugBodyOverlay.cpp:983`, `knowledge-base/debug_draw_overlay.md` §5.3 |
 | `+0x25D0` | → camera data block pointer | `RE::VRRenderCamera::detail::CAMERA_DATA` | same |
 | camera `+0xD0` / `+0x2E0` | eye 0 / eye 1 view-projection 4×4 | `GetEyeViewProjection(eye)` | same |
 | `+0x2590` / `+0x25A0` | eye 0 / eye 1 posAdjust float3 | `GetEyePosAdjust(eye)` | same |

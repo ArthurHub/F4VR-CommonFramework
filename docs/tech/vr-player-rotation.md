@@ -4,7 +4,7 @@
 anywhere — including the states the game itself refuses to turn in.
 
 Files: [`PlayerRotation.h`](../../src/vr/game/PlayerRotation.h) /
-[`PlayerRotation.cpp`](../../src/vr/game/PlayerRotation.cpp). The engine side it uses is CommonLibF4VR's:
+[`PlayerRotation.cpp`](../../src/vr/game/PlayerRotation.cpp). The engine side it uses is FO4-CommonLib's:
 `RE::VRWorldData` (the room rotation and its yaw), and `RE::VRSettings` for the settings below.
 
 Everything below was read off `Fallout4VR.exe` **1.2.72.0** and is quoted as image-relative offsets

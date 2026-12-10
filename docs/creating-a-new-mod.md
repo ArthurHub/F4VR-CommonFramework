@@ -20,18 +20,18 @@ The install commands are in the [README](../README.md#prerequisites).
 git init HelloVR
 cd HelloVR
 mkdir external
-git submodule add https://github.com/ArthurHub/F4VR-CommonFramework.git external/F4VR-CommonFramework
+git submodule add https://github.com/ArthurHub/FO4-CommonFramework.git external/FO4-CommonFramework
 git submodule update --init --recursive
 ```
 
-`--recursive` matters: the framework has submodules of its own (CommonLibF4VR). The submodule pins the
+`--recursive` matters: the framework has submodules of its own (FO4-CommonLib). The submodule pins the
 framework version your mod builds against. To use a checkout elsewhere instead, set
 `F4VR_COMMON_FRAMEWORK_PATH` in step 4.
 
 ## 2. Copy the template
 
 ```sh
-cp -r external/F4VR-CommonFramework/mod-template/. .
+cp -r external/FO4-CommonFramework/mod-template/. .
 mv src/PCH.h.template src/PCH.h
 mv CMakeUserPresets.json.template CMakeUserPresets.json
 python -m pip install pre-commit
@@ -59,7 +59,7 @@ You now have a complete mod that builds. It came with:
   request to `main`. A rename of the mod renames the paths of the checker's hook and of its build step too.
 - **`CLAUDE.md`:** guidance for Claude Code. Fill in its TODOs as the mod grows, or delete it.
 - **`LICENSE` and `EXCEPTIONS.md`:** GPL-3.0-or-later with the Modding Exception, the framework's terms. The
-  framework and CommonLibF4VR are linked into the DLL, so the mod stays GPL-compatible and releases its
+  framework and FO4-CommonLib are linked into the DLL, so the mod stays GPL-compatible and releases its
   source with its binaries ([License](../README.md#license)). Keep both files.
 
 ## 3. Rename `MyMod`
@@ -98,7 +98,7 @@ mv data/mod/ModsConfigFO4/Config/MyMod data/mod/ModsConfigFO4/Config/HelloVR
 ## 4. Point the build at the game
 
 In `CMakeUserPresets.json`, delete the comment block at the top (JSON has no comments), then set where
-each build copies the DLL: your MO2 mod folder or the game's `Data` folder.
+each build copies the DLL and `data/mod/`: your MO2 mod folder or the game's `Data` folder.
 
 ```json
 "cacheVariables": {
@@ -109,8 +109,8 @@ each build copies the DLL: your MO2 mod folder or the game's `Data` folder.
 }
 ```
 
-- **`COPY_PLUGIN_BASE_PATH`:** the DLL and its `.pdb` go to `<path>/F4SE/Plugins/`. Several paths are
-  separated by `;`. Use forward slashes: a backslash is an escape in JSON.
+- **`COPY_PLUGIN_BASE_PATH`:** the DLL and its `.pdb` go to `<path>/F4SE/Plugins/`, and `data/mod/`'s
+  content to `<path>/`, its changed files on every build. Several paths are separated by `;`. Use forward slashes: a backslash is an escape in JSON.
 - **`COPY_PLUGIN_CONFIGURATIONS`:** `all`, or the configurations to copy on, as `"Release;Tracy"`.
 - **`F4VR_COMMON_FRAMEWORK_PATH`:** empty uses the submodule.
 
@@ -225,7 +225,7 @@ runs after a load: [config README](../src/core/config/README.md).
 }
 ```
 
-Every row type is in [the config spec guide](https://github.com/ArthurHub/F4VR-Mods-Config/blob/main/docs/for-mod-authors/README.md).
+Every row type is in [the config spec guide](https://github.com/ArthurHub/FO4-Mods-Config/blob/main/docs/for-mod-authors/README.md).
 
 To make the button configurable too, read an `InputBinding` with `getInputBindingValue` and check it with
 `input::controllers().check(binding)`. Players then rebind it in the config:
@@ -234,8 +234,8 @@ To make the button configurable too, read an `InputBinding` with `getInputBindin
 
 ## 8. Test in game
 
-With `COPY_PLUGIN_BASE_PATH` set, the DLL is in place after each build. Otherwise copy
-`HelloVR.dll` (and `HelloVR.pdb`, for crash symbols) to `Data/F4SE/Plugins/`. Ship `data/mod/` beside
+With `COPY_PLUGIN_BASE_PATH` set, the DLL and `data/mod/` are in place after each build. Otherwise copy
+`HelloVR.dll` (and `HelloVR.pdb`, for crash symbols) to `Data/F4SE/Plugins/`, and `data/mod/` beside
 it as a `Data` tree: without the `f4cf\` assets, activation spheres, their icons and binding prompts
 draw nothing.
 
@@ -247,10 +247,10 @@ The log is `Documents\My Games\Fallout4VR\F4SE\HelloVR.log`. It has your `HelloV
 
 | Symptom                                    | Fix                                                                                          |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------- |
-| CMake: `F4VR-CommonFramework path not found` | `git submodule update --init --recursive`                                                  |
+| CMake: `FO4-CommonFramework path not found` | `git submodule update --init --recursive`                                                  |
 | CMake: `VCPKG_ROOT` not set                | Set it to your vcpkg checkout, then open a new terminal                                      |
 | CMake: can't parse `CMakeUserPresets.json` | Delete the comment block at its top                                                          |
-| vcpkg fails to build CommonLibF4VR         | Keep `vcpkg.json`'s `builtin-baseline`, the one the framework is tested against              |
+| vcpkg fails to build FO4-CommonLib         | Keep `vcpkg.json`'s `builtin-baseline`, the one the framework is tested against              |
 | The DLL never loads                        | Launch through `f4sevr_loader.exe`, and check the DLL is in `Data/F4SE/Plugins/`             |
 | It loads, but no notification              | Load a save fully, and pull the trigger of your weapon hand                                  |
 | Config edits don't apply                   | Edit the live file under `Documents\My Games\...\Mods_Config\HelloVR\`, not `data/config/`   |
@@ -259,6 +259,7 @@ The log is `Documents\My Games\Fallout4VR\F4SE\HelloVR.log`. It has your `HelloV
 
 - **[`src/README.md`](../src/README.md):** how the subsystems fit, and `ModBase::Settings`.
 - **[Unit tests in a mod](mod-tests.md):** testing the mod's logic with no game, and the tests' tree in VS Code.
+- **[Making a mod translatable](translations.md):** optional: the mod's texts by key, translated by files it ships.
 - **[Controller bindings](input-binding.md)** and **[activation spheres](activation-spheres.md):**
   rebindable inputs and reach-into-a-zone gestures, as players see them.
 - **[`vr/input/`](../src/vr/input/README.md):** controller input, haptics, and taking buttons from the game.

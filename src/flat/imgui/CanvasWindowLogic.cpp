@@ -5,24 +5,6 @@
 namespace f4cf::imgui::internal
 {
     /**
-     * The grip at a point of a window, in its pixels from its top left: the square of the grip's size at its bottom left
-     * or bottom right corner, or none.
-     */
-    WindowGesture gripAt(const float x, const float y, const float width, const float height, const float gripSize)
-    {
-        if (y < height - gripSize || y >= height || x < 0.0f || x >= width) {
-            return WindowGesture::None;
-        }
-        if (x < gripSize) {
-            return WindowGesture::ResizeLeft;
-        }
-        if (x >= width - gripSize) {
-            return WindowGesture::ResizeRight;
-        }
-        return WindowGesture::None;
-    }
-
-    /**
      * The window a drag makes of the one it started on, by how far the cursor went since: moved, or resized by a bottom
      * grip down to the least size. A left grip keeps the right edge where it was, so the window stops at its least width
      * with that edge in place.

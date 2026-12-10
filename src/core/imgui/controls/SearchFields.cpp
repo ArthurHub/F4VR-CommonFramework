@@ -20,16 +20,26 @@ namespace
 
     // the query is written as it is typed
     constexpr TextOptions QUERY_OPTIONS{ .live = true };
+
+    /**
+     * Whether Ctrl+F or the gamepad's Y is pressed in this frame for a search field, while nothing else takes the keys:
+     * no text input takes the typing, no popup or list is open, and no slider is dragged.
+     */
+    bool shortcutPressed()
+    {
+        const bool pressed = ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_F) || ImGui::IsKeyPressed(ImGuiKey_GamepadFaceUp, false);
+        return pressed && !ImGui::GetIO().WantTextInput && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId) && !get().isDragging();
+    }
 }
 
 namespace f4cf::imgui::controls
 {
     /**
      * A search field at a place, in a width: the magnifier, then the placeholder in the detail size, or the query, then
-     * how many match and Clear while there is a query. A press edits it on the live text input, bare in the field's look,
-     * by the id `ImGui::GetID(id)`, so `isTextEdited` of it says it is edited and Back ends the edit; a physical
-     * keyboard's Escape keeps the query. The caller keeps the query: it writes `write`, and empties it on `cleared`,
-     * which ends an edit. The field is a target of kind `search` by `Field` while it is not edited, and Clear by `Clear`.
+     * how many match and Clear while there is a query. A press, or Ctrl+F or the gamepad's Y where `shortcut` is on,
+     * edits it on the live text input, bare in the field's look, by the id `ImGui::GetID(id)`, so `isTextEdited` of it
+     * says it is edited and Back ends the edit; a physical keyboard's Escape keeps the query. The caller keeps the query:
+     * it writes `write`, and empties it on `cleared`, which ends an edit. The field is a target of kind `search` by `Field` while it is not edited, and Clear by `Clear`.
      */
     SearchDrawn searchField(const char* id, const ImVec2& pos, const float width, const std::string_view query, const SearchField& field)
     {
@@ -98,9 +108,9 @@ namespace f4cf::imgui::controls
         }
         ImGui::PopID();
 
-        if (pressed) {
+        if (pressed || (field.shortcut && !edited && shortcutPressed())) {
             textEdit(queryId, textBox, true, query, QUERY_OPTIONS, look);
-            drawn.pulse = true;
+            drawn.pulse = pressed;
         }
         return drawn;
     }

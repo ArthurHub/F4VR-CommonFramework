@@ -30,7 +30,7 @@ namespace f4cf::game
 
     /**
      * Which engine entry point startCombat() uses. All three are verified working on VR 1.2.72; EnterCombat is
-     * the default because it is the one the engine's own Papyrus SendAssaultAlarm calls. CommonLibF4VR's
+     * the default because it is the one the engine's own Papyrus SendAssaultAlarm calls. FO4-CommonLib's
      * AIProcess::EnterCombat, Actor::StartCombat and TaskQueueInterface::QueueActorStartCombat say where each comes from.
      *
      * Note none of them does anything to an actor already in combat with the target — that is a no-op, not a
@@ -65,6 +65,34 @@ namespace f4cf::game
         const auto vm = gameVM ? gameVM->GetVM() : nullptr;
         if (!vm || !vm->DispatchStaticCall(scriptName, functionName, nullptr, args...)) {
             logger::error("Failed to call Papyrus function '{}.{}'", scriptName, functionName);
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * Queue a call to a Papyrus method on a form, as the player's ObjectReference.AttachModToInventoryItem, without waiting
+     * for it. The form is the script object of its own type (an Actor for an actor), bound first if it has none, which
+     * takes its parent scripts' methods too. The arguments must match the Papyrus declaration, a form as a pointer to it.
+     * Returns false, logged, when the form has no script object or the VM won't take the call.
+     */
+    template <class T, class... Args>
+    bool callPapyrusMethod(T* form, const char* functionName, Args... args)
+    {
+        const auto gameVM = RE::GameVM::GetSingleton();
+        const auto vm = gameVM ? gameVM->GetVM() : nullptr;
+        RE::BSScript::Variable self;
+        if (vm && form) {
+            RE::BSScript::PackVariable(self, form);
+        }
+        if (!self.is<RE::BSScript::Object>()) {
+            logger::error("Failed to call Papyrus method '{}': the form has no script object", functionName);
+            return false;
+        }
+        RE::BSScrapArray<RE::BSScript::Variable> packed;
+        (RE::BSScript::PackVariable(packed.emplace_back(), args), ...);
+        if (!vm->DispatchMethodCallPacked(RE::BSScript::get<RE::BSScript::Object>(self), functionName, nullptr, std::move(packed))) {
+            logger::error("Failed to call Papyrus method '{}'", functionName);
             return false;
         }
         return true;

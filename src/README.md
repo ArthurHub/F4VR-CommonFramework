@@ -2,7 +2,7 @@
 
 The source of the **FO4 Common Framework**, a static library for F4SE plugins of
 [Fallout 4 VR](https://store.steampowered.com/app/611660/) and flat Fallout 4 on
-[CommonLibF4VR](https://github.com/ArthurHub/CommonLibF4VR). A new mod starts from
+[FO4-CommonLib](https://github.com/ArthurHub/FO4-CommonLib). A new mod starts from
 [`mod-template/`](../mod-template/) ([creating a new mod](../docs/creating-a-new-mod.md)); this page is
 how its three core pieces fit, and a map of the subsystems, each with a README of its own.
 
@@ -103,6 +103,12 @@ VR build on 1.2.72.
 there: the place to drop pointers into it, as the engine can hand back the same addresses in the new session. The
 controllers' input starts over then. F4SE reports nothing on quitting to the main menu.
 
+F4SE gives a plugin one listener per sender, and `ModBase` holds it, so a mod that needs another F4SE message overrides
+`onF4SEMessage(msg)`, called with every message after the lifecycle hooks have had theirs; the default does nothing.
+A message's data is its own: `kPostSaveGame`'s is the save's name as given to the save, `dataLen` long and not
+null-terminated (a console `save "<name>"`'s name, checked on VR), sent as the save call returns, while the `.fos`
+file may still be finishing on disk (about 20 ms later on VR).
+
 **An exception from the mod** in `onGameLoaded`, `onGameSessionUnloading`, `onGameSessionLoaded`, the co-save's hooks or
 the frame is logged with its stack trace and stops the mod's frame, and the game runs on without it: after
 `onGameLoaded`, for the rest of the game, which skips the session and co-save hooks too; after the others, until the next
@@ -119,7 +125,6 @@ designated initializers in the order of the fields:
 | `trampolineAllocationSize` | 256 | Bytes of trampoline for the mod's own hooks, 14 for each `write_call` or `write_branch`. The framework's hooks have theirs beside it. |
 | `setupMainGameLoop` | `false` | Install the frame hook that runs `onFrameUpdate()`. |
 | `setupMainGameLoopLate` | `false` | Install the frame hook at game loaded, so this mod's frame runs before every other's (FRIK, which updates the skeleton). |
-| `preloadRendering` | `false` | VR: build the font (from plugin load, in the background) and the render pipeline (at game loaded) ahead, instead of stalling the first frame that draws (~0.1 s). On for a mod that draws panels, activation-sphere icons or overlays. Nothing on flat yet. |
 | `devbenchTool` | `true` | Register the mod's [devbench tool](core/devbench/README.md) when devbench is installed. |
 | `modsConfigClient`, `modsConfigMinVersion` | `true`, 1 | Connect to [Mods Config FO4 VR](core/modsconfig/README.md) at `kPostLoad`, when installed with at least that API version. |
 | `coSaveId` | 0 | The mod's ID in F4SE's co-save, `game::coSaveTag("MYMD")`: its `onCoSaveWrite` and `onCoSaveRead` keep per-save data there ([co-save](core/game/README.md#co-save)). 0 keeps nothing. |
@@ -193,4 +198,4 @@ VR-only files of the game utilities, beside `core/game/`. A header is included b
 - **Style:** clang-format (180 columns, 4-space indent, CRLF), applied by
   `pre-commit run --files <changed files>`.
 - **Addresses:** the framework has none of its own. A game function, global or hook site it needs goes
-  in CommonLibF4VR ([reverse engineering](../CLAUDE.md#reverse-engineering)).
+  in FO4-CommonLib ([reverse engineering](../CLAUDE.md#reverse-engineering)).

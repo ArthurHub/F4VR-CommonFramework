@@ -3,15 +3,17 @@
 #include "Frames.h"
 #include "Targets.h"
 #include "Text.h"
+#include "core/common/Texts.h"
 
 namespace f4cf::imgui::controls
 {
     /**
      * A button in its box, with its label in the middle. The primary button is a solid accent fill, with its label in
      * the color on it, a glow under the ray, and an outline while it is pressed. The danger button is a solid error
-     * fill, with a ring under the ray. The others have the frame of a button that is a part of a row, and a quiet one
-     * has no outline while the ray is not on it. Inside `BeginDisabled` it is faded and is not pressed. A target of
-     * kind `button` by its label. Returns whether it was pressed.
+     * fill, with a ring under the ray. The destructive button is outlined in the error color, and a solid error fill
+     * while it is pressed. The others have the frame of a button that is a part of a row, and a quiet one has no outline
+     * while the ray is not on it. Inside `BeginDisabled` it is faded and is not pressed. A target of kind `button` by its
+     * label. Returns whether it was pressed.
      */
     bool button(const char* label, const ImRect& box, const ButtonLook look)
     {
@@ -33,6 +35,9 @@ namespace f4cf::imgui::controls
             if (pointed || held) {
                 drawButtonRing(box, colors.error);
             }
+        } else if (look == ButtonLook::Destructive) {
+            drawTextIn(box, label, drawButtonFrame(box, pointed, held, Tone::Error), 0.5f);
+            return pressed;
         } else if (look == ButtonLook::Secondary || pointed || held) {
             drawButtonFrame(box, pointed, held);
         }
@@ -56,8 +61,9 @@ namespace f4cf::imgui::controls
 
     /**
      * A switcher that ends at the right: an off and an on cell, with the one of its value marked in its tone's color. On
-     * is a solid fill, and off a ring, so a solid fill always says on. One with no value has neither marked. It only
-     * draws: the caller takes the press. Returns its left edge.
+     * is a solid fill, and off a ring, so a solid fill always says on. One with no value has neither marked. Its cells
+     * say the labels given, or the framework's texts `f4cf.switcher.off` and `f4cf.switcher.on` for none. It only draws:
+     * the caller takes the press. Returns its left edge.
      */
     float drawSwitcher(const float right, const float top, const std::optional<bool> on, const Tone tone, const char* offLabel, const char* onLabel)
     {
@@ -74,8 +80,8 @@ namespace f4cf::imgui::controls
             ImGui::GetWindowDrawList()->AddRectFilled(offCell.Min, offCell.Max, ImGui::GetColorU32(colors.pressed), rounding, ImDrawFlags_RoundCornersLeft);
             drawOutline(offCell.Min, offCell.Max, toneColors.color);
         }
-        drawTextIn(offCell, offLabel, on == false ? toneColors.color : colors.muted, 0.5f);
-        drawTextIn(onCell, onLabel, on == true ? toneColors.onColor : colors.muted, 0.5f);
+        drawTextIn(offCell, offLabel ? std::string(offLabel) : common::text("f4cf.switcher.off"), on == false ? toneColors.color : colors.muted, 0.5f);
+        drawTextIn(onCell, onLabel ? std::string(onLabel) : common::text("f4cf.switcher.on"), on == true ? toneColors.onColor : colors.muted, 0.5f);
         return box.Min.x;
     }
 }

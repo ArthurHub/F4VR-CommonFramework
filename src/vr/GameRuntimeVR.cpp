@@ -5,7 +5,6 @@
 #include "core/game/DebugDump.h"
 #include "core/game/PlayerNodes.h"
 #include "core/modsconfig/ModsConfigFO4Api.h"
-#include "core/render/TextFont.h"
 #include "vr/debug/DebugAdjuster.h"
 #include "vr/debug/DebugDraw.h"
 #include "vr/game/VRPlayerNodes.h"
@@ -13,7 +12,6 @@
 #include "vr/input/VRControllersHaptic.h"
 #include "vr/input/VRControllersManager.h"
 #include "vr/input/VRControllersSuppressor.h"
-#include "vr/render/PrimitiveDrawRenderer.h"
 #include "vr/render/SubmitHook.h"
 #include "vr/vrui/UIDevLayout.h"
 #include "vr/vrui/UIManager.h"
@@ -63,21 +61,9 @@ namespace f4cf
     }
 
     /**
-     * The font atlas the overlays draw text from, built in the background when the mod asked for its rendering early: CPU
-     * only, so it can start now and be done long before the main menu.
+     * The controller input's devbench action.
      */
-    void GameRuntime::onPluginLoaded(const bool preloadRendering)
-    {
-        if (preloadRendering) {
-            render::preloadTextFont();
-        }
-    }
-
-    /**
-     * The controller input's devbench action, and the overlay's D3D resources when the mod asked for
-     * them early: the game's device is up by the main menu.
-     */
-    void GameRuntime::onGameLoaded(const bool preloadRendering)
+    void GameRuntime::onGameLoaded()
     {
         devbench::internal::addFrameworkAction({ "input",
             "the controller input suppressed or inverted now, so the game and other mods do not see it as it is: each owner (a "
@@ -89,9 +75,6 @@ namespace f4cf
                 // game thread: only the game thread changes what is suppressed
                 return input::suppressor().toJson();
             } });
-        if (preloadRendering) {
-            render::PrimitiveDrawRenderer::preload();
-        }
     }
 
     /**

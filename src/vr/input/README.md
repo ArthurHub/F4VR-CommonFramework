@@ -8,7 +8,8 @@ mod reads it. OpenVR is vcpkg's when installed, otherwise the vendored SDK in
 
 The bindings and their parser, and the haptic patterns, which a mod reads and edits as values on both
 runtimes, are in [`core/input/`](../../core/input/): `InputBinding.h` (with `DISABLED_BINDING`),
-`InputBindingParser.h` and `HapticPatterns.h`.
+`InputBindingParser.h` and `HapticPatterns.h`; and flat's key bindings, `KeyCombo.h` (Mods Config's `keyBinding`
+text, `"Ctrl+45"`), which `game::GameInput::wasPressed(combo)` matches.
 
 > Part of the [FO4 Common Framework](../../README.md) source tree.
 
@@ -232,7 +233,7 @@ Inverted by several owners is inverted once, and a suppressed axis stays zero.
 
 - **Main thread only** for `suppress` / `release` / `reset`. The hook runs on the OpenVR polling
   thread and reads only the atomic per-hand mask; all owner bookkeeping is main-thread.
-- **Never call F4SE / CommonLibF4VR from the hook.** Decide on the main thread, flip a key.
+- **Never call F4SE / FO4-CommonLib from the hook.** Decide on the main thread, flip a key.
 - Suppression is **persistent** until released — it does not auto-clear per frame.
 - Analog-backed buttons (trigger / grip / thumbstick-click) auto-suppress their backing `rAxis` too,
   so the game can't re-derive the press.
