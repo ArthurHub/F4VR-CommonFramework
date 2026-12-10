@@ -197,7 +197,7 @@ namespace f4cf::game
     }
 
     // Thanks Shizof and SmoothMovementVR for below code
-    // TODO: compare with CommonLibF4VR's PowerArmor::ActorInPowerArmor (extra data and the power armor race, untested on VR),
+    // TODO: compare with FO4-CommonLib's PowerArmor::ActorInPowerArmor (extra data and the power armor race, untested on VR),
     // especially while entering and leaving the frame, and use it if it agrees.
     bool isInPowerArmor()
     {

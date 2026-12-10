@@ -119,7 +119,7 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 - **License: GPL-3.0-or-later with the Modding Exception and the GPL-3.0 Linking Exception** ([`EXCEPTIONS.md`](../EXCEPTIONS.md)),
   for the framework and `mod-template/`. The exceptions let a GPL mod link with Fallout 4 and Fallout 4 VR, F4SE and F4SEVR, and Windows; they
   don't cover mod code, so a mod that links the framework stays GPL-compatible and releases its source with its
-  binaries ([License](../README.md#license)). **CommonLibF4VR 2.0.0** is relicensed from MIT to the same terms.
+  binaries ([License](../README.md#license)). **FO4-CommonLib 2.0.0** is relicensed from MIT to the same terms.
   Every mod binary carries both license notices with their versions, and writes them to the debugger output
   (DebugView) when the mod loads. **Upgrading:** copy `mod-template/EXCEPTIONS.md` beside the mod's `LICENSE`,
   and its README's License section into the mod's README.
@@ -158,7 +158,7 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   asked for. Optional: the default does nothing.
 - **Fallout 4 1.11.240 on flat**: a `FLAT` build runs on 1.11.240, the current Steam build, beside 1.10.163 and
   1.10.984. Its version data sets F4SE's 1.11.x flags, so F4SE for 1.11.x loads it, on any 1.11.x build; the IDs are
-  checked for 1.11.240 alone. CommonLibF4VR resolves an address on 1.11.x by its 1.11.x ID, or its 1.10.984 one where
+  checked for 1.11.240 alone. FO4-CommonLib resolves an address on 1.11.x by its 1.11.x ID, or its 1.10.984 one where
   1.11.x kept it.
 - **A splitter between the panes**: `controls::paneSplitter(id, width, minWidth, maxWidth, height, draggable)` is the gap
   between a navigation pane and the content's pane; draggable, a press on it drags the navigation pane's width, and it
@@ -266,6 +266,12 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   `DrawFrame` and `DrawCallback`. The options `F4VR_BUILD_SHARED`, whose DLL exported nothing, and `F4VR_WITH_OPENVR`,
   without which a VR build does not work, are gone. **Upgrading:** `tools/upgrade_to_0_8.py` rewrites a mod's names and
   its CMake files ([upgrading to 0.8](upgrading-to-0.8.md)).
+- **The repos' names**: the framework is [FO4-CommonFramework](https://github.com/ArthurHub/FO4-CommonFramework), on
+  [FO4-CommonLib](https://github.com/ArthurHub/FO4-CommonLib), and Mods Config FO4 VR is
+  [FO4-Mods-Config](https://github.com/ArthurHub/FO4-Mods-Config); the old URLs lead to them. The framework's
+  CommonLib is at `external/FO4-CommonLib`, and the template's framework at `external/FO4-CommonFramework`.
+  **Upgrading:** move the mod's submodule to `external/FO4-CommonFramework` before running
+  `tools/upgrade_to_0_8.py`, which rewrites the folder in the mod's CMake files ([upgrading to 0.8](upgrading-to-0.8.md#upgrade)).
 - **`ModBase`'s constructor**: `ModBase(name, version, config, settings)`, where `Settings` is a struct of the rest,
   given with designated initializers (`{ .trampolineAllocationSize = 64, .setupMainGameLoop = true }`) in place of its
   positional constructors; `getVersion()` beside `getName()` and `getConfig()`. **Upgrading:** `tools/upgrade_to_0_8.py`
@@ -287,11 +293,11 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   functions a `vr/` one (the VR player nodes, the hands, the stereo camera, the theme's VR styles). **Upgrading:** a mod's includes, those two namespaces and its `CMakeLists.txt`'s check
   for the framework change; `tools/upgrade_to_0_8.py` makes the change ([upgrading to 0.8](upgrading-to-0.8.md)).
 - **The game a build is for**: the `F4CF_RUNTIME` CMake option is `VR`, the default, or `FLAT`, which builds
-  CommonLibF4VR for flat Fallout 4 (1.10.163 and 1.10.984), links no OpenVR and leaves the VR-only files out
+  FO4-CommonLib for flat Fallout 4 (1.10.163 and 1.10.984), links no OpenVR and leaves the VR-only files out
   ([README](../README.md#build-the-framework-standalone)). An activation sphere's config values are `core/game/ActivationSphereConfig.h`,
   which `WandActivationSphere.h` includes. `f4cf::pluginVersionData` builds the `F4SEPlugin_Version` that flat F4SE
   for 1.10.980 and later loads a plugin by. **Upgrading:** a mod for flat exports it beside `F4SEPlugin_Query`, as the
-  template's `MyMod.cpp` does. CommonLibF4VR is upstream's latest, whose NiObject virtuals from 0x15 on and those
+  template's `MyMod.cpp` does. FO4-CommonLib is upstream's latest, whose NiObject virtuals from 0x15 on and those
   its subclasses add are called through each runtime's slot and can't be overridden. **Upgrading:** a mod that
   overrides one of them calls it instead, or patches the vtable.
 - **The frame tick on flat**: a flat build runs the mod's frame from `Main::OnIdle`'s call of `DemoteQueuedActors`, VR's
@@ -322,12 +328,12 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   the lines waiting in its buffer, into a numbered ring that any thread reads, and `executeCommand` gives a command to
   the game, which runs it on a later frame, its output coming into the ring then. It chains onto another plugin's hook of the same call
   ([game README](../src/core/game/README.md#console)).
-- CommonLibF4VR: `VRHookSites::ConsolePrintAddString`, and the console's functions tagged for VR.
-- CommonLibF4VR: the player's god mode and immortality (`PlayerCharacter::SetGodMode`, `SetImmortal`, `IsImmortal` on VR), no clip (`TES::IsCollisionDisabled`, `ToggleCollision`), the level (`RaiseLevelTo`), perk points (`SetPerkCount`), `Actor::RestoreFullHealthAndConditions`, and a derived value computed again (`ActorValueStorage::RemoveBaseActorValue` with `Actor::ClearCachedActorValues`), tested on VR.
-- CommonLibF4VR: a perk's ranks (`Actor::AddPerk`, `GetPerkRank`, `RemovePerk`) tested on VR; a removal takes effect on a later frame.
-- CommonLibF4VR: a perk rank's text (`TESDescription::GetDescription`) tested on VR.
-- CommonLibF4VR: map markers on VR: `MapMarkerData`'s flags (visible, fast travel, hidden), original flags and type, `TESObjectREFR::GetMapMarkerData`, the cell's reference lock (`TESObjectCELL::CellRefLockEnter`, `CellRefLockLeave`) and the map's notice of a change (`TravelMarkerStateChange::NotifyOfChange`); the console's coc (`PlayerCharacter::CenterOnCell`) and `AIProcess::GetOccupiedFurniture`, tested on VR.
-- CommonLibF4VR: placing a form, as the console's placeatme, at a position and angle (`ScriptUtil::PlaceAtMeFunctionBase`), an actor's faction rank (`Actor::SetFactionRank`, `GetFactionRank`; a Unique actor's is its base record's), `Actor::GetHostileToActor` and `TESObjectREFR::SetWantsDelete`, tested on VR.
+- FO4-CommonLib: `VRHookSites::ConsolePrintAddString`, and the console's functions tagged for VR.
+- FO4-CommonLib: the player's god mode and immortality (`PlayerCharacter::SetGodMode`, `SetImmortal`, `IsImmortal` on VR), no clip (`TES::IsCollisionDisabled`, `ToggleCollision`), the level (`RaiseLevelTo`), perk points (`SetPerkCount`), `Actor::RestoreFullHealthAndConditions`, and a derived value computed again (`ActorValueStorage::RemoveBaseActorValue` with `Actor::ClearCachedActorValues`), tested on VR.
+- FO4-CommonLib: a perk's ranks (`Actor::AddPerk`, `GetPerkRank`, `RemovePerk`) tested on VR; a removal takes effect on a later frame.
+- FO4-CommonLib: a perk rank's text (`TESDescription::GetDescription`) tested on VR.
+- FO4-CommonLib: map markers on VR: `MapMarkerData`'s flags (visible, fast travel, hidden), original flags and type, `TESObjectREFR::GetMapMarkerData`, the cell's reference lock (`TESObjectCELL::CellRefLockEnter`, `CellRefLockLeave`) and the map's notice of a change (`TravelMarkerStateChange::NotifyOfChange`); the console's coc (`PlayerCharacter::CenterOnCell`) and `AIProcess::GetOccupiedFurniture`, tested on VR.
+- FO4-CommonLib: placing a form, as the console's placeatme, at a position and angle (`ScriptUtil::PlaceAtMeFunctionBase`), an actor's faction rank (`Actor::SetFactionRank`, `GetFactionRank`; a Unique actor's is its base record's), `Actor::GetHostileToActor` and `TESObjectREFR::SetWantsDelete`, tested on VR.
 - **A list's details, leads and rule**: `ListExtras` has a muted `details` text at each option's right (a count),
   `leads` in the room of its mark (a load-order index, shown on the chosen option in place of the check), and
   `ruleAfter`, a rule that sets the options up to it apart; `drawDropdown` takes a `detail` at its right, before the

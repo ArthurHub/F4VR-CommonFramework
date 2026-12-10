@@ -30,7 +30,7 @@ namespace f4cf::game
 
     /**
      * Which engine entry point startCombat() uses. All three are verified working on VR 1.2.72; EnterCombat is
-     * the default because it is the one the engine's own Papyrus SendAssaultAlarm calls. CommonLibF4VR's
+     * the default because it is the one the engine's own Papyrus SendAssaultAlarm calls. FO4-CommonLib's
      * AIProcess::EnterCombat, Actor::StartCombat and TaskQueueInterface::QueueActorStartCombat say where each comes from.
      *
      * Note none of them does anything to an actor already in combat with the target — that is a no-op, not a

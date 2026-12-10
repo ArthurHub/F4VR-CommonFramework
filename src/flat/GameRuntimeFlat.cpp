@@ -7,7 +7,7 @@
 namespace f4cf
 {
     /**
-     * Flat Fallout 4 1.10.163, 1.10.984 and 1.11.240, the runtimes CommonLibF4VR's flat build has checked IDs for. Only
+     * Flat Fallout 4 1.10.163, 1.10.984 and 1.11.240, the runtimes FO4-CommonLib's flat build has checked IDs for. Only
      * 1.10.163's F4SE asks: the later ones load the plugin by its version data.
      */
     bool GameRuntime::supports(const REL::Version& runtime) const

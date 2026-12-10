@@ -233,7 +233,7 @@ Inverted by several owners is inverted once, and a suppressed axis stays zero.
 
 - **Main thread only** for `suppress` / `release` / `reset`. The hook runs on the OpenVR polling
   thread and reads only the atomic per-hand mask; all owner bookkeeping is main-thread.
-- **Never call F4SE / CommonLibF4VR from the hook.** Decide on the main thread, flip a key.
+- **Never call F4SE / FO4-CommonLib from the hook.** Decide on the main thread, flip a key.
 - Suppression is **persistent** until released — it does not auto-clear per frame.
 - Analog-backed buttons (trigger / grip / thumbstick-click) auto-suppress their backing `rAxis` too,
   so the game can't re-derive the press.

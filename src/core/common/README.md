@@ -176,7 +176,7 @@ void hookedUpdate(void* self)
     s_original(self);
 }
 
-// in onModLoaded; the site's function and call from CommonLibF4VR's VRHookSites or FlatHookSites
+// in onModLoaded; the site's function and call from FO4-CommonLib's VRHookSites or FlatHookSites
 const auto& site = RE::VRHookSites::MainUpdateSwap;
 s_original = reinterpret_cast<UpdateFn>(common::writeCallHook(site.address(), site.callee(),
     reinterpret_cast<std::uintptr_t>(&hookedUpdate), "Swap hook", UPDATE_PROLOGUE));
@@ -195,7 +195,7 @@ if (!s_original) {
 
 ## Notes
 
-- `Quaternion` and `MatrixUtils` operate on CommonLibF4VR's `RE::NiPoint3` / `RE::NiMatrix3` /
+- `Quaternion` and `MatrixUtils` operate on FO4-CommonLib's `RE::NiPoint3` / `RE::NiMatrix3` /
   `RE::NiTransform`, so include `RE/Fallout.h` (already in the [PCH](../../PCH.h)) before use.
 - Angle helpers come in radians and `...Degrees` variants — pick the matching pair to avoid
   unit bugs. Config transforms (`ConfigBase`) store rotations in **degrees**.

@@ -130,7 +130,7 @@ store (`sec > 0`), channels + config toggles + in-headset hotkey, the `watch()` 
 
 | Address | What | Where kept | Source |
 |---|---|---|---|
-| `0x6235AC8` | VR render camera globals block | CommonLibF4VR's `RE::VRRenderCamera` (`VRRenderCamera.h`) | ROCK `DebugBodyOverlay.cpp:983`, `knowledge-base/debug_draw_overlay.md` §5.3 |
+| `0x6235AC8` | VR render camera globals block | FO4-CommonLib's `RE::VRRenderCamera` (`VRRenderCamera.h`) | ROCK `DebugBodyOverlay.cpp:983`, `knowledge-base/debug_draw_overlay.md` §5.3 |
 | `+0x25D0` | → camera data block pointer | `RE::VRRenderCamera::detail::CAMERA_DATA` | same |
 | camera `+0xD0` / `+0x2E0` | eye 0 / eye 1 view-projection 4×4 | `GetEyeViewProjection(eye)` | same |
 | `+0x2590` / `+0x25A0` | eye 0 / eye 1 posAdjust float3 | `GetEyePosAdjust(eye)` | same |

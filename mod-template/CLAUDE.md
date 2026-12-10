@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-My Mod (`MyMod`) is a C++23 F4SE plugin for Fallout 4 VR, built on the [FO4 Common Framework](external/F4VR-CommonFramework/README.md).
+My Mod (`MyMod`) is a C++23 F4SE plugin for Fallout 4 VR, built on the [FO4 Common Framework](external/FO4-CommonFramework/README.md).
 
 TODO: one paragraph on what the mod does.
 
@@ -21,7 +21,7 @@ ctest --test-dir build -C Release --output-on-failure     # the unit tests
 
 ### Unit tests
 
-Catch2, in two executables set up in [tests/CMakeLists.txt](tests/CMakeLists.txt), where a new test file and the sources it covers are listed ([the framework's guide](external/F4VR-CommonFramework/docs/mod-tests.md)). `MOD_BUILD_TESTS` (ON) builds them.
+Catch2, in two executables set up in [tests/CMakeLists.txt](tests/CMakeLists.txt), where a new test file and the sources it covers are listed ([the framework's guide](external/FO4-CommonFramework/docs/mod-tests.md)). `MOD_BUILD_TESTS` (ON) builds them.
 
 - `tests/<area>/*Tests.cpp`: **plain std** logic, compiled with the sources it covers and no PCH, F4SE or CommonLibF4. The first choice: keep game-independent logic in a plain-std file of its own and test it here.
 - `tests/linked/<area>/*Tests.cpp`: code that needs the framework and CommonLibF4, linked with them and the mod's embedded resources. There is no game in the process: a test that calls the game crashes with an access violation, so nodes, forms, the player and OpenVR stay out of reach.
@@ -59,7 +59,7 @@ TODO: add a row for each component as the mod grows.
 [data/config/MyMod.toml](data/config/MyMod.toml) is the shipped config. It is embedded in the DLL (resource `IDR_CONFIG`) and written on first run to `%USERPROFILE%\Documents\My Games\Fallout4VR\Mods_Config\MyMod\MyMod.toml`.
 
 - The main section is `[MyMod]`: it must match `NAME` in `CMakeLists.txt`, which the config reads as both the file name and the default section.
-- `[Debug]` holds the framework's keys (log level and pattern, flow flags, data dumps, debug draw): [debug-config.md](external/F4VR-CommonFramework/docs/debug-config.md).
+- `[Debug]` holds the framework's keys (log level and pattern, flow flags, data dumps, debug draw): [debug-config.md](external/FO4-CommonFramework/docs/debug-config.md).
 - To add a value: a member in `Config.h`, a read in `Config::loadConfigInternal()` (`config[SECTION]["key"].value_or(default)`, the default for a key that is missing or of another type), and the key in the shipped file. Write a float with a decimal point (`1.0`), a string in quotes, and a Windows path in single quotes (`'Textures\MyMod\icon.dds'`), where a backslash is not an escape.
 - The file is watched and reloaded on change, applied at the start of the next frame, and `loadConfigInternal()` only reads values (an override loads on its setter's thread). Anything that calls into the engine goes in a `subscribeForConfigChangedEvent` callback, which runs on the game thread before the next frame, or in `onFrameUpdate()`.
 - `[MyMod_HeadActivation]` is the head gesture, an activation sphere: `Config` reads it with `loadWandActivationConfig`, and `MyMod::onFrameUpdate()` drives it.
@@ -67,13 +67,13 @@ TODO: add a row for each component as the mod grows.
 
 ### Mod data
 
-`data/mod/` is the mod's game `Data` tree, packaged beside the DLL. `Meshes\MyMod\f4cf\` and `Textures\MyMod\f4cf\` hold the framework's assets (activation sphere, binding icons, shared VR UI icons): ship them as they came, and copy them again from `external/F4VR-CommonFramework/mod-template/` when updating the framework. The mod's own assets go beside them.
+`data/mod/` is the mod's game `Data` tree, packaged beside the DLL. `Meshes\MyMod\f4cf\` and `Textures\MyMod\f4cf\` hold the framework's assets (activation sphere, binding icons, shared VR UI icons): ship them as they came, and copy them again from `external/FO4-CommonFramework/mod-template/` when updating the framework. The mod's own assets go beside them.
 
-`data/mod/ModsConfigFO4/Config/MyMod/spec.json` is the mod's page in Mods Config FO4 VR, a config spec of the settings in the TOML. A key added to, renamed in or removed from the TOML changes its row there, with the same default, which pre-commit's `config-spec-check` checks ([the config spec guide](https://github.com/ArthurHub/F4VR-Mods-Config/blob/main/docs/for-mod-authors/README.md)).
+`data/mod/ModsConfigFO4/Config/MyMod/spec.json` is the mod's page in Mods Config FO4 VR, a config spec of the settings in the TOML. A key added to, renamed in or removed from the TOML changes its row there, with the same default, which pre-commit's `config-spec-check` checks ([the config spec guide](https://github.com/ArthurHub/FO4-Mods-Config/blob/main/docs/for-mod-authors/README.md)).
 
 ## Framework
 
-The framework's [CLAUDE.md](external/F4VR-CommonFramework/CLAUDE.md) maps its subsystems and lists its traps: most bugs come from running code on the wrong thread (the render, config load, OpenVR and devbench threads) or from a lifetime that ends too soon. Read the matching README, under `external/F4VR-CommonFramework/`, before using a subsystem:
+The framework's [CLAUDE.md](external/FO4-CommonFramework/CLAUDE.md) maps its subsystems and lists its traps: most bugs come from running code on the wrong thread (the render, config load, OpenVR and devbench threads) or from a lifetime that ends too soon. Read the matching README, under `external/FO4-CommonFramework/`, before using a subsystem:
 
 | Need                                                         | Read                                                |
 | ------------------------------------------------------------ | --------------------------------------------------- |
@@ -93,7 +93,7 @@ The framework's [CLAUDE.md](external/F4VR-CommonFramework/CLAUDE.md) maps its su
 
 ## License
 
-GPL-3.0-or-later with the Modding Exception (`LICENSE`, `EXCEPTIONS.md`), the framework's terms: the framework and CommonLibF4VR are linked into the DLL. Code or a library added to the mod is under a GPL-compatible license.
+GPL-3.0-or-later with the Modding Exception (`LICENSE`, `EXCEPTIONS.md`), the framework's terms: the framework and FO4-CommonLib are linked into the DLL. Code or a library added to the mod is under a GPL-compatible license.
 
 ## Dependencies
 

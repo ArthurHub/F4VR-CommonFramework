@@ -10,7 +10,7 @@
 # A controller binding is a 'k' key: { hand = "offhand", type = "tap", button = "grip" }, with an optional
 # duration (seconds), suppress (true/false) and modifier = { hand = "offhand", button = "grip" }.
 # A thumbstick push is { hand = "primary", type = "axis", direction = "up" }; { type = "none" } turns it off.
-# Guide: https://github.com/ArthurHub/F4VR-CommonFramework/blob/main/docs/input-binding.md
+# Guide: https://github.com/ArthurHub/FO4-CommonFramework/blob/main/docs/input-binding.md
 # A Windows path goes in single quotes, where a backslash is just a backslash: 'Textures\MyMod\icon.dds'.
 
 
@@ -20,7 +20,7 @@ fMyConfigValue = 3.0
 
 # The head gesture: reach the offhand to your face, then tap the trigger, or hold it.
 # The zone fills the view, so nothing is drawn; sShowSphere = "always" shows it while you move it.
-# https://github.com/ArthurHub/F4VR-CommonFramework/blob/main/docs/activation-spheres.md
+# https://github.com/ArthurHub/FO4-CommonFramework/blob/main/docs/activation-spheres.md
 [MyMod_HeadActivation]
 tZone = { pos = [0.28, 6.74, 4.15], scale = 18.0 }
 kPrimaryBinding = { hand = "offhand", type = "tap", button = "trigger", suppress = true }
@@ -39,7 +39,7 @@ iLogLevel = 2
 
 # Sets the spdlog output pattern for each normal log message.
 # Examples: "%H:%M:%S.%e %l: %v"; "%H:%M:%S %L [%s:%#]: %v"
-# Guide: https://github.com/ArthurHub/F4VR-CommonFramework/blob/main/docs/debug-config.md
+# Guide: https://github.com/ArthurHub/FO4-CommonFramework/blob/main/docs/debug-config.md
 sLogPattern = "%H:%M:%S.%e %l [%-20!k] %v"
 
 # Mod-defined numeric scratch values for runtime experiments.
@@ -56,13 +56,13 @@ tTransform = { pos = [0.0, 0.0, 0.0], rot = [0.0, 0.0, 0.0], scale = 1.0 }
 
 # Selects an in-game live-tuning target; "none" or "" disables it and restores controller input.
 # Examples: "flag123"; "haptictest"; "MyMod::tSomeTransform"
-# Guide: https://github.com/ArthurHub/F4VR-CommonFramework/blob/main/docs/debug-config.md
+# Guide: https://github.com/ArthurHub/FO4-CommonFramework/blob/main/docs/debug-config.md
 sAdjustTarget = "none"
 
 # Writes named game-state dumps to the mod log and removes each name after it runs.
 # Examples: ["ui_tree"]; ["skelly", "fp_skelly"]; ["geometry", "pipboy", "all_nodes"]
 # Timing: "perf_reset" starts a perf window, then "perf" logs what each part of the frame cost since.
-# Guide: https://github.com/ArthurHub/F4VR-CommonFramework/blob/main/docs/debug-config.md
+# Guide: https://github.com/ArthurHub/FO4-CommonFramework/blob/main/docs/debug-config.md
 aDumpDataOnce = []
 
 # In-world debug draw overlay: master switch, names of the channels to skip (e.g. ["npc-detection"]),

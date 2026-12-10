@@ -38,23 +38,23 @@ else()
 endif()
 
 
-# >>> Locate F4VR-CommonFramework (submodule or external path)
+# >>> Locate FO4-CommonFramework (submodule or external path)
 if(DEFINED F4VR_COMMON_FRAMEWORK_PATH AND NOT F4VR_COMMON_FRAMEWORK_PATH STREQUAL "")
   set(F4VR_COMMON_FRAMEWORK_PATH_SELECTED ${F4VR_COMMON_FRAMEWORK_PATH} CACHE STRING "" FORCE)
-  message(">>> Using F4VR-CommonFramework from custom variable: '${F4VR_COMMON_FRAMEWORK_PATH_SELECTED}'")
+  message(">>> Using FO4-CommonFramework from custom variable: '${F4VR_COMMON_FRAMEWORK_PATH_SELECTED}'")
 else()
-  set(F4VR_COMMON_FRAMEWORK_PATH_SELECTED "${ROOT_DIR}/external/F4VR-CommonFramework" CACHE STRING "" FORCE)
-  message(">>> Using F4VR-CommonFramework in external: '${F4VR_COMMON_FRAMEWORK_PATH_SELECTED}'")
+  set(F4VR_COMMON_FRAMEWORK_PATH_SELECTED "${ROOT_DIR}/external/FO4-CommonFramework" CACHE STRING "" FORCE)
+  message(">>> Using FO4-CommonFramework in external: '${F4VR_COMMON_FRAMEWORK_PATH_SELECTED}'")
 endif()
 # Verify path is correct
 if(NOT EXISTS "${F4VR_COMMON_FRAMEWORK_PATH_SELECTED}/src/core/ModBase.h")
-  message(FATAL_ERROR ">> F4VR-CommonFramework path not found in '${F4VR_COMMON_FRAMEWORK_PATH_SELECTED}'!\n >> Did you init submodules? (git submodule update --init --recursive)\n >> or set F4VR_COMMON_FRAMEWORK_PATH?")
+  message(FATAL_ERROR ">> FO4-CommonFramework path not found in '${F4VR_COMMON_FRAMEWORK_PATH_SELECTED}'!\n >> Did you init submodules? (git submodule update --init --recursive)\n >> or set F4VR_COMMON_FRAMEWORK_PATH?")
 endif()
 
 # >>> Create Project
 project(${NAME} VERSION ${VERSION} LANGUAGES CXX)
 message(">>> Building project '${PROJECT_NAME}' v:${PROJECT_VERSION}")
-message(">>> Using found F4VR-CommonFramework in: '${F4VR_COMMON_FRAMEWORK_PATH_SELECTED}'")
+message(">>> Using found FO4-CommonFramework in: '${F4VR_COMMON_FRAMEWORK_PATH_SELECTED}'")
 
 # >>> Build flags
 add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
@@ -62,7 +62,7 @@ set(CMAKE_INTERPROCEDURAL_OPTIMIZATION ON)
 set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_DEBUG OFF)
 
 # >>> Bring in the framework (it brings CommonLibF4 transitively)
-add_subdirectory(${F4VR_COMMON_FRAMEWORK_PATH_SELECTED} "F4VR-CommonFramework" EXCLUDE_FROM_ALL)
+add_subdirectory(${F4VR_COMMON_FRAMEWORK_PATH_SELECTED} "FO4-CommonFramework" EXCLUDE_FROM_ALL)
 # >>> IMPORTANT:
 # For CommonLibF4 to build successfully you must satisfy its vcpkg dependencies
 # AND specify <"builtin-baseline": "5cd4931b18d49c77074703cf293a7837ac7506fa">, the baseline the framework is built and tested against
@@ -175,7 +175,7 @@ string(REPLACE "/Ob2" "/Ob3" CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE}
 string(REPLACE "/Ob2" "/Ob3" CMAKE_CXX_FLAGS_TRACY "${CMAKE_CXX_FLAGS_TRACY}")
 
 # >>> Copy the DLL and data/mod into the game on each build, as CMakeUserPresets.json sets it
-# (POST_BUILD_COPY_PLUGIN, COPY_PLUGIN_BASE_PATH), see external/F4VR-CommonFramework/cmake/copy-to-game.cmake
+# (POST_BUILD_COPY_PLUGIN, COPY_PLUGIN_BASE_PATH), see external/FO4-CommonFramework/cmake/copy-to-game.cmake
 f4cf_copy_to_game(${PROJECT_NAME} DATA_DIRS "${ROOT_DIR}/data/mod")
 
 # >>> Target to package the mod into a versioned .7z file in build/package/, see cmake/package.cmake
@@ -198,7 +198,7 @@ add_custom_target(package_mod
 add_dependencies(package_mod ${PROJECT_NAME})
 
 # >>> Unit tests (tests/), run with `ctest --test-dir build -C Release`. They need catch2 in vcpkg.json.
-# See external/F4VR-CommonFramework/docs/mod-tests.md
+# See external/FO4-CommonFramework/docs/mod-tests.md
 option(MOD_BUILD_TESTS "Build the mod's unit tests" ON)
 if(MOD_BUILD_TESTS)
   enable_testing()

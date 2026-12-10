@@ -44,8 +44,11 @@ script makes the change.
   `DrawCallback`.
 - **Finding and linking the framework**: a mod's `CMakeLists.txt` checks for `src/core/ModBase.h` where it checked for
   `src/ModBase.h`, and its CMake files link `F4CF::framework`, `F4CF::test_main` and `F4CF::test_no_game` in place of
-  `F4VRCommon::`. The framework's folder, `external/F4VR-CommonFramework`, and `F4VR_COMMON_FRAMEWORK_PATH` keep
-  their names.
+  `F4VRCommon::`. `F4VR_COMMON_FRAMEWORK_PATH` and `COMMON_LIB_F4VR_PATH` keep their names.
+- **The repos' names**: the framework is `ArthurHub/FO4-CommonFramework`, its CommonLib `ArthurHub/FO4-CommonLib` and
+  Mods Config FO4 VR `ArthurHub/FO4-Mods-Config`. GitHub sends the old URLs to the new ones, so an old clone still
+  fetches. A mod's submodule moves to `external/FO4-CommonFramework`, and the framework's own to
+  `external/FO4-CommonLib`.
 
 Where a folder's files went:
 
@@ -63,21 +66,32 @@ The script's `HEADERS` table has every header's old and new path.
 
 ## Upgrade
 
-From the mod's folder, with the framework's submodule at 0.8.0 and a clean working tree:
+From the mod's folder, with the framework's submodule at 0.8.0 and a clean working tree, move the submodule to its
+new name, then run the script:
 
 ```
-python external/F4VR-CommonFramework/tools/upgrade_to_0_8.py .
+git mv external/F4VR-CommonFramework external/FO4-CommonFramework
+git submodule set-url external/FO4-CommonFramework https://github.com/ArthurHub/FO4-CommonFramework.git
+git submodule update --init --recursive
+python external/FO4-CommonFramework/tools/upgrade_to_0_8.py .
 ```
+
+The framework's CommonLib checks out at `external/FO4-CommonFramework/external/FO4-CommonLib` from the git folder it
+had, and its old folder, `external/CommonLibF4VR` beside it, stays behind: delete it. A local
+`CMakeUserPresets.json` whose `F4VR_COMMON_FRAMEWORK_PATH` or `COMMON_LIB_F4VR_PATH` points at a renamed folder
+follows it, and the build folder, which keeps the old paths, is deleted and configured again.
 
 It rewrites the includes of the framework's headers, the two namespaces, `F4VRThumbstickControls`, the calls
 of what moved (the flow flags' helpers through `ModBase::get().getConfig()`), `fs::` as `std::filesystem::` and a
 `ModBase(Settings(...))` as `ModBase`'s new constructor, its arguments as they were, drops `preloadRendering`, which is gone, the singletons by their facades and the names without F4VR, in the
 `.h`, `.cpp`, `.inl`, `.rc` and `.template` files under `src/` and `tests/`, in code and comments, and the check
-and the targets in its CMake files, and includes the header a moved function is in where it is called. It lists what it changed. Running it again changes nothing. Format the changed files after it
+and the targets and the framework's folder in its CMake files, and includes the header a moved function is in where it is called. It lists what it changed. Running it again changes nothing. Format the changed files after it
 (`pre-commit run --files ...`): the includes' new paths sort into a new order.
 
 Then, by hand:
 
+- **The framework's folder elsewhere**: `git grep F4VR-CommonFramework` finds what still names it, as the mod's
+  `.pre-commit-config.yaml`, its `.github/workflows/`, its scripts and its docs.
 - **A null check of `g_uiManager`**, which the script makes `if (vrui::uiManager())`, does not compile: remove the
   check, as the UI manager is always there.
 - **A `Settings` built elsewhere**, as in a function the constructor calls, is left as it is: give its fields to

@@ -273,10 +273,10 @@ overlays as the game's own menus, and screenshots have them.
 
 ## Addresses
 
-- **The VR render camera globals** (`0x6235AC8` on 1.2.72, read through CommonLibF4VR's
+- **The VR render camera globals** (`0x6235AC8` on 1.2.72, read through FO4-CommonLib's
   `RE::VRRenderCamera`): the one address of the overlay itself. Overlay geometry that reads as garbage
   after a runtime change, suspect it first.
-- **The scene-depth capture's two,** CommonLibF4VR's `RE::VRHookSites::SceneDepthCommitGraphicsState`,
+- **The scene-depth capture's two,** FO4-CommonLib's `RE::VRHookSites::SceneDepthCommitGraphicsState`,
   used by [`SceneDepthCapture.cpp`](../../vr/render/SceneDepthCapture.cpp), checked for
   the instructions expected there, so a bad one disables occlusion rather than misplacing anything.
 

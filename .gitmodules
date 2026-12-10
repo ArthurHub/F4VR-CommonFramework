@@ -1,3 +1,3 @@
 [submodule "external/CommonLibF4VR"]
-	path = external/CommonLibF4VR
-	url = https://github.com/ArthurHub/CommonLibF4VR.git
+	path = external/FO4-CommonLib
+	url = https://github.com/ArthurHub/FO4-CommonLib.git

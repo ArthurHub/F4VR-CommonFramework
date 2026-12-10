@@ -4,7 +4,7 @@ Namespace: `f4cf::game`
 
 The framework's game-facing conveniences: player, weapon and menu state, the VR player nodes, Scaleform,
 activation spheres and player turning. The engine facts they stand on, the game's functions, settings, scene
-graph helpers and every address, are in [CommonLibF4VR](../../../external/CommonLibF4VR/README.md#what-works-on-vr)
+graph helpers and every address, are in [FO4-CommonLib](../../../external/FO4-CommonLib/README.md#what-works-on-vr)
 ([where each old name went](../../../docs/tech/f4vr-to-commonlib-migration.md)). Each header's doc comments are the
 detail; this page is the map and the traps.
 
@@ -51,7 +51,7 @@ names each one's runtime.
   UI stands down for. Workshop build mode sets none of those: pass `true` to count it too. The framework's own menus
   (`F4CF_` names) never count, so flat's input menu, open with the cursor while a mod's panel is, is no game menu.
 - **The framework has no addresses of its own.** A game function, setting or hook site it needs goes in
-  CommonLibF4VR, with a `// VR:` marker its address check reads.
+  FO4-CommonLib, with a `// VR:` marker its address check reads.
 
 ## Quick reference
 
@@ -59,7 +59,7 @@ names each one's runtime.
 #include "core/game/GameUtils.h"
 using namespace f4cf::game;
 
-// Find a node by name under the player root, then hide it (CommonLibF4VR's scene graph helpers):
+// Find a node by name under the player root, then hide it (FO4-CommonLib's scene graph helpers):
 if (auto* n = RE::NiNodeUtils::FindNode(playerRoot, "PrimaryWandLaserPointer")) {
     RE::NiNodeUtils::SetVisible(n, /*visible*/ false);
     RE::NiNodeUtils::UpdateTransformFromParent(n);
@@ -190,7 +190,7 @@ for (const auto& line : game::console::lines().since(after)) { ... }  // a frame
 
 ## Papyrus
 
-Papyrus goes through CommonLibF4VR's VM, `RE::GameVM::GetSingleton()->GetVM()`, both ways. A mod on
+Papyrus goes through FO4-CommonLib's VM, `RE::GameVM::GetSingleton()->GetVM()`, both ways. A mod on
 the F4SE VR SDK's `F4SEVR` Papyrus calls ports them with the
 [migration table](../../../docs/tech/f4sevr-to-commonlib-migration.md#papyrus).
 

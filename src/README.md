@@ -2,7 +2,7 @@
 
 The source of the **FO4 Common Framework**, a static library for F4SE plugins of
 [Fallout 4 VR](https://store.steampowered.com/app/611660/) and flat Fallout 4 on
-[CommonLibF4VR](https://github.com/ArthurHub/CommonLibF4VR). A new mod starts from
+[FO4-CommonLib](https://github.com/ArthurHub/FO4-CommonLib). A new mod starts from
 [`mod-template/`](../mod-template/) ([creating a new mod](../docs/creating-a-new-mod.md)); this page is
 how its three core pieces fit, and a map of the subsystems, each with a README of its own.
 
@@ -198,4 +198,4 @@ VR-only files of the game utilities, beside `core/game/`. A header is included b
 - **Style:** clang-format (180 columns, 4-space indent, CRLF), applied by
   `pre-commit run --files <changed files>`.
 - **Addresses:** the framework has none of its own. A game function, global or hook site it needs goes
-  in CommonLibF4VR ([reverse engineering](../CLAUDE.md#reverse-engineering)).
+  in FO4-CommonLib ([reverse engineering](../CLAUDE.md#reverse-engineering)).

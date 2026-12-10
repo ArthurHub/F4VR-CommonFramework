@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 The FO4 Common Framework is a **static library** for F4SE plugins of Fallout 4 VR and flat Fallout 4, on
-[CommonLibF4VR](https://github.com/ArthurHub/CommonLibF4VR): the plugin lifecycle (`ModBase`), TOML
+[FO4-CommonLib](https://github.com/ArthurHub/FO4-CommonLib): the plugin lifecycle (`ModBase`), TOML
 config with hot-reload, Dear ImGui panels, devbench and Mods Config FO4 VR integration, perf timing,
 game-state utilities, and in VR the controller input, the VR UI and an overlay renderer (lines, text,
 images). A build is for one game (`F4CF_RUNTIME`). Its
@@ -19,7 +19,7 @@ from [`mod-template/`](mod-template/), following [`docs/creating-a-new-mod.md`](
   `CMakeLists.txt`. Build with `cmake --build build --config Release`, test with
   `ctest --test-dir build -C Release`.
 - CMake options:
-  - `F4CF_RUNTIME` (VR): `VR` or `FLAT` (flat Fallout 4, 1.10.163, 1.10.984 and 1.11.240). `FLAT` builds CommonLibF4VR for
+  - `F4CF_RUNTIME` (VR): `VR` or `FLAT` (flat Fallout 4, 1.10.163, 1.10.984 and 1.11.240). `FLAT` builds FO4-CommonLib for
     flat and links no OpenVR. `src/core/` and `tests/core/` are both runtimes', `vr/` VR's and `flat/` flat's, and a
     build leaves out the other runtime's folder; a file of `core/` guards its few VR lines with
     `#ifdef ENABLE_FALLOUT_VR`. An API with a side per runtime has a file of each in the runtime folders: `GameRuntime`
@@ -28,7 +28,7 @@ from [`mod-template/`](mod-template/), following [`docs/creating-a-new-mod.md`](
   - `F4CF_WITH_IMGUI_UI` (ON): OFF drops `f4cf::imgui` and its headers, so code using it fails to compile.
   - `F4CF_WITH_TRACY` (ON): adds the `Tracy` configuration, Release plus the Tracy client ([perf README](src/core/perf/README.md#tracy)). A mod's `CMakeLists.txt` writes `$<CONFIG:Release,Tracy>` wherever it means Release.
   - `F4CF_BUILD_TESTS`: ON when top-level, OFF under a mod's `add_subdirectory`, where turning it on needs `catch2` in the mod's `vcpkg.json`.
-  - `COMMON_LIB_F4VR_PATH` overrides `external/CommonLibF4VR`.
+  - `COMMON_LIB_F4VR_PATH` overrides `external/FO4-CommonLib`.
 
 ### Tests
 
@@ -116,7 +116,7 @@ overrides `onModLoaded` (F4SE load: Papyrus, hooks), `onGameLoaded` (once), `onG
 | `src/core/imgui/` | `f4cf::imgui` | Dear ImGui canvases on world-space quads, the wand pointer, the VR keyboard; on flat, canvases on the screen with the game's cursor | [src/core/imgui/README.md](src/core/imgui/README.md), [docs/tech/vr-keyboard.md](docs/tech/vr-keyboard.md) |
 | `src/core/imgui/controls/` | `f4cf::imgui::controls` | A panel's small controls in one look: text, marks and icons, frames, in the `imgui::Theme`; their targets for devbench | [src/core/imgui/controls/README.md](src/core/imgui/controls/README.md) |
 | `src/vr/debug/` | `f4cf::debug` | Immediate-mode in-world debug draw (`debug::dd()`), the debug adjuster | [src/vr/debug/README.md](src/vr/debug/README.md), [docs/debug-config.md](docs/debug-config.md) |
-| `src/core/game/` | `f4cf::game` | Game state: nodes, menus, Scaleform, the console, Papyrus through CommonLibF4VR, the co-save, work handed to the game thread; VR's skeleton, player rotation, wands and activation spheres; flat's game input queue and hidden menu. No addresses of its own, those are CommonLibF4VR's | [src/core/game/README.md](src/core/game/README.md), [docs/activation-spheres.md](docs/activation-spheres.md) |
+| `src/core/game/` | `f4cf::game` | Game state: nodes, menus, Scaleform, the console, Papyrus through FO4-CommonLib, the co-save, work handed to the game thread; VR's skeleton, player rotation, wands and activation spheres; flat's game input queue and hidden menu. No addresses of its own, those are FO4-CommonLib's | [src/core/game/README.md](src/core/game/README.md), [docs/activation-spheres.md](docs/activation-spheres.md) |
 | `src/core/common/` | `f4cf::common` | Math (quaternions, matrices), utilities, `TomlEditor`, hooking a game call (`writeCallHook`), a mod's texts and their translations (`Texts`) | [src/core/common/README.md](src/core/common/README.md) |
 | `src/core/devbench/` | `f4cf::devbench` | The mod's devbench tool: actions an agent calls in the running game | [src/core/devbench/README.md](src/core/devbench/README.md) |
 | `src/core/modsconfig/` | `mods_config::api` | The mod's Mods Config FO4 VR client and its config previews | [src/core/modsconfig/README.md](src/core/modsconfig/README.md) |
@@ -183,5 +183,6 @@ Most bugs here come from running code on the wrong **thread** or from a **lifeti
 
 Before looking up an RVA, struct offset or hook target, read the F4VR reference library's guide,
 `C:\Stuff\GitHub\Mine\Modding-Reference\F4VR\CLAUDE.md`. The framework has no addresses of its own: a
-game function, global, setting or hook site it needs goes in CommonLibF4VR, tagged `// VR: tested`,
-`// VR: checked` or `// VR: broken (why)`, and its `VRAddressCheck` run against the game before committing.
+game function, global, setting or hook site it needs goes in FO4-CommonLib, following its
+[CLAUDE.md](external/FO4-CommonLib/CLAUDE.md): tagged `// VR: tested`, `// VR: checked` or `// VR: broken (why)`, and
+its `VRAddressCheck` run against the game before committing.

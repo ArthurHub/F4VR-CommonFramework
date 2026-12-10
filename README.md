@@ -3,7 +3,7 @@
 [![standard-readme compliant](https://img.shields.io/badge/readme%20style-standard-brightgreen.svg?style=flat-square)](https://github.com/RichardLitt/standard-readme)
 [![License: GPLv3](https://img.shields.io/badge/license-GPLv3-blue.svg?style=flat-square)](LICENSE)
 
-> A static library for building F4SE plugins for Fallout 4 VR and flat Fallout 4 on top of [CommonLibF4VR](https://github.com/ArthurHub/CommonLibF4VR).
+> A static library for building F4SE plugins for Fallout 4 VR and flat Fallout 4 on top of [FO4-CommonLib](https://github.com/ArthurHub/FO4-CommonLib).
 
 The FO4 Common Framework gives mod authors a ready-made foundation so they can focus on their mod
 instead of the plumbing: plugin lifecycle management, TOML config with hot-reload, Dear ImGui panels, a
@@ -27,7 +27,7 @@ system with its own overlay renderer. Mods link it as a static library and start
 Writing an F4SE plugin means re-solving the same problems every time: hooking the game main loop,
 registering Papyrus functions, drawing UI, loading config that can change at runtime, and in Fallout 4
 VR reading OpenVR controllers and drawing in 3D space. This framework packages those into one reusable
-library on [CommonLibF4VR](https://github.com/ArthurHub/CommonLibF4VR). Its version and every change a
+library on [FO4-CommonLib](https://github.com/ArthurHub/FO4-CommonLib). Its version and every change a
 mod sees are in the [changelog](docs/CHANGELOG.md).
 
 What it provides, in both games unless it says VR:
@@ -40,7 +40,7 @@ What it provides, in both games unless it says VR:
 - **VR UI** (VR) — panels, buttons and containers drawn from text and images at runtime, pressed by the fingertip.
 - **Debug draw** (VR) — immediate-mode wire primitives, world labels and a watch table, at zero cost until the first call.
 - **Game utilities** — node manipulation, player/weapon/menu state, Scaleform/HUD access, the console, Papyrus and math; in VR the skeleton, wands and activation spheres.
-- **Tooling** — a devbench tool per mod for agents driving the running game, a [Mods Config FO4 VR](https://github.com/ArthurHub/F4VR-Mods-Config) client, perf timing with Tracy, and the pieces of a mod's unit tests.
+- **Tooling** — a devbench tool per mod for agents driving the running game, a [Mods Config FO4 VR](https://github.com/ArthurHub/FO4-Mods-Config) client, perf timing with Tracy, and the pieces of a mod's unit tests.
 
 ### Mods built on the framework
 
@@ -67,7 +67,7 @@ Add the framework as a git submodule of your mod's repo:
 
 ```sh
 mkdir external
-git submodule add https://github.com/ArthurHub/F4VR-CommonFramework.git external/F4VR-CommonFramework
+git submodule add https://github.com/ArthurHub/FO4-CommonFramework.git external/FO4-CommonFramework
 git submodule update --init --recursive
 ```
 
@@ -76,8 +76,8 @@ git submodule update --init --recursive
 To build or hack on the framework by itself:
 
 ```sh
-git clone https://github.com/ArthurHub/F4VR-CommonFramework.git
-cd F4VR-CommonFramework
+git clone https://github.com/ArthurHub/FO4-CommonFramework.git
+cd FO4-CommonFramework
 git submodule update --init --recursive
 cmake --preset default          # VS 2026; or: cmake --preset vs2022
 ```
@@ -94,7 +94,7 @@ Build options:
 - `F4CF_WITH_IMGUI_UI` (`ON`): `OFF` drops the Dear ImGui UI layer and its vcpkg port.
 - `F4CF_WITH_TRACY` (`ON`): adds the `Tracy` configuration, a Release build with the Tracy profiler client.
 - `F4CF_BUILD_TESTS`: builds the unit tests in `tests/`, `ON` for a standalone build and `OFF` in a mod's.
-- `COMMON_LIB_F4VR_PATH`: overrides the path to CommonLibF4VR.
+- `COMMON_LIB_F4VR_PATH`: overrides the path to FO4-CommonLib.
 
 ## Usage
 
@@ -166,7 +166,7 @@ Modding is built on the community — this wouldn't exist without others' public
 
 [GPL-3.0-or-later](LICENSE) WITH [Modding Exception AND GPL-3.0 Linking Exception (with Corresponding Source)](EXCEPTIONS.md)
 © 2025 Arthur T. Specifically, the Modded Code is Fallout 4 and Fallout 4 VR, and the Modding Libraries are
-[F4SE and F4SEVR](https://f4se.silverlock.org/) and Windows. [CommonLibF4VR](https://github.com/ArthurHub/CommonLibF4VR)
+[F4SE and F4SEVR](https://f4se.silverlock.org/) and Windows. [FO4-CommonLib](https://github.com/ArthurHub/FO4-CommonLib)
 is under the same terms since its 2.0.0.
 
 The exceptions cover interoperation with the game, not mod code: a mod that links the framework forms a

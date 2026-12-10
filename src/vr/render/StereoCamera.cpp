@@ -3,7 +3,7 @@
 namespace f4cf::render
 {
     /**
-     * Read the engine's own per-eye view-projection + posAdjust for the frame being submitted, from CommonLibF4VR's
+     * Read the engine's own per-eye view-projection + posAdjust for the frame being submitted, from FO4-CommonLib's
      * RE::VRRenderCamera; if overlay geometry ever reads as garbage after a runtime change, that block is the first suspect.
      */
     bool getStereoCameraConstants(StereoCameraConstants& out)

@@ -53,24 +53,24 @@ else()
 endif()
 
 
-# >>> CommonLibF4VR: locate and add
+# >>> FO4-CommonLib: locate and add
 if(DEFINED COMMON_LIB_F4VR_PATH AND NOT COMMON_LIB_F4VR_PATH STREQUAL "")
   set(COMMON_LIB_F4VR_PATH_SELECTED ${COMMON_LIB_F4VR_PATH} CACHE STRING "" FORCE)
-  message(">>> Using CommonLibF4VR from custom variable: '${COMMON_LIB_F4VR_PATH_SELECTED}'")
+  message(">>> Using FO4-CommonLib from custom variable: '${COMMON_LIB_F4VR_PATH_SELECTED}'")
 else()
-  set(COMMON_LIB_F4VR_PATH_SELECTED "${ROOT_DIR}/external/CommonLibF4VR" CACHE STRING "" FORCE)
-  message(">>> Using CommonLibF4VR in external: '${COMMON_LIB_F4VR_PATH_SELECTED}'")
+  set(COMMON_LIB_F4VR_PATH_SELECTED "${ROOT_DIR}/external/FO4-CommonLib" CACHE STRING "" FORCE)
+  message(">>> Using FO4-CommonLib in external: '${COMMON_LIB_F4VR_PATH_SELECTED}'")
 endif()
 # Verify path is correct
 if(NOT EXISTS "${COMMON_LIB_F4VR_PATH_SELECTED}/CommonLibF4/include/REL/Relocation.h")
-  message(FATAL_ERROR ">> CommonLibF4VR path not found in '${COMMON_LIB_F4VR_PATH_SELECTED}'!\n >> Did you init submodules? (git submodule update --init --recursive)\n >> or set COMMON_LIB_F4VR_PATH?")
+  message(FATAL_ERROR ">> FO4-CommonLib path not found in '${COMMON_LIB_F4VR_PATH_SELECTED}'!\n >> Did you init submodules? (git submodule update --init --recursive)\n >> or set COMMON_LIB_F4VR_PATH?")
 endif()
 
 
 # >>> Create Project
 project(${NAME} VERSION ${VERSION} LANGUAGES CXX)
 message(">>> Building '${PROJECT_NAME}' v:${PROJECT_VERSION}")
-message(">>> Using CommonLibF4VR: '${COMMON_LIB_F4VR_PATH_SELECTED}'")
+message(">>> Using FO4-CommonLib: '${COMMON_LIB_F4VR_PATH_SELECTED}'")
 
 # >>> Build flags / LTO
 add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
@@ -100,7 +100,7 @@ if(F4CF_WITH_TRACY)
   mark_as_advanced(CMAKE_MAP_IMPORTED_CONFIG_TRACY)
 endif()
 
-# >>> The game the build is for. VR: Fallout 4 VR. FLAT: flat Fallout 4, 1.10.163, 1.10.984 and 1.11.240 in one build. CommonLibF4VR
+# >>> The game the build is for. VR: Fallout 4 VR. FLAT: flat Fallout 4, 1.10.163, 1.10.984 and 1.11.240 in one build. FO4-CommonLib
 # compiles each game's struct layouts in, so one build runs in one game only, and the VR-only files stay out of FLAT.
 set(F4CF_RUNTIME "VR" CACHE STRING "The game the build is for: VR (Fallout 4 VR) or FLAT (flat Fallout 4)")
 set_property(CACHE F4CF_RUNTIME PROPERTY STRINGS VR FLAT)

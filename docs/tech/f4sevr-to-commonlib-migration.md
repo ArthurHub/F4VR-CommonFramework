@@ -1,12 +1,12 @@
-# Migrating from `F4SEVR::*` (Forms.h) to `RE::*` (CommonLibF4VR)
+# Migrating from `F4SEVR::*` (Forms.h) to `RE::*` (FO4-CommonLib)
 
-The framework's `src/f4sevr/Forms.h` was a vendored copy of types from the f4sevr SDK. After auditing each class against CommonLibF4VR (see [f4sevr-port-checklist.md](f4sevr-port-checklist.md)), all of `Forms.h`'s types now have CommonLibF4VR equivalents that are layout-correct for VR. The framework no longer ships `Forms.h`, and downstream mods must move off `F4SEVR::` types from that header.
+The framework's `src/f4sevr/Forms.h` was a vendored copy of types from the f4sevr SDK. After auditing each class against FO4-CommonLib (see [f4sevr-port-checklist.md](f4sevr-port-checklist.md)), all of `Forms.h`'s types now have FO4-CommonLib equivalents that are layout-correct for VR. The framework no longer ships `Forms.h`, and downstream mods must move off `F4SEVR::` types from that header.
 
 This guide is the porting recipe.
 
 > **In scope:** every type and field declared in `src/f4sevr/Forms.h`.
 >
-> The rest of `src/f4sevr/` is gone too: the Papyrus headers ([Papyrus](#papyrus) maps each call to CommonLibF4VR) and `Common.h`, whose `StringCache::Entry` is `RE::BSStringPool::Entry`, and whose `Heap`, `tArray` and `tHashSet` are CommonLibF4VR's `MemoryManager`, `BSTArray` and `BSTHashMap`.
+> The rest of `src/f4sevr/` is gone too: the Papyrus headers ([Papyrus](#papyrus) maps each call to FO4-CommonLib) and `Common.h`, whose `StringCache::Entry` is `RE::BSStringPool::Entry`, and whose `Heap`, `tArray` and `tHashSet` are FO4-CommonLib's `MemoryManager`, `BSTArray` and `BSTHashMap`.
 
 ---
 
@@ -137,7 +137,7 @@ RE::PlayerCamera* cam = RE::PlayerCamera::GetSingleton();
 
 ### `RE::TESObjectARMO`
 
-In F4SEVR, form components were declared as **members** (`fullName`, `keywordForm`, `bipedObject`, etc.). In CommonLibF4VR they are **base classes** of `TESObjectARMO` (multiple inheritance), so the member-access dot is gone:
+In F4SEVR, form components were declared as **members** (`fullName`, `keywordForm`, `bipedObject`, etc.). In FO4-CommonLib they are **base classes** of `TESObjectARMO` (multiple inheritance), so the member-access dot is gone:
 
 ```cpp
 // before
@@ -282,10 +282,10 @@ If you used to include the framework's `f4sevr/Forms.h` directly, drop the inclu
 // before
 #include "f4sevr/Forms.h"
 
-// after — nothing; CommonLibF4VR types are pulled in by your existing RE/* headers
+// after — nothing; FO4-CommonLib types are pulled in by your existing RE/* headers
 ```
 
-CommonLibF4VR equivalents live under:
+FO4-CommonLib equivalents live under:
 
 - `RE/Bethesda/Actor.h`              — `Actor`, `ActorState`, `AIProcess`, `MiddleHighProcessData`, `EquippedItem`, `EquippedItemData`, `EquippedWeaponData`, `IsPlayerTeammate`, `GetEquippedExtraData`
 - `RE/Bethesda/PlayerCharacter.h`    — `PlayerCharacter`
@@ -299,9 +299,9 @@ CommonLibF4VR equivalents live under:
 
 ## Papyrus
 
-The framework's Papyrus is CommonLibF4VR's VM ([`game/` Papyrus](../../src/core/game/README.md#papyrus)). Each `F4SEVR` call and type maps to:
+The framework's Papyrus is FO4-CommonLib's VM ([`game/` Papyrus](../../src/core/game/README.md#papyrus)). Each `F4SEVR` call and type maps to:
 
-| `F4SEVR` | CommonLibF4VR |
+| `F4SEVR` | FO4-CommonLib |
 |----------|---------------|
 | `getGameVM()->m_virtualMachine` | `RE::GameVM::GetSingleton()->GetVM()` |
 | `vm->RegisterFunction(new NativeFunctionN("Fn", "Script", fn, vm))` | `vm->BindNativeMethod("Script", "Fn", fn)` |
@@ -318,22 +318,22 @@ The framework's Papyrus is CommonLibF4VR's VM ([`game/` Papyrus](../../src/core/
 | `PapyrusGatewayBase::executePapyrusScript("Fn", arguments)` | `executePapyrusScript("Fn", a, b)` |
 | `SendCustomEvent_Internal(vm, 0, sender, &eventName, &args)` | `vm->SendCustomEvent(sender, "MyMod:Sender_OnThing", a, b)`: the event's compiled name, the declaring script and the event joined by `_` |
 
-Calls into Papyrus need CommonLibF4VR `0db6c81` or later: before it, `DispatchStaticCall` / `DispatchMethodCall` crashed on VR.
+Calls into Papyrus need FO4-CommonLib `0db6c81` or later: before it, `DispatchStaticCall` / `DispatchMethodCall` crashed on VR.
 
 ---
 
 ## Mechanical migration recipe
 
 1. Open your mod and grep for `F4SEVR::` (case-sensitive).
-2. For each match: if the type is in the rename table above, rename it. If it is from a Papyrus header, port it with the [Papyrus](#papyrus) table. If it is from `Common.h`, use the CommonLibF4VR type the note at the top names.
+2. For each match: if the type is in the rename table above, rename it. If it is from a Papyrus header, port it with the [Papyrus](#papyrus) table. If it is from `Common.h`, use the FO4-CommonLib type the note at the top names.
 3. After renaming, `git grep '\->actorFlags\|\->middleProcess\|\->unk08\|\->equipData\|\->firstPersonSkeleton\|\->playerEquipData\|\->cameraNode\|\->keywordForm\.\|\->unkF0\|->rootNode'` to find member accesses that need the field-name updates.
 4. Hand-fix any equipment walks per the "Equipment access" section.
 5. Drop the `#include "f4sevr/Forms.h"` line if you have one.
-6. Build — the static_asserts in CommonLibF4VR will catch any byte-level layout mistakes you make at compile time.
+6. Build — the static_asserts in FO4-CommonLib will catch any byte-level layout mistakes you make at compile time.
 
 ---
 
 ## Related docs
 
-- [f4sevr-port-checklist.md](f4sevr-port-checklist.md) — the audit log of what was actually ported into CommonLibF4VR (17 commits on the `f4sevr-port` branch), and the open follow-ups.
+- [f4sevr-port-checklist.md](f4sevr-port-checklist.md) — the audit log of what was actually ported into FO4-CommonLib (17 commits on the `f4sevr-port` branch), and the open follow-ups.
 - [middlehigh-vr-shift-investigation.md](middlehigh-vr-shift-investigation.md) — IDA writeup of the VR-only 8-byte shift in `MiddleHighProcessData`.

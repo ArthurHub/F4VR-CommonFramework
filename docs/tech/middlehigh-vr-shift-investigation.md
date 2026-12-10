@@ -11,7 +11,7 @@ Three sources said three different things about the bytes from offset 0x280–0x
 |--------|-------------|-------------|-------------|
 | **Original f4sevr SDK** (`f4sevr_0_6_21`) | (still in unk00 array) | `lock` (8B) | `EquipData* equipData` (8B pointer) |
 | **Bundled f4sevr** (`src/f4sevr/Forms.h`) | (still in unk00 array) | `lock` (8B) | `EquipData* equipData` (8B pointer) |
-| **CommonLibF4VR** (pre-fix) | `BSSpinLock equippedItemsLock` (8B) | `BSTArray<EquippedItem> equippedItems` (24B) | (continuation of BSTArray) |
+| **FO4-CommonLib** (pre-fix) | `BSSpinLock equippedItemsLock` (8B) | `BSTArray<EquippedItem> equippedItems` (24B) | (continuation of BSTArray) |
 
 Bundled f4sevr's static_assert (`offsetof(equipData) == 0x290`) was 8 bytes higher than the original SDK's (`0x288`), implying a VR-specific shift the original SDK author hadn't seen. But bundled f4sevr's *type* interpretation (single pointer to EquipData) disagreed with CommonLib's (BSTArray of EquippedItem). Couldn't resolve without disassembly.
 

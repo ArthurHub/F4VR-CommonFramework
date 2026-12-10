@@ -1,6 +1,6 @@
 # `core/modsconfig/` — Mods Config FO4 VR client
 
-[Mods Config FO4 VR](https://github.com/ArthurHub/F4VR-Mods-Config) is an in-game settings menu for
+[Mods Config FO4 VR](https://github.com/ArthurHub/FO4-Mods-Config) is an in-game settings menu for
 Fallout 4 VR mods. A mod ships a config spec (`spec.json`) describing its settings, and its DLL can be a
 native client of the menu, adding what only its code knows. This folder is the framework's side of that
 API.
@@ -135,7 +135,7 @@ modsConfig.setPendingValue("fScale:Main", 1.5f);
   until the game restarts.
 
 The calls, what may pass between the DLLs and the versions are in the client header and the menu's
-[Native API](https://github.com/ArthurHub/F4VR-Mods-Config/blob/main/docs/design/architecture.md#native-api).
+[Native API](https://github.com/ArthurHub/FO4-Mods-Config/blob/main/docs/design/architecture.md#native-api).
 
 ## Live preview of the config
 
