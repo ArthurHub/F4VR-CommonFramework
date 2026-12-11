@@ -118,7 +118,7 @@ namespace f4cf::debug
 
         // --- HUD ---
         void text(std::string_view str, float x, float y, const Color& color = colors::White, float size = 2.0f);
-        void label(std::string_view str, const RE::NiPoint3& worldPos, const Color& color = colors::White, float size = 2.0f);
+        void label(std::string_view str, const RE::NiPoint3& worldPos, const Color& color = colors::White, float size = 2.0f, float sec = 0);
         void watch(std::string_view name, std::string_view value, const Color& color = colors::White);
 
         /**
@@ -203,6 +203,18 @@ namespace f4cf::debug
         };
 
         /**
+         * A sec>0 world label retained on the game thread and re-emitted each frame until expiry.
+         */
+        struct TimedLabel
+        {
+            std::string text;
+            RE::NiPoint3 worldPos;
+            Color color;
+            float size = 2.0f;
+            uint64_t expiryMs = 0;
+        };
+
+        /**
          * One watch-table row, keyed by channel + name: the same name watched on two channels is two
          * rows, each under its own channel's header.
          */
@@ -219,6 +231,7 @@ namespace f4cf::debug
 
         render::PrimitiveDraw _building;
         std::vector<TimedLine> _persist;
+        std::vector<TimedLabel> _persistLabels;
         std::vector<WatchRow> _watch;
         std::optional<RE::NiPoint3> _watchAnchor; // explicit world-anchor for the watch table; reset each frame
         std::set<std::string> _channelsSeen; // channels tagged onto draws this frame (one watch-table header each); reset each frame

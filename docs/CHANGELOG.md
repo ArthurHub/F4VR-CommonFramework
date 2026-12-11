@@ -7,6 +7,11 @@ and tooling tweaks are left to the git history.
 Versions follow `set(VERSION ...)` in the root [`CMakeLists.txt`](../CMakeLists.txt). While the
 major version is `0`, a minor bump may break the API; the **Upgrading** notes say what to change.
 
+## Unreleased
+
+- **A timed world label**: `DebugDraw::label()` takes `sec` as the shapes do, so one call shows a label that long,
+  as a hit's damage where it landed ([debug README](../src/vr/debug/README.md#the-watch-table-and-labels)).
+
 ## 0.8.0 — 2026-12-10
 
 - **Shaders compiled at build time**: the overlay's, the scene depth copy's and the ImGui canvases' shaders are

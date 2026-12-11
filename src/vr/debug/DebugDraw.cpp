@@ -385,15 +385,20 @@ namespace f4cf::debug
     /**
      * World label: a camera-facing billboard welded to worldPos (world-space geometry, same projection
      * as the shapes), so it stays stuck to the object and tilts with the world instead of the flat
-     * screen-upright text that appears to rotate as you move your head.
+     * screen-upright text that appears to rotate as you move your head. With sec > 0 it shows for that
+     * many seconds from one call, as the timed shapes do ("34" where a hit landed, for 2 s).
      */
-    void DebugDraw::label(const std::string_view str, const RE::NiPoint3& worldPos, const Color& color, const float size)
+    void DebugDraw::label(const std::string_view str, const RE::NiPoint3& worldPos, const Color& color, const float size, const float sec)
     {
         s_everUsed.store(true, std::memory_order_relaxed);
         if (!isAppendActive() || str.empty()) {
             return;
         }
         _building.addBillboardText(str, worldPos, color, size);
+        if (sec > 0) {
+            _persistLabels.push_back(
+                TimedLabel{ .text = std::string(str), .worldPos = worldPos, .color = color, .size = size, .expiryMs = nowMillis() + static_cast<uint64_t>(sec * 1000.0f) });
+        }
     }
 
     /**
@@ -741,11 +746,17 @@ namespace f4cf::debug
         std::erase_if(self._persist, [now](const TimedLine& timed) {
             return now >= timed.expiryMs;
         });
+        std::erase_if(self._persistLabels, [now](const TimedLabel& timed) {
+            return now >= timed.expiryMs;
+        });
         if (self.effectiveEnabled()) {
             for (const auto& timed : self._persist) {
                 if (!self._building.addLine(timed.segment.start, timed.segment.end, timed.segment.color)) {
                     break;
                 }
+            }
+            for (const auto& timed : self._persistLabels) {
+                self._building.addBillboardText(timed.text, timed.worldPos, timed.color, timed.size);
             }
         }
     }

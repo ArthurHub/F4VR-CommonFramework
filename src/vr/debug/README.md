@@ -57,7 +57,9 @@ void MyMod::onFrameUpdate()
 - **Layout:** a dim name column right-aligned against the values, grouped under an underlined header per
   [channel](#channels), untagged rows first. A value changing width never shifts the table.
 - **`label()`** is a world billboard at its point: it tilts with the world and scales with distance, so
-  it doesn't seem to turn with the head.
+  it doesn't seem to turn with the head. Its `sec > 0` shows it that long from one call, as a shape's does.
+  A label is laid out again every frame, about 20 microseconds of the overlay's time at Submit in VR, so
+  200 at once take some 4.5 ms of a 90 Hz frame's 11.
 
 ## Channels
 
