@@ -14,6 +14,9 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 - **A debug draw layer under the panels**: `dd().layerScope(debug::Layer::UnderPanels)` draws in the game's
   player-space pass under the panels and the game's menus (`DRAW_ORDER_DEBUG_UNDER_PANELS`), so a panel stays
   readable over the world views it works with ([debug README](../src/vr/debug/README.md#usage)).
+- **FO4-CommonLib: `TESObjectCELL::CELL_STATE` on VR**: Fallout 4 VR has no attach queued state, so the enum leaves
+  out `kAttachQueued` there and `kAttached` is 7, as the game has it (8 on flat). A comparison with the enum now matches
+  VR's attached cells.
 
 ## 0.8.0 — 2026-12-10
 
