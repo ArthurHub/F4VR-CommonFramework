@@ -11,6 +11,9 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 - **A timed world label**: `DebugDraw::label()` takes `sec` as the shapes do, so one call shows a label that long,
   as a hit's damage where it landed ([debug README](../src/vr/debug/README.md#the-watch-table-and-labels)).
+- **A debug draw layer under the panels**: `dd().layerScope(debug::Layer::UnderPanels)` draws in the game's
+  player-space pass under the panels and the game's menus (`DRAW_ORDER_DEBUG_UNDER_PANELS`), so a panel stays
+  readable over the world views it works with ([debug README](../src/vr/debug/README.md#usage)).
 
 ## 0.8.0 — 2026-12-10
 

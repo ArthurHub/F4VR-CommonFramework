@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <atomic>
 #include <format>
 #include <optional>
@@ -52,6 +53,17 @@ namespace f4cf::debug
      *
      * Credit: based on brunocatani work in https://github.com/brunocatani/ROCK
      */
+    /**
+     * Where a draw goes: Top, at Submit over everything, the game's menus and the panels too; UnderPanels, in the
+     * game's player-space pass under the panels and the game's menus, still over the world, for views a panel works
+     * with. The watch table is always on top.
+     */
+    enum class Layer : std::uint8_t
+    {
+        Top,
+        UnderPanels
+    };
+
     class DebugDraw
     {
     public:
@@ -83,6 +95,38 @@ namespace f4cf::debug
             DebugDraw& _owner;
             std::string _previous;
         };
+
+        /**
+         * RAII layer: draws issued while alive go to the given layer, and their sec > 0 re-emits with them; restores
+         * the previous layer on destruction.
+         */
+        class LayerScope
+        {
+        public:
+            LayerScope(DebugDraw& owner, const Layer layer)
+                : _owner(owner),
+                  _previous(owner._layer)
+            {
+                owner._layer = layer;
+            }
+
+            ~LayerScope()
+            {
+                _owner._layer = _previous;
+            }
+
+            LayerScope(const LayerScope&) = delete;
+            LayerScope& operator=(const LayerScope&) = delete;
+
+        private:
+            DebugDraw& _owner;
+            Layer _previous;
+        };
+
+        LayerScope layerScope(const Layer layer)
+        {
+            return { *this, layer };
+        }
 
         // --- master switch + channels ---
         void setEnabled(bool enabled);
@@ -180,6 +224,12 @@ namespace f4cf::debug
             return _appendActive;
         }
 
+        // this frame's draws of the current layer
+        render::PrimitiveDraw& building()
+        {
+            return _layers[static_cast<std::size_t>(_layer)];
+        }
+
         void refreshAppendActive();
         bool effectiveEnabled() const;
         void addLine(const RE::NiPoint3& start, const RE::NiPoint3& end, const Color& color, float sec);
@@ -199,6 +249,7 @@ namespace f4cf::debug
         struct TimedLine
         {
             render::LineSegment segment;
+            Layer layer = Layer::Top;
             uint64_t expiryMs = 0;
         };
 
@@ -211,6 +262,7 @@ namespace f4cf::debug
             RE::NiPoint3 worldPos;
             Color color;
             float size = 2.0f;
+            Layer layer = Layer::Top;
             uint64_t expiryMs = 0;
         };
 
@@ -229,7 +281,9 @@ namespace f4cf::debug
         // set on the first draw/watch call ever; gates all per-frame work (the zero-cost guarantee)
         inline static std::atomic<bool> s_everUsed{ false };
 
-        render::PrimitiveDraw _building;
+        // this frame's draws, one per layer, by Layer's value
+        std::array<render::PrimitiveDraw, 2> _layers;
+        Layer _layer = Layer::Top;
         std::vector<TimedLine> _persist;
         std::vector<TimedLabel> _persistLabels;
         std::vector<WatchRow> _watch;

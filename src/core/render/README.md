@@ -157,6 +157,7 @@ player happened to trigger first. Lower draws first, underneath.
 | Constant | Value | For |
 | -------- | ----- | --- |
 | `DRAW_ORDER_HINTS` | 50 | world hints (activation-sphere icons), under the panels |
+| `DRAW_ORDER_DEBUG_UNDER_PANELS` | 60 | the debug draw's layer under the panels (`debug::Layer::UnderPanels`) |
 | `DRAW_ORDER_PANELS` | 100 | `vrui::UIPanel` and the ImGui canvases |
 | `DRAW_ORDER_POINTERS` | 150 | the ImGui pointer's ray and mark, over the panels |
 | `DRAW_ORDER_DEFAULT` | 500 | no opinion |

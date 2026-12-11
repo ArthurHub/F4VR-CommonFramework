@@ -18,9 +18,10 @@ using namespace common;
 
 namespace
 {
-    // This overlay's primitive-draw layer on the shared Submit hook. Static so it outlives the
-    // render thread's use of it, as PrimitiveDrawRenderer requires.
-    f4cf::render::PrimitiveDrawRenderer s_renderer("DebugDraw", f4cf::render::DRAW_ORDER_DEBUG);
+    // This overlay's primitive-draw layers, by debug::Layer's value: on the shared Submit hook, and under the panels in
+    // the player-space pass. Static so they outlive the render thread's use of them, as PrimitiveDrawRenderer requires.
+    std::array<f4cf::render::PrimitiveDrawRenderer, 2> s_renderers{ f4cf::render::PrimitiveDrawRenderer("DebugDraw", f4cf::render::DRAW_ORDER_DEBUG),
+        f4cf::render::PrimitiveDrawRenderer("DebugDrawUnderPanels", f4cf::render::DRAW_ORDER_DEBUG_UNDER_PANELS) };
 }
 
 namespace f4cf::debug
@@ -379,7 +380,7 @@ namespace f4cf::debug
         if (!isAppendActive() || str.empty()) {
             return;
         }
-        _building.addText(str, x, y, color, size);
+        building().addText(str, x, y, color, size);
     }
 
     /**
@@ -394,10 +395,14 @@ namespace f4cf::debug
         if (!isAppendActive() || str.empty()) {
             return;
         }
-        _building.addBillboardText(str, worldPos, color, size);
+        building().addBillboardText(str, worldPos, color, size);
         if (sec > 0) {
-            _persistLabels.push_back(
-                TimedLabel{ .text = std::string(str), .worldPos = worldPos, .color = color, .size = size, .expiryMs = nowMillis() + static_cast<uint64_t>(sec * 1000.0f) });
+            _persistLabels.push_back(TimedLabel{ .text = std::string(str),
+                .worldPos = worldPos,
+                .color = color,
+                .size = size,
+                .layer = _layer,
+                .expiryMs = nowMillis() + static_cast<uint64_t>(sec * 1000.0f) });
         }
     }
 
@@ -497,12 +502,13 @@ namespace f4cf::debug
         if (!isAppendActive()) {
             return;
         }
-        if (!_building.addLine(start, end, color)) {
+        if (!building().addLine(start, end, color)) {
             ++_rejectedLines;
             return;
         }
         if (sec > 0) {
-            _persist.push_back(TimedLine{ .segment = { .start = start, .end = end, .color = color }, .expiryMs = nowMillis() + static_cast<uint64_t>(sec * 1000.0f) });
+            _persist.push_back(
+                TimedLine{ .segment = { .start = start, .end = end, .color = color }, .layer = _layer, .expiryMs = nowMillis() + static_cast<uint64_t>(sec * 1000.0f) });
         }
     }
 
@@ -557,6 +563,8 @@ namespace f4cf::debug
         if (!anchor || !effectiveEnabled() || (_watch.empty() && _channelsSeen.empty())) {
             return;
         }
+        // the table is on the top layer whatever layer the draws before it went to
+        auto& top = _layers[static_cast<std::size_t>(Layer::Top)];
 
         // Align the table to the side the default HUD sits on (left tables flush-left, right
         // flush-right, otherwise centred). An explicit watchAnchor has no placement, so left-align it.
@@ -604,7 +612,7 @@ namespace f4cf::debug
             if (y > 0.0f) {
                 y += WATCH_TABLE_GROUP_GAP;
             }
-            _building.addWorldAnchoredText(text, *anchor, headerStart, y, color, WATCH_TABLE_TEXT_SIZE, render::TextAlign::Left, decoration);
+            top.addWorldAnchoredText(text, *anchor, headerStart, y, color, WATCH_TABLE_TEXT_SIZE, render::TextAlign::Left, decoration);
             y += WATCH_TABLE_ROW_STEP;
         };
         const auto addRows = [&](const std::string_view channel) {
@@ -613,9 +621,9 @@ namespace f4cf::debug
                     continue;
                 }
                 // a Right-aligned run ends x to the LEFT of the anchor, hence the negated edge
-                _building.addWorldAnchoredText(row.name, *anchor, -nameEnd, y, WATCH_NAME_COLOR, WATCH_TABLE_TEXT_SIZE, render::TextAlign::Right);
+                top.addWorldAnchoredText(row.name, *anchor, -nameEnd, y, WATCH_NAME_COLOR, WATCH_TABLE_TEXT_SIZE, render::TextAlign::Right);
                 if (!row.value.empty()) {
-                    _building.addWorldAnchoredText(row.value, *anchor, valueStart, y, row.color, WATCH_TABLE_TEXT_SIZE, render::TextAlign::Left);
+                    top.addWorldAnchoredText(row.value, *anchor, valueStart, y, row.color, WATCH_TABLE_TEXT_SIZE, render::TextAlign::Left);
                 }
                 y += WATCH_TABLE_ROW_STEP;
             }
@@ -732,7 +740,9 @@ namespace f4cf::debug
         self.handleToggleHotkey(config->debug.drawToggleBinding);
         self.refreshAppendActive();
 
-        self._building.clear();
+        for (auto& layer : self._layers) {
+            layer.clear();
+        }
         self._watch.clear();
         self._watchAnchor.reset();
         self._channelsSeen.clear();
@@ -751,12 +761,10 @@ namespace f4cf::debug
         });
         if (self.effectiveEnabled()) {
             for (const auto& timed : self._persist) {
-                if (!self._building.addLine(timed.segment.start, timed.segment.end, timed.segment.color)) {
-                    break;
-                }
+                self._layers[static_cast<std::size_t>(timed.layer)].addLine(timed.segment.start, timed.segment.end, timed.segment.color);
             }
             for (const auto& timed : self._persistLabels) {
-                self._building.addBillboardText(timed.text, timed.worldPos, timed.color, timed.size);
+                self._layers[static_cast<std::size_t>(timed.layer)].addBillboardText(timed.text, timed.worldPos, timed.color, timed.size);
             }
         }
     }
@@ -776,14 +784,15 @@ namespace f4cf::debug
 
         self.layoutWatchTable();
 
-        if (!self._building.empty()) {
-            s_renderer.ensureInstalled();
+        for (std::size_t i = 0; i < self._layers.size(); ++i) {
+            auto& layer = self._layers[i];
+            if (!layer.empty()) {
+                s_renderers[i].ensureInstalled();
+            }
+            // hand this frame's head position to the render thread for orienting billboard labels
+            layer.viewerPosition = self._cameraPos;
+            s_renderers[i].publish(std::move(layer));
+            layer = {};
         }
-
-        // hand this frame's head position to the render thread for orienting billboard labels
-        self._building.viewerPosition = self._cameraPos;
-
-        s_renderer.publish(std::move(self._building));
-        self._building = {};
     }
 }

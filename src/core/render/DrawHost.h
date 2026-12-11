@@ -78,6 +78,9 @@ namespace f4cf::render
     // world-anchored hints (the activation sphere icons): under the panels, so an open panel is never painted over
     // by a hint that sits behind it
     inline constexpr int DRAW_ORDER_HINTS = 50;
+    // the debug draw's layer under the panels (`debug::Layer::UnderPanels`): world views a panel works with, which it
+    // stays readable over
+    inline constexpr int DRAW_ORDER_DEBUG_UNDER_PANELS = 60;
     inline constexpr int DRAW_ORDER_PANELS = 100;
     // what points at the panels (the ray and mark of the ImGui pointer): over them
     inline constexpr int DRAW_ORDER_POINTERS = 150;

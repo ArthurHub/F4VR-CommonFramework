@@ -46,7 +46,11 @@ void MyMod::onFrameUpdate()
 - **Game-world coordinates:** convert physics positions first with `DebugDraw::havokToGame(p)`.
 - **`distanceScaled`** (`point`, `sphere`, `box`): `false` is the true world size, `true` an apparent size
   that stays the same on screen at any range. A `capsule` or `cone` has no single anchor and stays true.
-- **Budget:** lines past 64k vertices a frame are dropped, with a rate-limited log.
+- **Budget:** lines past 64k vertices a frame are dropped, with a rate-limited log, per layer.
+- **Layers:** draws go on top, at Submit, over the game's menus and the panels. `layerScope(Layer::UnderPanels)`
+  (RAII) sends the draws while it lives, and their `sec > 0` re-emits, to a layer under the panels
+  (`DRAW_ORDER_DEBUG_UNDER_PANELS`), drawn in the game's player-space pass: still over the world and through walls,
+  but under the panels and the game's menus, for world views a panel works with. The watch table is always on top.
 - **Zero cost until used:** no hook, and one atomic read a frame, until the first draw of the session.
 
 ### The watch table and labels
