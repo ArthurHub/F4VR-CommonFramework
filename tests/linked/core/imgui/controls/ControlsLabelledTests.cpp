@@ -586,6 +586,36 @@ TEST_CASE("Controls labelled: an action's main button disabled alone runs nothin
     CHECK(context.pulsed);
 }
 
+TEST_CASE("Controls labelled: an action's second button disabled alone runs nothing, while its main button and its row run the action")
+{
+    TestContext context;
+    std::size_t stop = 0;
+    int starts = 0;
+    int stops = 0;
+    const auto startText = [](int) {
+        return std::string("Start");
+    };
+    const auto rows = [&] {
+        const auto quest = labelledAction("Quest", stop, { .buttonText = startText, .secondText = "Stop", .secondDisabled = true });
+        starts += quest.amount ? 1 : 0;
+        stops += quest.second ? 1 : 0;
+    };
+    context.frame(rows);
+    std::optional<ImRect> second;
+    for (const auto& kept : targets().targets()) {
+        if (kept.kind == target::BUTTON && kept.key == "Quest/Stop") {
+            second = kept.rect;
+        }
+    }
+    REQUIRE(second);
+
+    context.press(rows, second->GetCenter());
+    CHECK(stops == 0);
+    context.press(rows, onActionButton("Quest"));
+    CHECK(starts == 1);
+    CHECK(context.pulsed);
+}
+
 TEST_CASE("Controls labelled: a plain action's row not pressed on the whole row runs only on its button, with a second button or not")
 {
     TestContext context;

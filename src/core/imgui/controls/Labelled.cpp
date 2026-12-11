@@ -315,7 +315,8 @@ namespace f4cf::imgui::controls
      * button, as wide, `space2` before it: a press that starts and ends on it is its own and not the row's, with its
      * pulse; the ray on it points it, not the main button. It is a `button` target, `<the row's key>/<its text>`. With
      * `secondWhileDisabled`, it stays enabled on a disabled row, drawn undimmed, while the rest runs nothing. With
-     * `mainDisabled`, only the main button is dimmed and pressed by nothing, the row's press included. A `detail` is
+     * `mainDisabled`, only the main button is dimmed and pressed by nothing, the row's press included; with
+     * `secondDisabled`, only the second button is, the row's press the main button's as ever. A `detail` is
      * drawn muted in the detail size `space3` before the controls, the label cut before it.
      */
     ActionPressed labelledAction(const std::string_view label, std::size_t& stop, const ActionAmount& amount, const Labelled& row)
@@ -324,7 +325,7 @@ namespace f4cf::imgui::controls
         const bool hasSlider = amount.stops.size() > 1;
         // a plain button's row may have a second button before it, whose presses are its own
         const bool hasSecond = !hasSlider && !amount.secondText.empty();
-        const bool secondEnabled = hasSecond && (!row.disabled || amount.secondWhileDisabled);
+        const bool secondEnabled = hasSecond && !amount.secondDisabled && (!row.disabled || amount.secondWhileDisabled);
         const LabelledRow labelled(label, row, true, secondEnabled);
         const auto& theme = get().theme();
         const auto& io = ImGui::GetIO();
@@ -337,7 +338,9 @@ namespace f4cf::imgui::controls
         // plain one anywhere, its slot and its second button aside
         const bool onButtonOnly = hasSlider || !amount.wholeRow;
         const bool mainEnabled = labelled.enabled && !amount.mainDisabled;
-        const bool onButton = mainEnabled && labelled.row.pointed && !onSecond && (!onButtonOnly || button.Contains(io.MousePos));
+        // the second button's box is never the row's, a disabled one's included, so a press on it runs nothing
+        const bool onSecondBox = hasSecond && second.Contains(io.MousePos);
+        const bool onButton = mainEnabled && labelled.row.pointed && !onSecondBox && (!onButtonOnly || button.Contains(io.MousePos));
         const bool startedOnButton = onButtonOnly ? button.Contains(io.MouseClickedPos[ImGuiMouseButton_Left]) : !startedOnSecond;
         const auto id = ImGui::GetID("action");
         if (labelled.row.started) {
@@ -419,13 +422,21 @@ namespace f4cf::imgui::controls
                 }
             }
             if (hasSecond) {
-                // a second button enabled on a disabled row is drawn at the alpha from before the row's dimming
+                // a second button enabled on a disabled row is drawn at the alpha from before the row's dimming, and one
+                // disabled alone is dimmed as a disabled row is, the row around it not
                 const bool undimmed = secondEnabled && !labelled.enabled;
+                const bool secondDimmed = amount.secondDisabled && labelled.enabled;
                 if (undimmed) {
                     ImGui::PushStyleVar(ImGuiStyleVar_Alpha, ImGui::GetCurrentContext()->DisabledAlphaBackup);
                 }
+                if (secondDimmed) {
+                    ImGui::BeginDisabled();
+                }
                 const auto secondColor = drawButtonFrame(second, onSecond, labelled.row.held && onSecond && startedOnSecond, row.tone);
                 drawTextIn(second, amount.secondText, secondColor, 0.5f);
+                if (secondDimmed) {
+                    ImGui::EndDisabled();
+                }
                 if (undimmed) {
                     ImGui::PopStyleVar();
                 }

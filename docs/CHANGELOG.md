@@ -17,6 +17,9 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 - **FO4-CommonLib: `TESObjectCELL::CELL_STATE` on VR**: Fallout 4 VR has no attach queued state, so the enum leaves
   out `kAttachQueued` there and `kAttached` is 7, as the game has it (8 on flat). A comparison with the enum now matches
   VR's attached cells.
+- **An action's second button disabled alone**: with `ActionAmount::secondDisabled`, a `labelledAction`'s second button
+  is dimmed and pressed by nothing while its label, main button and slot stay enabled, as Stop beside Start on a quest
+  that does not run ([controls README](../src/core/imgui/controls/README.md#controls-with-their-label)).
 - **FO4-CommonLib: quests**: a quest's stages and their log entries, its objectives and their states, the targets the
   compass shows for it (`PlayerCharacter::GetQuestTargetArray`), its flags and types, and the calls the console's
   `startquest`, `stopquest`, `completequest`, `resetquest` (with `BGSStoryTeller`) and objective commands make, tested
