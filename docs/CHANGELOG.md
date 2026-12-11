@@ -9,6 +9,11 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## Unreleased
 
+- **FO4-CommonLib: faction reactions and the player's standing**: `TESFaction::SetFactionFightReaction`, `SetPCAnEnemy`,
+  `GetPCAnEnemy`, `SetFlag` with `FACTION_DATA`'s `kPlayerExpelled` and `kPlayerEnemy`, `TESReactionForm::GetFightReaction`
+  (Friend read as Friend, which Papyrus reports as Neutral) and `ProcessLists::ClearCachedFactionFightReactions`, the
+  calls behind Papyrus `Faction.SetAlly`, `SetEnemy`, `SetPlayerEnemy` and `SetPlayerExpelled`, tested on VR.
+  `BSSimpleList`'s const `begin()` returns its iterator, so a loop over a const list works.
 - **A timed world label**: `DebugDraw::label()` takes `sec` as the shapes do, so one call shows a label that long,
   as a hit's damage where it landed ([debug README](../src/vr/debug/README.md#the-watch-table-and-labels)).
 - **A debug draw layer under the panels**: `dd().layerScope(debug::Layer::UnderPanels)` draws in the game's
