@@ -128,6 +128,10 @@ TEST_CASE("TextFont: a CJK character is a blank one em wide until the CJK fonts 
         SKIP("this Windows has no Microsoft YaHei");
     }
     using Catch::Matchers::WithinAbs;
+    if (render::internal::CjkFonts::get().ready()) {
+        // the fonts stay loaded for the process: ctest runs each test in a process of its own
+        SKIP("an earlier test of this process loaded the CJK fonts");
+    }
 
     const auto version = render::textFontVersion();
     const auto blank = render::measureTextRun("\xE8\xAE\xBE", 1.0f); // 设

@@ -117,6 +117,10 @@ TEST_CASE("ImGui fonts: a CJK character is a blank one em wide until the CJK fon
     if (!windowsHasCjkFonts()) {
         SKIP("this Windows has no Microsoft YaHei");
     }
+    if (render::internal::CjkFonts::get().ready()) {
+        // the fonts stay loaded for the process: ctest runs each test in a process of its own
+        SKIP("an earlier test of this process loaded the CJK fonts");
+    }
     const TestFonts fonts;
     ImFont* regular = imgui::canvasFont(imgui::FontStyle::Regular);
     // Roboto's em is 2048 of the 2400 units from its ascent to its descent, which ImGui sizes it by
