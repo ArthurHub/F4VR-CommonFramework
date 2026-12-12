@@ -9,6 +9,9 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## Unreleased
 
+- **FO4-CommonLib: companions**: `Actor::SetRelationshipRank` and `TESObjectREFR::MoveTo`, the engine calls behind
+  Papyrus `Actor.SetRelationshipRank` and `ObjectReference.MoveTo`, tested on VR with `TESQuest::GetAliasedRef`, which
+  reads the reference a quest's alias holds.
 - **FO4-CommonLib: workshops**: `ExtraLinkedRefChildren` (the references linked to one, by keyword), the workshop item repair
   task (`TaskQueueInterface::QueueWorkshopItemRepair`), `ActorValueInfo::GetFlags` and `GetAVType`, which read where VR lays
   them out (`0x40` lower than the members), and `TESObjectREFR::SetLinkedRef` for any reference; `FindNearestValidWorkshop`,
