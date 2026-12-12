@@ -9,6 +9,8 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## Unreleased
 
+- **FO4-CommonLib: misc stats**: `MiscStatManager::QueryStat` and `ModVal`, the calls behind Papyrus `Game.QueryStat` and
+  `Game.IncrementStat`, read and change a misc stat by its name, as the "Survival Denied" lock; tested on VR.
 - **FO4-CommonLib: faction reactions and the player's standing**: `TESFaction::SetFactionFightReaction`, `SetPCAnEnemy`,
   `GetPCAnEnemy`, `SetFlag` with `FACTION_DATA`'s `kPlayerExpelled` and `kPlayerEnemy`, `TESReactionForm::GetFightReaction`
   (Friend read as Friend, which Papyrus reports as Neutral) and `ProcessLists::ClearCachedFactionFightReactions`, the
