@@ -9,6 +9,8 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## Unreleased
 
+- **Flat: a save while a panel takes the input**: the input menu allows saving (`kAllowSaving`), as the game drops a
+  save asked for while a menu without it is open, so a panel's own Save, or the console's `save` over it, is written.
 - **A method of a script attached to a form**: `game::callPapyrusScriptMethod(form, scriptName, function, args...)`, as
   `workshopObjectActorScript.HandleRepair` on a workshop actor: `callPapyrusMethod` binds the form's own type, where the VM
   finds no function of an attached script ([game README](../src/core/game/README.md#papyrus)).

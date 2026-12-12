@@ -83,7 +83,8 @@ namespace f4cf::imgui::internal
         /**
          * The input menu: open while an interactive canvas is shown, so the game shows its cursor and keeps the controls
          * from the player, without pausing. Above the main menu and the pause menu, which stay under it when the panel
-         * opens over them, and under a message box and the console.
+         * opens over them, and under a message box and the console. It allows saving: the game drops a save asked for
+         * while a menu without the flag is open, as a panel's Save is.
          */
         class InputMenu final : public game::HiddenMenu
         {
@@ -95,6 +96,7 @@ namespace f4cf::imgui::internal
                 menuFlags.set(RE::UI_MENU_FLAGS::kUsesCursor,
                     RE::UI_MENU_FLAGS::kAssignCursorToRenderer,
                     RE::UI_MENU_FLAGS::kModal,
+                    RE::UI_MENU_FLAGS::kAllowSaving,
                     RE::UI_MENU_FLAGS::kAdvancesUnderPauseMenu,
                     RE::UI_MENU_FLAGS::kRendersUnderPauseMenu);
                 inputContext = RE::UserEvents::INPUT_CONTEXT_ID::kCursor;
