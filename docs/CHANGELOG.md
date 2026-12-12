@@ -11,8 +11,8 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 - **FO4-CommonLib: workshops**: `ExtraLinkedRefChildren` (the references linked to one, by keyword), the workshop item repair
   task (`TaskQueueInterface::QueueWorkshopItemRepair`), `ActorValueInfo::GetFlags` and `GetAVType`, which read where VR lays
-  them out (`0x40` lower than the members), and `TESObjectREFR::SetLinkedRef` for any reference; `FindNearestValidWorkshop`
-  and `SetLinkedRef` tested on VR.
+  them out (`0x40` lower than the members), and `TESObjectREFR::SetLinkedRef` for any reference; `FindNearestValidWorkshop`,
+  `SetLinkedRef` and `QueueWorkshopItemRepair` tested on VR.
 - **FO4-CommonLib: misc stats**: `MiscStatManager::QueryStat` and `ModVal`, the calls behind Papyrus `Game.QueryStat` and
   `Game.IncrementStat`, read and change a misc stat by its name, as the "Survival Denied" lock; tested on VR.
 - **FO4-CommonLib: faction reactions and the player's standing**: `TESFaction::SetFactionFightReaction`, `SetPCAnEnemy`,
