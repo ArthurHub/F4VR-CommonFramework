@@ -9,6 +9,9 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## Unreleased
 
+- **A method of a script attached to a form**: `game::callPapyrusScriptMethod(form, scriptName, function, args...)`, as
+  `workshopObjectActorScript.HandleRepair` on a workshop actor: `callPapyrusMethod` binds the form's own type, where the VM
+  finds no function of an attached script ([game README](../src/core/game/README.md#papyrus)).
 - **FO4-CommonLib: companions**: `Actor::SetRelationshipRank` and `TESObjectREFR::MoveTo`, the engine calls behind
   Papyrus `Actor.SetRelationshipRank` and `ObjectReference.MoveTo`, tested on VR with `TESQuest::GetAliasedRef`, which
   reads the reference a quest's alias holds.

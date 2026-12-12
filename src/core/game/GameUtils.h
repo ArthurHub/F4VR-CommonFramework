@@ -98,6 +98,36 @@ namespace f4cf::game
         return true;
     }
 
+    /**
+     * Queue a call to a method of a script attached to a form, as workshopObjectActorScript.HandleRepair on a workshop
+     * actor, without waiting for it. A script's own function is found only on that script: callPapyrusMethod binds the
+     * form's own type (an Actor), where the VM finds no such method and refuses the call.
+     * Returns false, logged, when the form has no handle or the VM won't take the call (the script not attached).
+     */
+    template <class T, class... Args>
+    bool callPapyrusScriptMethod(T* form, const char* scriptName, const char* functionName, Args... args)
+    {
+        const auto gameVM = RE::GameVM::GetSingleton();
+        const auto vm = gameVM ? gameVM->GetVM() : nullptr;
+        if (!vm || !form) {
+            logger::error("Failed to call Papyrus method '{}.{}': no VM or no form", scriptName, functionName);
+            return false;
+        }
+        const auto& handles = vm->GetObjectHandlePolicy();
+        const auto handle = handles.GetHandleForObject(RE::BSScript::GetVMTypeID<T>(), const_cast<const void*>(static_cast<const volatile void*>(form)));
+        if (handle == handles.EmptyHandle()) {
+            logger::error("Failed to call Papyrus method '{}.{}': the form has no handle", scriptName, functionName);
+            return false;
+        }
+        RE::BSScrapArray<RE::BSScript::Variable> packed;
+        (RE::BSScript::PackVariable(packed.emplace_back(), args), ...);
+        if (!vm->DispatchMethodCallPacked(handle, scriptName, functionName, nullptr, std::move(packed))) {
+            logger::error("Failed to call Papyrus method '{}.{}'", scriptName, functionName);
+            return false;
+        }
+        return true;
+    }
+
     // CommonLib migration
     std::string resolveTexturePath(std::string_view path);
     RE::NiNode* loadNifFromFile(const std::string& path);
